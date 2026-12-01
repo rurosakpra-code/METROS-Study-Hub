@@ -933,7 +933,7 @@ function avatarTitle(profile){
 function avatarProfileFor(userId,providedProfile){
   const profile=providedProfile||(userId===currentUser?.id?currentProfileVisuals:publicProfileVisuals.get(userId))||{};
   const isCurrentProfile=providedProfile===currentProfileVisuals||providedProfile===publicProfileVisuals.get(userId);
-  return activeShopPreview?.userId===userId&&activeShopPreview.profile&&(!providedProfile||isCurrentProfile)
+  return activeShopPreview&&activeShopPreview.userId===userId&&activeShopPreview.profile&&(!providedProfile||isCurrentProfile)
     ?activeShopPreview.profile:profile;
 }
 function avatarMarkup(name,userId,className="member-avatar",providedProfile=null){

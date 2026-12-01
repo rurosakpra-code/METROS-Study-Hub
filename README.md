@@ -98,6 +98,7 @@ Apply `schema.sql` first if it has not already been applied. Then back up the da
 8. `supabase/migrations/08_progressive_xp_leveling.sql` — Progressive XP leveling.
 9. `supabase/migrations/09_notification_expiration.sql` — Notification expiration rules.
 10. `supabase/migrations/10_functional_boosters_quiz_hints.sql` — Gem boosters and quiz hints.
+11. `supabase/migrations/11_activity_log_achievements_page.sql` — Allow activity logging on the Achievements page.
 
 Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
 
@@ -108,6 +109,8 @@ Migration 08 replaces the flat leveling curve. Each new level requires 80 XP plu
 Migration 09 caps admin announcements at seven days in the database. The app also expires in-app class notices after 24 hours and quiz entries in “Pick up where you left off” after two days; recent resources and exam reminders keep their existing expiry behavior.
 
 Migration 10 enables the Gem Shop boosters and quiz hints. The 300-Gem Streak Freeze automatically covers one missed day between check-ins (more than one missed day still breaks the streak); the 200-Gem Double XP token is manually activated for 48 hours and doubles Hub-awarded XP; and each 75-Gem Hint Pass reveals one admin-authored clue for an unlocked quiz. Admins can add or edit a clue in the quiz form. Booster purchases, inventory, XP multipliers and hint redemption are enforced in Supabase; refresh the app after applying the migration.
+
+Migration 11 allows the Achievements page in activity-event and active-time logs, preventing page-view tracking from being rejected by the database constraints.
 
 Sound effects do not require audio uploads: achievement claims play a built-in Web Audio chime, and streak check-ins use a generated fallback. Admins can optionally replace the streak sound by uploading an MP3 or WAV in **Admin dashboard → Sound & Media Settings**. Browser autoplay settings may block automatic playback.
 
