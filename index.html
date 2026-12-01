@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="METROS Study Hub — collaborative medical learning and progress tracking">
-  <meta name="theme-color" content="#087f8c">
+  <meta name="theme-color" content="#f5f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="METROS">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>METROS Study Hub</title>
   <link rel="stylesheet" href="styles.css">
@@ -24,7 +25,7 @@
     </button>
     <a class="brand" href="#" data-page="home">METROS Study <span>Hub</span></a>
     <div id="user-tools" class="user-tools hidden">
-      <div id="notification-wrap" class="notification-wrap">
+      <div id="notification-wrap" class="notification-wrap" data-member-only>
         <button id="notification-toggle" class="icon-button notification-toggle" type="button" aria-label="Open notification centre" aria-controls="notification-panel" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg>
           <span id="notification-badge" class="notification-badge hidden" aria-hidden="true"></span>
@@ -40,10 +41,13 @@
       <button id="profile-shortcut" class="profile-shortcut" type="button" aria-label="Open My profile">
         <span id="user-avatar" class="user-avatar" aria-hidden="true"><span class="avatar-initials">S</span><img class="avatar-image hidden" alt=""></span><span id="user-display-name">Student</span>
       </button>
-      <button id="settings-toggle" class="icon-button settings-toggle" type="button" aria-label="Open settings" aria-controls="settings-drawer" aria-expanded="false">
+      <button id="settings-toggle" class="icon-button settings-toggle" type="button" data-member-only aria-label="Open settings" aria-controls="settings-drawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.8Z"></path></svg>
       </button>
-      <button id="gem-balance-button" class="gem-balance-button" type="button" aria-label="Open Gems Shop, balance: 0 gems"><span aria-hidden="true">💎</span><strong id="gem-balance-count">0</strong><small>Gems</small></button>
+      <div class="gem-balance-control" data-member-only>
+        <button id="gem-balance-button" class="gem-balance-button" type="button" aria-label="Open Gems Shop, balance: 0 gems"><span aria-hidden="true">💎</span><strong id="gem-balance-count">0</strong><small>Gems</small></button>
+        <button id="gem-achievements-shortcut" class="gem-achievements-shortcut" type="button" aria-label="Open completed achievements and unclaimed rewards">+</button>
+      </div>
       <button id="logout-btn" class="button button-light" type="button">Log out</button>
     </div>
   </div>
@@ -51,12 +55,12 @@
     <nav id="main-navigation" class="nav-tabs nav-drawer hidden" aria-label="Main navigation" aria-hidden="true">
       <div class="drawer-heading"><div><p class="eyebrow">METROS STUDY HUB</p><h2>Navigation</h2></div><button id="nav-menu-close" class="icon-button drawer-close" type="button" aria-label="Close navigation">×</button></div>
       <button class="nav-link active" type="button" data-page="home">Home</button><button class="nav-link" type="button" data-page="quizzes" data-feature-nav="quizzes">Quizzes</button>
-      <button class="nav-link" type="button" data-page="classes">Classes / exams</button>
-      <button class="nav-link" type="button" data-page="progress">Results &amp; progress</button><button class="nav-link" type="button" data-page="achievements">Achievements</button><button class="nav-link" type="button" data-page="resources" data-feature-nav="resources">Notes &amp; videos</button>
+      <button class="nav-link" type="button" data-page="classes" data-member-only>Classes / exams</button>
+      <button class="nav-link" type="button" data-page="progress">Results &amp; progress</button><button class="nav-link" type="button" data-page="achievements" data-member-only>Achievements</button><button class="nav-link" type="button" data-page="resources" data-feature-nav="resources" data-member-only>Notes &amp; videos</button><button class="nav-link" type="button" data-page="study-tools" data-member-only>Study tools</button>
       <button class="nav-link" type="button" data-page="profile">My profile</button><button class="nav-link hidden" type="button" id="admin-nav" data-page="admin">Admin dashboard</button>
     </nav>
   </div>
-  <aside id="settings-drawer" class="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-heading" aria-hidden="true">
+  <aside id="settings-drawer" class="settings-drawer" data-member-only role="dialog" aria-modal="true" aria-labelledby="settings-heading" aria-hidden="true">
     <div class="drawer-heading settings-heading"><div><p class="eyebrow">PERSONALIZE YOUR HUB</p><h2 id="settings-heading">Settings</h2></div><button id="settings-close" class="icon-button drawer-close" type="button" aria-label="Close settings">×</button></div>
     <form id="settings-form" class="settings-form">
       <div class="settings-sections">
@@ -69,7 +73,7 @@
         </details>
         <details class="settings-section"><summary>Appearance</summary>
           <label class="settings-switch"><span>Dark mode</span><input id="settings-dark-mode" type="checkbox"></label>
-          <label>Theme / accent colour<input id="settings-accent-color" type="color" value="#087f8c"></label>
+          <div class="settings-theme-shop"><p class="field-help">Your equipped Gems Shop theme controls the website colours.</p><button class="button button-outline" type="button" data-open-theme-shop>Browse Themes</button></div>
           <label>Streak character<select id="settings-streak-mascot"><option value="evolving">Evolving buddy (changes as your streak grows)</option><option value="evolving-fire">Evolving fire (glow changes with your streak)</option><option value="chick">🐣 Chick</option><option value="fox">🦊 Fox</option><option value="panda">🐼 Panda</option><option value="dragon">🐉 Dragon</option><option value="unicorn">🦄 Unicorn</option><option value="cat">🐱 Cat</option><option value="frog">🐸 Frog</option><option value="turtle">🐢 Turtle</option></select><span class="field-help">Choose an animated buddy, an evolving flame, or let your buddy evolve with your streak.</span></label>
               <label>Profile header banner blur <input id="banner-blur" type="range" min="0" max="20" value="4"><span id="banner-blur-value" class="field-help">4 px</span></label>
           <label>Layout density<select id="settings-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
@@ -145,12 +149,12 @@
 
 <section id="app-view" class="hidden">
 <section id="page-home" class="page">
-  <div class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p>Choose a course, practise with a quiz, then review your progress.</p></div><div class="banner-mark">M+</div></div>
-  <section class="home-profile panel" data-home-section="profile" aria-label="Your study profile">
+  <div class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p id="home-intro">Choose a course, practise with a quiz, then review your progress.</p></div><div class="banner-mark"><img src="icon-192.png" alt="METROS+ logo"></div></div>
+  <section class="home-profile panel" data-home-section="profile" data-member-only aria-label="Your study profile">
     <div class="home-profile-identity"><span id="home-profile-avatar" class="home-profile-avatar" aria-hidden="true"><span class="avatar-initials">S</span><img class="avatar-image hidden" alt=""></span><div><p class="eyebrow">YOUR STUDY PROFILE</p><h2 id="home-display-name">Student</h2><p id="home-class-name">Class / year not set</p></div></div>
     <div class="home-rank"><span>Leaderboard rank</span><strong id="home-leaderboard-rank">—</strong><small id="home-leaderboard-label">Overall verified scores</small></div>
   </section>
-  <section class="panel study-planner" data-home-section="tasks" aria-labelledby="study-planner-heading">
+  <section class="panel study-planner" data-home-section="tasks" data-member-only aria-labelledby="study-planner-heading">
     <div class="study-planner-heading"><div><p class="eyebrow">YOUR NEXT STEPS</p><h2 id="study-planner-heading">Study task list</h2><p id="study-task-summary" class="muted">Plan a few focused tasks for your next study session.</p></div><button id="study-task-clear-completed" class="button button-outline hidden" type="button">Clear completed</button></div>
     <form id="study-task-form" class="study-task-form">
       <label for="study-task-title">Study task<input id="study-task-title" type="text" maxlength="120" required placeholder="e.g. Review upper limb anatomy"></label>
@@ -160,15 +164,15 @@
     <p id="study-task-status" class="message" role="status" aria-live="polite"></p>
     <ul id="study-task-list" class="study-task-list" aria-label="Your study tasks"></ul>
   </section>
-  <section class="panel focus-mode-card" data-home-section="focus" aria-labelledby="focus-mode-heading"><div><p class="eyebrow">A QUIET STUDY SESSION</p><h2 id="focus-mode-heading">Focus mode</h2><p>Hide distractions while you work through a timed study session.</p></div><button id="focus-mode-open" class="button button-primary" type="button">Start a focus session</button></section>
-  <section class="panel recent-items-panel" data-home-section="recent" aria-labelledby="recent-items-heading"><div class="leaderboard-heading"><div><h2 id="recent-items-heading">Pick up where you left off</h2><p class="muted">Reopen recently visited Google Forms and study resources. Google Forms answer drafts depend on the form owner's settings.</p></div></div><div id="recent-items-list" class="recent-items-list"><p class="muted">Your recent items will appear here as you study.</p></div><p id="recent-items-status" class="message" role="status" aria-live="polite"></p></section>
-  <section id="home-leaderboard" class="panel home-leaderboard" data-home-section="leaderboard"><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Rankings start after three opted-in students have verified scores; all eligible students are shown.</p></div><button class="button button-outline" type="button" data-go="progress">View all rankings</button></div><div id="home-leaderboard-content" class="home-leaderboard-list"><p class="muted loading-inline" aria-live="polite"><span class="refresh-spinner" aria-hidden="true"></span>Loading rankings…</p></div></section>
+  <section class="panel focus-mode-card" data-home-section="focus" data-member-only aria-labelledby="focus-mode-heading"><div><p class="eyebrow">A QUIET STUDY SESSION</p><h2 id="focus-mode-heading">Focus mode</h2><p>Hide distractions while you work through a timed study session.</p></div><button id="focus-mode-open" class="button button-primary" type="button">Start a focus session</button></section>
+  <section class="panel recent-items-panel" data-home-section="recent" data-member-only aria-labelledby="recent-items-heading"><div class="leaderboard-heading"><div><h2 id="recent-items-heading">Pick up where you left off</h2><p class="muted">Reopen recently visited Google Forms and study resources. Google Forms answer drafts depend on the form owner's settings.</p></div></div><div id="recent-items-list" class="recent-items-list"><p class="muted">Your recent items will appear here as you study.</p></div><p id="recent-items-status" class="message" role="status" aria-live="polite"></p></section>
+  <section id="home-leaderboard" class="panel home-leaderboard" data-home-section="leaderboard" data-member-only><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Rankings start after three opted-in students have verified scores; all eligible students are shown.</p></div><button class="button button-outline" type="button" data-go="progress">View all rankings</button></div><div id="home-leaderboard-content" class="home-leaderboard-list"><p class="muted loading-inline" aria-live="polite"><span class="refresh-spinner" aria-hidden="true"></span>Loading rankings…</p></div></section>
   <section id="home-courses-section" data-home-section="courses"><h2 class="section-heading">Your courses</h2><div id="course-grid" class="course-grid"></div></section>
-  <div class="two-column" data-home-section="quickstart"><article class="panel"><h3>Quick start</h3><p>Open a quiz or visit the resource library for notes, textbooks and selected video lessons.</p><button class="button button-primary" data-go="quizzes">Explore quizzes</button></article>
+  <div class="two-column" data-home-section="quickstart"><article class="panel"><h3>Quick start</h3><p id="home-quickstart-text">Open a quiz or visit the resource library for notes, textbooks and selected video lessons.</p><button class="button button-primary" data-go="quizzes">Explore quizzes</button></article>
   <article class="panel"><h3>Your learning record</h3><p>Your personal scores are private. Only verified scores from the Google Forms integration count toward official group rankings.</p><button class="button button-outline" data-go="progress">View progress</button></article></div>
-  <section class="panel ai-assistant-card" data-home-section="quickstart" aria-labelledby="ai-assistant-heading"><div><p class="eyebrow">OPTIONAL AI STUDY SUPPORT</p><h2 id="ai-assistant-heading">Medical study assistant</h2><p>Opening the assistant costs 10 Gems once for this page session. It will never spend Gems automatically.</p></div><button id="ai-assistant-launch" class="button button-primary hidden" type="button">Open AI assistant · 10 Gems</button><p id="ai-assistant-status" class="message" role="status" aria-live="polite"></p></section>
-  <button id="chat-launch" class="chat-launch" type="button" aria-label="Open study-group chat" title="Study-group chat" aria-controls="group-chat-panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.6a2.5 2.5 0 0 1-1-1.9z"></path></svg></button>
-  <section id="group-chat-panel" class="group-chat-panel hidden" role="dialog" aria-label="Study-group chat">
+  <section class="panel ai-assistant-card" data-home-section="quickstart" data-member-only aria-labelledby="ai-assistant-heading"><div><p class="eyebrow">OPTIONAL AI STUDY SUPPORT</p><h2 id="ai-assistant-heading">Medical study assistant</h2><p>Opening the assistant costs 10 Gems once for this page session. It will never spend Gems automatically.</p></div><button id="ai-assistant-launch" class="button button-primary hidden" type="button">Open AI assistant · 10 Gems</button><p id="ai-assistant-status" class="message" role="status" aria-live="polite"></p></section>
+  <button id="chat-launch" class="chat-launch" data-member-only type="button" aria-label="Open study-group chat" title="Study-group chat" aria-controls="group-chat-panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.6a2.5 2.5 0 0 1-1-1.9z"></path></svg></button>
+  <section id="group-chat-panel" class="group-chat-panel hidden" data-member-only role="dialog" aria-label="Study-group chat">
     <header class="group-chat-header"><div><h2>Study-group chat</h2><p>Messages and voice notes expire after 7 days.</p><p id="chat-online-summary" class="chat-online-summary" aria-live="polite">Checking who's online…</p></div><button id="chat-close" class="icon-button" type="button" aria-label="Close chat">×</button></header>
     <div id="chat-online-list" class="chat-online-list" aria-label="Members currently in chat"></div>
     <p id="chat-typing-indicator" class="chat-typing-indicator" aria-live="polite"></p>
@@ -183,7 +187,7 @@
   </section>
 </section>
 
-<section id="page-classes" class="page hidden">
+<section id="page-classes" class="page hidden" data-member-only>
   <div class="page-heading"><div><p class="eyebrow">YOUR WEEK, AT A GLANCE</p><h1>Classes &amp; exams</h1><p>See today's lectures, class times and upcoming exam countdowns.</p></div></div>
   <section id="student-timetable-panel" class="panel timetable-panel"><div class="leaderboard-heading"><div><h2>Lecture timetable</h2><p id="timetable-date" class="muted"></p></div>
       <div id="class-notification-controls" class="class-notification-controls"><button id="enable-class-phone-notifications" class="button button-outline" type="button">Enable phone class alerts</button><p id="class-notification-status" class="field-help" role="status"></p></div>
@@ -197,12 +201,18 @@
 </section>
 
 <section id="page-quizzes" class="page hidden"><div class="page-heading"><div><p class="eyebrow">TEST YOUR KNOWLEDGE</p><h1>Quiz centre</h1><p>Choose a course and open its Google Form quiz.</p></div></div>
+  <div class="quiz-category-tabs" role="tablist" aria-label="Quiz categories">
+    <button class="quiz-category-tab active" type="button" role="tab" aria-selected="true" data-quiz-category="uncompleted">Locked / Uncompleted Quizzes</button>
+    <button class="quiz-category-tab" type="button" role="tab" aria-selected="false" data-quiz-category="completed">Completed Quizzes</button>
+    <button class="quiz-category-tab" type="button" role="tab" aria-selected="false" data-quiz-category="mock-exams">Mock Examinations</button>
+  </div>
+  <p id="quiz-category-description" class="field-help">Available practice quizzes you have not completed yet.</p>
   <div class="quiz-filters panel">
     <label>Search quizzes<input id="quiz-search" type="search" placeholder="Search title, description or topic" autocomplete="off"></label>
     <label>Course<select id="quiz-course-filter"><option value="all">All courses</option></select></label>
     <label>Topic<select id="quiz-topic-filter"><option value="all">All topics</option></select></label>
     <label>Difficulty<select id="quiz-difficulty-filter"><option value="all">All difficulties</option><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
-    <label class="check-label quiz-favorites-toggle"><input id="quiz-favorites-only" type="checkbox"> Show favorites only</label>
+    <label class="check-label quiz-favorites-toggle" data-member-only><input id="quiz-favorites-only" type="checkbox"> Show favorites only</label>
   </div>
   <p id="quiz-results-status" class="field-help" role="status" aria-live="polite"></p>
   <p id="quiz-preference-status" class="message" role="status" aria-live="polite"></p>
@@ -210,15 +220,15 @@
 </section>
 
 <section id="page-progress" class="page hidden">
-  <div class="page-heading"><div><p class="eyebrow">KEEP MOVING FORWARD</p><h1>Results &amp; progress</h1><p>Review your personal results and compare verified group performance.</p></div><div class="progress-heading-tools"><div id="streak-chip" class="streak-chip" aria-label="Current study streak"><span class="streak-mascot streak-chip-mascot" data-streak-mascot aria-hidden="true">🐣</span><strong id="streak-chip-count">0</strong><small>day streak</small></div><button class="button button-outline" id="refresh-leaderboard" type="button" aria-live="polite">Refresh ↻</button></div></div>
-  <div class="notice">Scores you enter manually are marked unverified and remain in your private record. Official leaderboards use verified Google Forms scores only.</div>
-  <section id="streak-progress" class="panel streak-progress-panel" aria-labelledby="streak-progress-heading">
-    <div class="streak-progress-heading"><div><p class="eyebrow">YOUR STUDY HABIT</p><h2 id="streak-progress-heading">Daily study streak</h2><p id="streak-summary">Your consecutive days of returning to MedStudy Hub.</p></div><span class="streak-mascot streak-panel-mascot" data-streak-mascot aria-hidden="true">🐣</span></div>
+  <div class="page-heading"><div><p class="eyebrow">KEEP MOVING FORWARD</p><h1>Results &amp; progress</h1><p id="progress-intro">Review your personal results and compare verified group performance.</p></div><div class="progress-heading-tools"><div id="streak-chip" class="streak-chip" data-member-only aria-label="Current study streak"><span class="streak-mascot streak-chip-mascot" data-streak-mascot aria-hidden="true">🐣</span><strong id="streak-chip-count">0</strong><small>day streak</small></div><button class="button button-outline" id="refresh-leaderboard" data-member-only type="button" aria-live="polite">Refresh ↻</button></div></div>
+  <div class="notice" id="progress-notice">Scores you enter manually are marked unverified and remain in your private record. Official leaderboards use verified Google Forms scores only.</div>
+  <section id="streak-progress" class="panel streak-progress-panel" data-member-only aria-labelledby="streak-progress-heading">
+    <div class="streak-progress-heading"><div><p class="eyebrow">YOUR STUDY HABIT</p><h2 id="streak-progress-heading">Daily study streak</h2><p id="streak-summary">Your consecutive days of returning to METROS Study Hub.</p></div><span class="streak-mascot streak-panel-mascot" data-streak-mascot aria-hidden="true">🐣</span></div>
     <div class="streak-progress-stats"><div><strong id="streak-current-count">0</strong><span>Current streak</span></div><div><strong id="streak-best-count">0</strong><span>Longest streak</span></div><div><strong id="streak-last-date">—</strong><span>Last visit</span></div></div>
     <div class="streak-progress-track" role="progressbar" aria-label="Progress to a seven-day study streak" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="streak-progress-fill"></span></div>
     <p id="streak-sync-status" class="field-help" role="status"></p>
   </section>
-  <section class="panel study-goal-panel" aria-labelledby="study-goal-heading">
+  <section class="panel study-goal-panel" data-member-only aria-labelledby="study-goal-heading">
     <div class="study-goal-heading"><div><p class="eyebrow">YOUR WEEKLY TARGET</p><h2 id="study-goal-heading">Quiz practice goal</h2><p id="study-goal-summary" class="muted">Set a target and track your quiz attempts over the last seven days.</p></div>
       <form id="study-goal-form" class="study-goal-form"><label for="weekly-quiz-goal">Quizzes per week<input id="weekly-quiz-goal" type="number" min="1" max="20" step="1" required></label><button class="button button-outline" type="submit">Save goal</button></form>
     </div>
@@ -226,7 +236,7 @@
     <p id="study-goal-status" class="field-help" role="status" aria-live="polite"></p>
     <p id="study-goal-save-status" class="message" role="status" aria-live="polite"></p>
   </section>
-  <section id="course-focus-panel" class="panel course-focus-panel" aria-labelledby="course-focus-heading">
+  <section id="course-focus-panel" class="panel course-focus-panel" data-member-only aria-labelledby="course-focus-heading">
     <div class="leaderboard-heading"><div><p class="eyebrow">PERSONALIZED REVIEW</p><h2 id="course-focus-heading">What to focus on next</h2><p id="course-focus-summary" class="muted">Course recommendations will appear after you record a quiz result.</p></div></div>
     <div id="course-focus-list" class="course-focus-list"></div>
     <div id="course-focus-actions" class="button-row course-focus-actions hidden"></div>
@@ -238,21 +248,38 @@
   <div id="stats-grid" class="stats-grid"></div>
   <div class="panel"><h2>My performance by course</h2><canvas id="performance-chart" height="120" aria-label="Performance chart"></canvas></div>
   <div class="panel progress-report-panel"><div class="leaderboard-heading"><div><h2>My recent results</h2><p class="muted">Download a spreadsheet or print your personal progress report.</p></div><div class="progress-report-actions"><button class="button button-outline" id="export-progress-csv" type="button">Download CSV</button><button class="button button-primary" id="print-progress-report" type="button">Print report</button></div></div><p id="progress-export-status" class="message" role="status" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Course</th><th>Quiz</th><th>Score</th><th>Status</th><th>Question review</th></tr></thead><tbody id="results-body"></tbody></table></div></div>
-  <div id="leaderboard-panel" class="panel"><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Students must opt in. Rankings start when three opted-in students have at least one verified attempt; all eligible students are ranked.</p></div></div>
+  <div id="leaderboard-panel" class="panel" data-member-only><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Students must opt in. Rankings start when three opted-in students have at least one verified attempt; all eligible students are ranked.</p></div></div>
     <div class="leaderboard-tabs"><button class="leaderboard-tab active" data-board="overall">Overall</button><button class="leaderboard-tab" data-board="courses">By course</button><button class="leaderboard-tab" data-board="weekly">This week</button><button class="leaderboard-tab" data-board="improved">Most improved</button><button class="leaderboard-tab" data-board="activity">Recent activity</button></div>
     <div id="leaderboard-content"><p class="muted loading-inline" aria-live="polite"><span class="refresh-spinner" aria-hidden="true"></span>Loading rankings…</p></div><div id="student-detail" class="student-detail hidden"></div>
   </div>
 </section>
 
-<section id="page-achievements" class="page hidden" aria-labelledby="achievements-heading">
-  <div class="page-heading"><div><p class="eyebrow">MILESTONES &amp; REWARDS</p><h1 id="achievements-heading">Achievements</h1><p>Track your study milestones and claim available Gem and XP rewards.</p></div></div>
+<section id="page-achievements" class="page hidden" data-member-only aria-labelledby="achievements-heading">
+  <div class="page-heading"><div><p class="eyebrow">MILESTONES &amp; REWARDS</p><h1 id="achievements-heading">Achievements</h1><p>Complete permanent milestones and rotating daily challenges to earn Gems and XP.</p></div></div>
   <p id="achievement-status" class="message" role="status" aria-live="polite"></p>
-  <div id="achievement-list" class="achievement-grid"></div>
+  <div class="achievement-tabs" role="tablist" aria-label="Achievement categories">
+    <button id="achievement-tab-locked" class="achievement-tab active" type="button" role="tab" aria-selected="true" aria-controls="achievement-locked-panel" data-achievement-tab="locked">Locked Achievements</button>
+    <button id="achievement-tab-completed" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-completed-panel" data-achievement-tab="completed">Completed Achievements</button>
+    <button id="achievement-tab-daily" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-daily-panel" data-achievement-tab="daily">Daily Achievements</button>
+  </div>
+  <section id="achievement-locked-panel" class="achievement-panel" role="tabpanel" aria-labelledby="achievement-tab-locked">
+    <h2>Locked Achievements</h2><p class="muted">See what is needed to earn each permanent reward.</p>
+    <div id="achievement-list" class="achievement-grid"></div>
+  </section>
+  <section id="achievement-completed-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-completed" hidden>
+    <h2>Completed Achievements</h2><p class="muted">Your earned milestones and any rewards still available to claim.</p>
+    <div id="achievement-completed-list" class="achievement-grid"></div>
+  </section>
+  <section id="achievement-daily-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-daily" hidden>
+    <div class="daily-achievement-heading"><div><h2>Daily Achievements</h2><p class="muted">Fresh challenges every day. Rewards are XP only.</p></div><strong>Resets in <span id="daily-achievement-countdown">--:--:--</span></strong></div>
+    <p id="daily-achievement-status" class="message" role="status" aria-live="polite"></p>
+    <div id="daily-achievement-list" class="achievement-grid"></div>
+  </section>
 </section>
 
-<section id="page-resources" class="page hidden"><div class="page-heading"><div><p class="eyebrow">YOUR STUDY LIBRARY</p><h1>Notes, textbooks &amp; videos</h1><p>Find course materials collected in one library.</p></div></div>
+<section id="page-resources" class="page hidden" data-member-only><div class="page-heading"><div><p class="eyebrow">YOUR STUDY LIBRARY</p><h1>Notes, textbooks &amp; videos</h1><p>Find course materials collected in one library.</p></div></div>
   <section class="panel drive-search-panel" aria-labelledby="drive-search-heading">
-    <div class="drive-search-heading"><div><p class="eyebrow">GOOGLE DRIVE</p><h2 id="drive-search-heading">Search shared documents</h2><p>Search files in the configured public Drive folder and preview them here.</p></div></div>
+    <div class="drive-search-heading"><div><p class="eyebrow">GOOGLE DRIVE</p><h2 id="drive-search-heading">Search shared documents</h2><p>Search by filename, then open a folder dropdown to browse and preview shared documents.</p></div></div>
     <p id="drive-search-error" class="drive-search-error hidden" role="alert"></p>
     <button id="drive-search-retry" class="button button-outline hidden" type="button">Retry loading documents</button>
     <label for="drive-document-search">Search by file name<input id="drive-document-search" type="search" placeholder="Start typing a document name…" autocomplete="off"></label>
@@ -267,111 +294,147 @@
     </section>
   </section>
   <div class="filter-row"><label>Course<select id="resource-course-filter"><option value="all">All courses</option></select></label><label>Type<select id="resource-type-filter"><option value="all">All types</option><option value="note">Notes</option><option value="textbook">Textbooks</option><option value="video">Videos</option><option value="other">Other</option></select></label></div><div id="resource-list" class="resource-course-list"></div>
-  <section class="panel study-planner-section" id="study-planner-section">
-    <div class="leaderboard-heading"><div><p class="eyebrow">PERSONAL STUDY SYSTEM</p><h2>Study Planner &amp; Flashcards</h2><p>Build a weekly timetable and custom revision decks.</p></div></div>
-    <div class="profile-tabs" role="tablist">
-      <button class="profile-tab active" type="button" data-planner-tab="schedule">Reading timetable</button>
-      <button class="profile-tab" type="button" data-planner-tab="flashcards">Flashcard studio</button>
-    </div>
-    <div id="planner-schedule" class="planner-tab-panel">
-      <form id="study-schedule-form" class="study-schedule-form">
-        <label>Subject / course<input id="schedule-subject" maxlength="100" required placeholder="e.g. Cardiovascular physiology"></label>
-        <label>Day<select id="schedule-day" required><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
-        <label>Start time<input id="schedule-start" type="time" required></label>
-        <label>End time<input id="schedule-end" type="time" required></label>
-        <label>Colour<input id="schedule-color" type="color" value="#087f8c"></label>
-        <label class="check-label"><input id="schedule-notifications" type="checkbox" checked> Notifications</label>
-        <button class="button button-primary" type="submit">Add study block</button>
-      </form>
-      <p id="study-schedule-status" class="message" role="status"></p>
-      <div id="study-schedule-grid" class="study-schedule-grid"></div>
-    </div>
-    <div id="planner-flashcards" class="planner-tab-panel hidden" hidden>
-      <form id="flashcard-deck-form" class="flashcard-deck-form">
-        <label>Deck title<input id="flashcard-deck-title" maxlength="100" required placeholder="e.g. Upper limb anatomy"></label>
-        <label>Description<input id="flashcard-deck-description" maxlength="240" placeholder="Optional"></label>
-        <button class="button button-primary" type="submit">Create deck</button>
-      </form>
-      <p id="flashcard-status" class="message" role="status"></p>
-      <div id="flashcard-deck-list" class="flashcard-deck-list"></div>
-      <div id="flashcard-studio" class="flashcard-studio hidden"></div>
-    </div>
-  </section>
   <p class="fine-print">Only share materials you own or have permission to distribute. For copyrighted textbooks, link to authorised sources.</p>
 </section>
 
-<section id="page-profile" class="page hidden" aria-labelledby="profile-page-heading"><div class="page-heading"><div><p class="eyebrow">YOUR STUDY IDENTITY</p><h1 id="profile-page-heading">My profile</h1><p>Your study profile, learning preferences and account details.</p></div></div>
+<section id="page-study-tools" class="page hidden" data-member-only aria-labelledby="study-tools-heading">
+  <div class="page-heading"><div><p class="eyebrow">PERSONAL STUDY SYSTEM</p><h1 id="study-tools-heading">Study tools</h1><p>Plan your study week and build custom revision flashcards.</p></div></div>
+  <section class="panel study-planner-section" id="study-planner-section">
+    <div class="profile-tabs" role="tablist" aria-label="Study tool">
+      <button class="profile-tab active" type="button" data-planner-tab="schedule">Study timetable</button>
+      <button class="profile-tab" type="button" data-planner-tab="flashcards">Flashcards</button>
+    </div>
+    <div id="planner-schedule" class="planner-tab-panel">
+      <div class="profile-tabs study-planner-subtabs" role="tablist" aria-label="Timetable sections">
+        <button class="profile-tab active" type="button" data-schedule-view="create" aria-selected="true">Create timetable</button>
+        <button class="profile-tab" type="button" data-schedule-view="view" aria-selected="false">My timetable</button>
+      </div>
+      <div id="study-schedule-create-view">
+        <form id="study-schedule-form" class="study-schedule-form">
+          <input id="study-schedule-id" type="hidden">
+          <label>Subject / course<input id="schedule-subject" maxlength="100" required placeholder="e.g. Cardiovascular physiology"></label>
+          <label>Day<select id="schedule-day" required><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
+          <label>Start time<input id="schedule-start" type="time" required></label>
+          <label>End time<input id="schedule-end" type="time" required></label>
+          <label>Colour<input id="schedule-color" type="color" value="#087f8c"></label>
+          <label class="check-label"><input id="schedule-notifications" type="checkbox" checked> Notifications</label>
+          <div class="study-schedule-form-actions"><button id="study-schedule-submit" class="button button-primary" type="submit">Add study block</button><button id="study-schedule-cancel" class="button button-outline hidden" type="button">Cancel edit</button></div>
+        </form>
+      </div>
+      <div id="study-schedule-view" class="hidden" hidden>
+        <div class="table-wrap">
+          <table class="weekly-timetable">
+            <thead><tr><th>Day</th><th>Time slot</th><th>Subject</th><th>Progress</th><th>Actions</th></tr></thead>
+            <tbody id="study-schedule-grid"></tbody>
+          </table>
+        </div>
+      </div>
+      <p id="study-schedule-status" class="message" role="status" aria-live="polite"></p>
+    </div>
+    <div id="planner-flashcards" class="planner-tab-panel hidden" hidden>
+      <div class="profile-tabs study-planner-subtabs" role="tablist" aria-label="Flashcard sections">
+        <button class="profile-tab active" type="button" data-flashcard-view="create" aria-selected="true">Create flashcards</button>
+        <button class="profile-tab" type="button" data-flashcard-view="my" aria-selected="false">My flashcards</button>
+      </div>
+      <section id="flashcard-create-view">
+        <p class="field-help">Creating a deck costs 5 Gems. Adding cards to your decks is free.</p>
+        <form id="flashcard-deck-form" class="flashcard-deck-form">
+          <input id="flashcard-deck-id" type="hidden">
+          <label>Deck title<input id="flashcard-deck-title" maxlength="100" required placeholder="e.g. Upper limb anatomy"></label>
+          <label>Subject category<select id="flashcard-deck-subject" required><option>Biochemistry</option><option>Histology</option><option>Physiology</option><option>Embryology</option><option>Gross Anatomy</option><option>Other</option></select></label>
+          <label>Description<input id="flashcard-deck-description" maxlength="240" placeholder="Optional"></label>
+          <div class="flashcard-deck-form-actions"><button id="flashcard-deck-submit" class="button button-primary" type="submit">Create deck · 5 Gems</button><button id="flashcard-deck-cancel" class="button button-outline hidden" type="button">Cancel edit</button></div>
+        </form>
+        <p id="flashcard-status" class="message" role="status" aria-live="polite"></p>
+        <section id="flashcard-create-panel" class="flashcard-create-panel hidden" hidden>
+          <h3 id="flashcard-create-heading">Add cards to your deck</h3>
+          <form id="flashcard-add-form" class="flashcard-add-form">
+            <label>Question / front<input id="flashcard-front" maxlength="500" required></label>
+            <label>Answer / back<textarea id="flashcard-back" maxlength="1000" required></textarea></label>
+            <label>Hint (optional)<input id="flashcard-hint" maxlength="180"></label>
+            <label>Image URL (optional)<input id="flashcard-image" type="url"></label>
+            <button id="flashcard-add-submit" class="button button-outline" type="submit">Add card · Free</button>
+          </form>
+          <div id="flashcard-created-card-list" class="flashcard-created-card-list"></div>
+        </section>
+      </section>
+      <section id="flashcard-my-view" class="hidden" hidden>
+        <div id="flashcard-deck-list" class="flashcard-deck-list"></div>
+        <div id="flashcard-study-studio" class="flashcard-studio hidden"></div>
+      </section>
+    </div>
+  </section>
+</section>
+
+<section id="page-profile" class="page hidden" aria-labelledby="profile-page-heading"><div class="page-heading"><div><p class="eyebrow">YOUR STUDY IDENTITY</p><h1 id="profile-page-heading">My profile</h1><p id="profile-page-intro">Your study profile, learning preferences and account details.</p></div></div>
   <section class="profile-hero panel" aria-labelledby="profile-hero-name">
-    <div class="profile-cover" aria-hidden="true"><img id="profile-cover-image" class="profile-cover-photo hidden" alt=""><span class="profile-cover-mark">METROS <b>+</b></span></div>
+    <div class="profile-cover" aria-hidden="true"><img id="profile-cover-image" class="profile-cover-photo hidden" alt=""><span class="profile-cover-mark">METROS<b>+</b></span></div>
     <div class="profile-hero-content">
       <div class="profile-avatar" aria-hidden="true"><span id="profile-avatar-initials" class="avatar-initials">S</span><img id="profile-avatar-image" class="avatar-image hidden" alt=""></div>
       <div class="profile-identity">
         <p class="eyebrow">MEDICAL STUDENT</p><h2 id="profile-hero-name">Student</h2>
         <p id="profile-hero-academic">Medical school not set <span aria-hidden="true">·</span> Year of study not set</p>
-        <p id="profile-hero-interest">Specialty interest not set</p><p id="profile-hero-title" class="profile-hero-title hidden"></p>
-        <span id="profile-hero-level" class="profile-hero-level">Level 1 · 0 XP</span>
-        <span class="profile-member-badge"><span aria-hidden="true">●</span> METROS member</span>
+        <p id="profile-hero-interest" data-member-only>Specialty interest not set</p><p id="profile-hero-title" class="profile-hero-title hidden" data-member-only></p>
+        <span id="profile-hero-level" class="profile-hero-level" data-member-only>Level 1 · Novice Scholar · 0 XP</span>
+        <span class="profile-member-badge" data-member-only><span aria-hidden="true">●</span> METROS member</span>
       </div>
       <div class="profile-hero-actions"><button class="button button-primary" id="edit-profile-button" type="button">Edit Profile</button><button class="button button-outline" type="button" data-go="progress">View progress</button></div>
     </div>
   </section>
   <div class="profile-tabs" role="tablist" aria-label="Profile sections">
     <button class="profile-tab active" id="profile-tab-button-overview" type="button" role="tab" aria-selected="true" aria-controls="profile-tab-overview" data-profile-tab="overview">Overview &amp; Bio</button>
-    <button class="profile-tab" id="profile-tab-button-progress" type="button" role="tab" aria-selected="false" aria-controls="profile-tab-progress" data-profile-tab="progress">Study Progress</button>
-    <button class="profile-tab" id="profile-tab-button-shop" type="button" role="tab" aria-selected="false" aria-controls="profile-tab-shop" data-profile-tab="shop">Gems Shop</button>
+    <button class="profile-tab" id="profile-tab-button-progress" type="button" role="tab" aria-selected="false" aria-controls="profile-tab-progress" data-profile-tab="progress" data-member-only>Study Progress</button>
+    <button class="profile-tab" id="profile-tab-button-shop" type="button" role="tab" aria-selected="false" aria-controls="profile-tab-shop" data-profile-tab="shop" data-member-only>Gems Shop</button>
   </div>
   <section class="profile-tab-panel" id="profile-tab-overview" role="tabpanel" aria-labelledby="profile-tab-button-overview">
     <section class="profile-overview-grid" aria-label="Study profile details">
       <article class="panel profile-detail-card"><span class="profile-detail-icon" aria-hidden="true">▦</span><p class="eyebrow">MEDICAL SCHOOL</p><h3 id="profile-overview-school">Not set</h3><p>Your medical school or institution.</p></article>
       <article class="panel profile-detail-card"><span class="profile-detail-icon" aria-hidden="true">✦</span><p class="eyebrow">YEAR OF STUDY</p><h3 id="profile-overview-class">Not set</h3><p>Your current year or class.</p></article>
-      <article class="panel profile-detail-card"><span class="profile-detail-icon" aria-hidden="true">＋</span><p class="eyebrow">SPECIALTY INTEREST</p><h3 id="profile-overview-interest">Not set</h3><p>Clinical area or subject you are exploring.</p></article>
+      <article class="panel profile-detail-card" data-member-only><span class="profile-detail-icon" aria-hidden="true">＋</span><p class="eyebrow">SPECIALTY INTEREST</p><h3 id="profile-overview-interest">Not set</h3><p>Clinical area or subject you are exploring.</p></article>
     </section>
   <div class="panel profile-panel" id="profile-editor"><form id="profile-form" class="profile-form">
     <div class="profile-section-heading"><h2>Personal details</h2><p>Add a few details to personalize your study profile.</p></div>
-    <div class="profile-photo-control">
+    <div class="profile-photo-control" data-member-only>
       <div><h3>Profile picture</h3><p>Your photo is resized before upload and visible to signed-in study hub members wherever your avatar appears.</p><label class="profile-banner-toggle"><input id="profile-banner-photo" type="checkbox" checked> Use my profile photo in the header banner</label><p class="field-help">Turn this off to keep your photo on your avatar and use your theme colours for the banner.</p></div>
       <div class="profile-photo-actions"><label class="button button-outline profile-photo-upload" for="profile-picture">Choose image<input id="profile-picture" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="sr-only"></label><button class="button button-light" id="remove-profile-picture" type="button">Remove photo</button></div>
     </div>
-    <div class="profile-avatar-picker">
+    <div class="profile-avatar-picker" data-member-only>
       <div class="profile-section-heading"><h3>Choose a medical avatar</h3><p>Select a built-in avatar, or upload your own picture above.</p></div>
       <div id="profile-avatar-options" class="profile-avatar-options" role="radiogroup" aria-label="Choose an avatar"></div>
       <p id="profile-avatar-message" class="message" role="status"></p>
     </div>
-    <p id="profile-photo-message" class="message" role="status" aria-live="polite"></p>
+    <p id="profile-photo-message" class="message" data-member-only role="status" aria-live="polite"></p>
     <div class="profile-fields">
       <label>Display name<input id="display-name" required maxlength="40" autocomplete="nickname" placeholder="How classmates know you"></label>
       <label>Medical school<input id="medical-school" maxlength="100" placeholder="Your medical school"></label>
       <label>Year of study<input id="class-name" maxlength="60" placeholder="e.g. Year 2"></label>
-      <label>Favourite course<select id="favorite-subject"></select></label>
-      <label>Clinical / specialty interest<input id="specialty-interest" maxlength="80" placeholder="e.g. Internal Medicine"></label>
-      <label>Quiz rank (optional)<input id="quiz-rank" maxlength="30" placeholder="e.g. 1st place, Top 10"><span class="field-help">A personal note only; it does not affect verified group rankings.</span></label>
+      <label data-member-only>Favourite course<select id="favorite-subject"></select></label>
+      <label data-member-only>Clinical / specialty interest<input id="specialty-interest" maxlength="80" placeholder="e.g. Internal Medicine"></label>
+      <label data-member-only>Quiz rank (optional)<input id="quiz-rank" maxlength="30" placeholder="e.g. 1st place, Top 10"><span class="field-help">A personal note only; it does not affect verified group rankings.</span></label>
     </div>
-    <div class="profile-preferences">
-      <div><h3>Website appearance</h3><p>Choose an accent colour just for your account.</p></div>
-      <div class="theme-color-row">
-        <label>Accent colour<input id="theme-color" type="color" value="#087f8c" aria-describedby="theme-color-help"></label>
-        <div><button class="button button-outline" id="reset-theme-color" type="button">Use default colour</button><p id="theme-color-help" class="muted">Your choice is saved to your profile.</p></div>
-      </div>
+    <div class="profile-preferences" data-member-only>
+      <div><h3>Website appearance</h3><p>Your equipped Gems Shop theme controls the colours across the study hub.</p></div>
+      <button class="button button-outline" type="button" data-open-theme-shop>Browse Themes</button>
     </div>
-    <label class="check-label"><input id="leaderboard-opt-in" type="checkbox"> Show my display name and verified academic statistics on the group leaderboard</label>
+    <label class="check-label" data-member-only><input id="leaderboard-opt-in" type="checkbox"> Show my display name and verified academic statistics on the group leaderboard</label>
     <div class="profile-actions"><button class="button button-primary" type="submit">Save profile</button></div>
   </form><p id="profile-message" class="message" role="status"></p>
   </div>
   </section>
-  <section class="profile-tab-panel hidden" id="profile-tab-progress" role="tabpanel" aria-labelledby="profile-tab-button-progress" hidden>
+  <section class="profile-tab-panel hidden" id="profile-tab-progress" data-member-only role="tabpanel" aria-labelledby="profile-tab-button-progress" hidden>
     <section id="profile-level-panel" class="panel profile-level-panel" aria-label="Level and XP progression">
-      <div class="profile-level-heading"><div><p class="eyebrow">ACHIEVEMENT PROGRESSION</p><h2 id="profile-level-value">Level 1</h2></div><strong id="profile-xp-value">0 XP</strong></div>
+      <div class="profile-level-heading"><div><p class="eyebrow">ACHIEVEMENT PROGRESSION</p><h2 id="profile-level-value">Level 1 · Novice Scholar</h2></div><strong id="profile-xp-value">0 XP</strong></div>
       <div class="profile-level-track" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="profile-xp-progress"></span></div>
       <p id="profile-next-level" class="muted">Claim achievements to earn XP and level up.</p>
     </section>
     <div class="profile-metric-grid">
-      <article class="panel profile-metric-card"><span class="eyebrow">STUDY STREAK</span><strong id="profile-metric-streak">0 days</strong><p>Consecutive days returning to your study hub.</p></article>
+      <article class="panel profile-metric-card" data-member-only><span class="eyebrow">STUDY STREAK</span><strong id="profile-metric-streak">0 days</strong><p>Consecutive days returning to your study hub.</p></article>
       <article class="panel profile-metric-card"><span class="eyebrow">QUIZZES COMPLETED</span><strong id="profile-metric-quizzes">0</strong><p>Personal practice results recorded.</p></article>
       <article class="panel profile-metric-card"><span class="eyebrow">COURSES PRACTISED</span><strong id="profile-metric-courses">0 / 5</strong><p>Different courses with recorded quiz results.</p></article>
     </div>
     <a class="button button-primary" href="#" data-go="progress">Open full study progress</a>
   </section>
-  <section class="profile-tab-panel hidden" id="profile-tab-shop" role="tabpanel" aria-labelledby="profile-tab-button-shop" hidden>
+  <section class="profile-tab-panel hidden" id="profile-tab-shop" data-member-only role="tabpanel" aria-labelledby="profile-tab-button-shop" hidden>
     <div class="panel gems-shop-panel">
       <div class="shop-heading"><div><p class="eyebrow">GEMS MARKETPLACE</p><h2>My Gems Shop</h2><p id="shop-balance" class="muted">Balance: 0 gems</p></div></div>
       <div id="shop-category-tabs" class="shop-category-tabs" aria-label="Shop categories">
@@ -379,6 +442,13 @@
         <button class="shop-tab" type="button" data-shop-category="scrubs">Scrubs &amp; Avatars</button>
         <button class="shop-tab" type="button" data-shop-category="frames">Frames &amp; Titles</button>
         <button class="shop-tab" type="button" data-shop-category="boosters">Study boosters</button>
+      </div>
+      <div id="shop-theme-style-filters" class="shop-theme-style-filters" aria-label="Theme styles">
+        <button class="theme-style-pill active" type="button" data-theme-style="all">All styles</button>
+        <button class="theme-style-pill" type="button" data-theme-style="single">Single colour</button>
+        <button class="theme-style-pill" type="button" data-theme-style="gradient">Gradient</button>
+        <button class="theme-style-pill" type="button" data-theme-style="mixed">Mixed colour</button>
+        <button class="theme-style-pill" type="button" data-theme-style="special">Special / exclusive</button>
       </div>
       <div id="shop-rarity-filters" class="shop-rarity-filters" aria-label="Rarity filters">
         <button class="rarity-pill active" type="button" data-rarity="All">All</button>
@@ -391,8 +461,8 @@
       <p id="gems-shop-status" class="message" role="status"></p>
     </div>
   </section>
-  <div class="panel"><h2>Account security</h2><p>We can send a password-reset link to your registered email address.</p><button class="button button-outline" id="profile-reset-password">Send password reset email</button><p id="security-message" class="message" role="status"></p></div>
-  <div class="panel danger-panel"><h2>Delete my account</h2><p>Deleting your account permanently removes your profile and quiz history. This action cannot be undone.</p><button class="button button-danger" id="delete-account">Permanently delete my account</button></div>
+  <div class="panel" data-member-only><h2>Account security</h2><p>We can send a password-reset link to your registered email address.</p><button class="button button-outline" id="profile-reset-password">Send password reset email</button><p id="security-message" class="message" role="status"></p></div>
+  <div class="panel danger-panel" data-member-only><h2>Delete my account</h2><p>Deleting your account permanently removes your profile and quiz history. This action cannot be undone.</p><button class="button button-danger" id="delete-account">Permanently delete my account</button></div>
 </section>
 
 <section id="page-admin" class="page hidden"><div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Admin dashboard</h1><p>Use the sections below to manage schedules, study content, announcements and site features.</p></div></div>
@@ -449,8 +519,12 @@
   <details class="admin-section" open><summary>Quizzes and study resources</summary>
     <div class="admin-grid">
       <form id="admin-quiz-form" class="panel"><h2 id="admin-quiz-heading">Add a quiz</h2><input id="admin-quiz-id" type="hidden">
-        <label>Course<select id="admin-quiz-course" required></select></label><label>Quiz title<input id="admin-quiz-title" required maxlength="140"></label>
+        <label>Course<select id="admin-quiz-course" required></select></label>
+        <label>Type<select id="admin-quiz-type"><option value="quiz">Practice quiz</option><option value="mock_exam">Course mock examination</option></select></label>
+        <label id="admin-quiz-scheduled-wrap" class="hidden">Available from<input id="admin-quiz-scheduled-at" type="datetime-local"><span class="field-help">A published mock exam appears to students at this time. Leave blank to publish immediately.</span></label>
+        <label>Quiz title<input id="admin-quiz-title" required maxlength="140"></label>
         <label>Description<textarea id="admin-quiz-description" rows="3" maxlength="500"></textarea></label>
+        <label>Hint Pass clue (optional)<textarea id="admin-quiz-hint" rows="3" maxlength="1000"></textarea><span class="field-help">Students with an unlocked quiz can reveal this clue by spending one Quiz Hint Pass. Keep questions and answers in Google Forms.</span></label>
         <label>Topics (comma separated)<input id="admin-quiz-topics" maxlength="300" placeholder="e.g. Cell biology, membranes"></label>
         <label>Difficulty<select id="admin-quiz-difficulty"><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
         <label>Google Forms responder URL<input id="admin-quiz-url" type="url" required placeholder="https://docs.google.com/forms/..."></label>
@@ -483,13 +557,13 @@
   </details>
   <details class="admin-section"><summary>Group announcements</summary>
     <section class="panel admin-notifications-panel" aria-labelledby="admin-notifications-heading">
-      <div class="leaderboard-heading"><div><h2 id="admin-notifications-heading">Send a group announcement</h2><p class="muted">Share reading reminders, test dates or other updates. Announcements disappear from the centre after 14 days.</p></div><div class="button-row"><button class="button button-outline" id="admin-notifications-refresh" type="button">Refresh</button><button class="button button-danger" id="admin-notifications-clear" type="button">Clear notification centres</button></div></div>
+      <div class="leaderboard-heading"><div><h2 id="admin-notifications-heading">Send a group announcement</h2><p class="muted">Share reading reminders, test dates or other updates. Announcements disappear from the centre after 7 days.</p></div><div class="button-row"><button class="button button-outline" id="admin-notifications-refresh" type="button">Refresh</button><button class="button button-danger" id="admin-notifications-clear" type="button">Clear notification centres</button></div></div>
       <p class="field-help">Clearing removes shared announcements and users' saved class/exam reminders when their notification centre next syncs.</p>
       <p id="admin-notification-reset-message" class="message" role="status"></p>
       <form id="admin-notification-form">
         <label>Announcement title<input id="admin-notification-title" type="text" maxlength="120" required placeholder="e.g. Physiology test on Friday"></label>
         <label>Message for everyone<textarea id="admin-notification-body" rows="3" maxlength="1200" required placeholder="Share what to read, when to meet, or what students should know."></textarea></label>
-        <p class="field-help">Visible to all signed-in users for 14 days. This is an in-app announcement, not a push notification or email.</p>
+        <p class="field-help">Visible to all signed-in users for 7 days. This is an in-app announcement, not a push notification or email.</p>
         <button class="button button-primary" type="submit">Send announcement</button><p id="admin-notification-message" class="message" role="status"></p>
       </form>
       <h3 class="admin-notification-list-heading">Current announcements</h3><div id="admin-notification-list" class="admin-notification-list"></div>
@@ -513,7 +587,8 @@
       <label>Description<textarea id="achievement-description" maxlength="500" required></textarea></label>
       <label>Icon<input id="achievement-icon" maxlength="10" value="🏅"></label>
       <label>Gem reward<input id="achievement-gems" type="number" min="0" value="25" required></label>
-      <label>Requirement type<select id="achievement-requirement-type"><option value="quizzes_completed">Quizzes completed</option><option value="streak_days">Streak days</option><option value="score_threshold">Single score threshold</option><option value="courses_completed">Courses completed</option><option value="average_threshold">Average score threshold</option><option value="weekly_top_scorer">Weekly leaderboard champion</option><option value="quiz_podium">Quiz podium place</option><option value="course_podium">Course podium place</option></select></label>
+      <label>Difficulty<select id="achievement-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option><option>Expert</option></select></label>
+      <label>Requirement type<select id="achievement-requirement-type"><option value="quizzes_completed">Quizzes completed</option><option value="streak_days">Streak days</option><option value="score_threshold">Single score threshold</option><option value="courses_completed">Courses completed</option><option value="average_threshold">Average score threshold</option><option value="weekly_top_scorer">Weekly leaderboard champion</option><option value="quiz_podium">Quiz podium place</option><option value="course_podium">Course podium place</option><option value="study_sessions">Focus sessions completed</option><option value="flashcards_reviewed">Flashcards reviewed</option><option value="xp_threshold">XP earned</option></select></label>
       <label id="achievement-requirement-value-field">Threshold or podium place<input id="achievement-requirement-value" type="number" min="0" value="1" required><small id="achievement-requirement-value-help" class="field-help">For podium achievements, use 1, 2 or 3.</small></label>
       <label id="achievement-requirement-scope-field" class="hidden">Target quiz title or course<input id="achievement-requirement-scope" type="text" maxlength="140"><small id="achievement-requirement-scope-help" class="field-help"></small></label>
       <button class="button button-primary" type="submit">Save achievement</button><p id="achievement-admin-status" class="message" role="status"></p>
@@ -530,18 +605,19 @@
     <div id="public-profile-content"></div>
   </section>
 </div>
-<div id="streak-modal" class="streak-modal" aria-hidden="true">
+<div id="streak-modal" class="streak-modal" data-member-only aria-hidden="true">
   <section class="streak-dialog" role="dialog" aria-modal="true" aria-labelledby="streak-modal-title" aria-describedby="streak-modal-description">
     <button id="streak-modal-close" class="icon-button streak-modal-close" type="button" aria-label="Close streak celebration">×</button>
     <span class="streak-mascot streak-modal-mascot" data-streak-mascot aria-hidden="true">🐣</span><p class="eyebrow">DAILY STUDY STREAK</p>
     <h2 id="streak-modal-title">Welcome back!</h2><p id="streak-modal-description">You're building a great study habit.</p>
+    <p id="streak-modal-milestone" class="streak-milestone-badge">STREAK CHECK-IN</p>
     <div class="streak-modal-count"><strong id="streak-modal-count">0</strong><span>day streak</span></div>
     <p id="streak-modal-status" class="field-help" role="status"></p>
     <button id="restore-streak-gems" class="button button-outline full-width hidden" type="button">Restore streak with 50 gems</button>
     <button id="streak-modal-done" class="button button-primary full-width" type="button">Continue studying</button>
   </section>
 </div>
-<div id="focus-modal" class="focus-modal" aria-hidden="true">
+<div id="focus-modal" class="focus-modal" data-member-only aria-hidden="true">
   <section class="focus-dialog" role="dialog" aria-modal="true" aria-labelledby="focus-dialog-title" aria-describedby="focus-dialog-description">
     <button id="focus-modal-close" class="icon-button focus-modal-close" type="button" aria-label="Close focus mode">×</button>
     <p class="eyebrow">STUDY WITH INTENTION</p><h2 id="focus-dialog-title">Focus mode</h2>
@@ -554,7 +630,7 @@
     <p id="focus-save-status" class="message" role="status" aria-live="polite"></p>
   </section>
 </div>
-<div id="focus-floating-bar" class="focus-floating-bar" role="timer" aria-label="Floating focus timer">
+<div id="focus-floating-bar" class="focus-floating-bar" data-member-only role="timer" aria-label="Floating focus timer">
   <strong id="focus-floating-time">25:00</strong>
   <button id="focus-floating-start" class="button button-primary" type="button">Play</button>
   <button id="focus-floating-pause" class="button button-outline" type="button">Pause</button>

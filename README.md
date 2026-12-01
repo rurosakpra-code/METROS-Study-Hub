@@ -1,6 +1,6 @@
- # MedStudy Hub — Complete project package
+ # METROS Study Hub — Complete project package
 
-This is the main MedStudy Hub website. It contains the student experience and the administrator dashboard in one website and uses one Supabase project/database.
+ This is the METROS Study Hub website. It contains the student experience and the administrator dashboard in one website and uses one Supabase project/database.
 
 ## What is included
 
@@ -8,18 +8,20 @@ This is the main MedStudy Hub website. It contains the student experience and th
 - Email/password registration and login.
 - Five courses: Biochemistry, Histology, Physiology, Embryology and Gross Anatomy.
 - Google Forms quiz links.
-- Notes, textbook/reference and YouTube resource library.
+- Notes, textbook/reference and YouTube resource library, with textbooks grouped into collapsible course dropdowns.
 - Personal results history and course performance chart.
 - Quiz search and course/topic/difficulty filters, with per-account quiz favorites.
 - Course-level review recommendations, a weekly quiz target and CSV/printable progress reports.
 - Practice-score entry for private tracking.
-- Achievements based on practice activity.
+- Permanent and rotating daily achievements, difficulty levels, progress tracking, and Gem/XP rewards.
+- A member-only Study Tools page with separate timetable creation and weekly-view sections, plus categorized flashcard decks and guided review.
+- Quiz unlocks cost 10 Gems; creating a flashcard deck costs 5 Gems, while adding cards is free.
 - Overall, course, weekly, most-improved and recent-activity leaderboards.
 - Display name and leaderboard opt-in controls.
-- Per-account website accent colour selection.
+- Shop-managed website themes; the equipped theme controls colours across the website and mobile layout.
 - Medical-school, year-of-study, specialty-interest, favourite-course and optional quiz-rank details.
-- A responsive medical-student profile with study metrics, saved resources, study-group access and a photo-backed global avatar.
-- Profile photos compressed to WebP and stored in the public `profile-photos` Supabase Storage bucket, with a browser-local fallback for local testing.
+- A responsive medical-student profile with study metrics, saved resources, study-group access and a photo-backed global avatar, plus shop-unlocked avatars, profile skins, frames and titles.
+- Profile photos compressed to WebP and stored in the private `profile-photos` Supabase Storage bucket, with short-lived signed URLs for member avatars and a browser-local fallback for local testing.
 - Profile preference to show or hide the photo in the profile header banner while keeping the avatar photo enabled.
 - Saved study resources synced to the signed-in profile.
 - Recently opened quizzes and resources with account-synced links to reopen them; Google Forms controls whether an in-progress answer draft can resume.
@@ -66,7 +68,7 @@ The package includes:
 - `google-apps-script/MedStudy_Form_Score_Import.gs`
 - `supabase/functions/import-google-form-score/index.ts`
 
-The Google Apps Script sends scored form submissions, including each graded question, the student's answer, points, available correct answers and configured feedback, to a Supabase Edge Function. The Edge Function checks a shared secret, matches the respondent email to a MedStudy Hub account, and records the first attempt for a course and quiz title as verified. Later submissions for that same quiz are kept in the student's results as unverified. The private answer review labels correct, incorrect and partially correct responses and shows the answer key where Google Forms exposes it (multiple choice, checkboxes and dropdowns). The built-in Forms Apps Script API does not expose an answer key for every question type; configured feedback is still shown when available. The service-role key stays on the server.
+The Google Apps Script sends scored form submissions, including each graded question, the student's answer, points, available correct answers and configured feedback, to a Supabase Edge Function. The Edge Function checks a shared secret, matches the respondent email to a METROS Study Hub account, and records the first attempt for a course and quiz title as verified. Later submissions for that same quiz are kept in the student's results as unverified. The private answer review labels correct, incorrect and partially correct responses and shows the answer key where Google Forms exposes it (multiple choice, checkboxes and dropdowns). The built-in Forms Apps Script API does not expose an answer key for every question type; configured feedback is still shown when available. The service-role key stays on the server.
 
 **Important:** You must configure and deploy the Google Apps Script and Edge Function for this integration to work. A Google Form must be configured as a quiz, have points assigned, and collect respondent email addresses. Manual score entries remain private and are excluded from official group rankings.
 
@@ -78,29 +80,64 @@ The Google Apps Script sends scored form submissions, including each graded ques
 
 Each registered profile is assigned `role = 'member'` by default. An administrator can open **Admin dashboard → Users and website activity**, select **Guest** in a user's role selector, and optionally toggle Gems. Guest mode sets `gems_enabled = false` automatically. Disabled Gems block purchases, spending, and achievement Gem claims; an administrator can re-enable Gems after changing the account back to Member.
 
-Guest users can take quizzes and save private quiz progress, but their submissions are marked `is_verified = false` and private. The website hides the leaderboard, AI tools, group chat, study resources, Gems Shop, achievements and public profile navigation for Guests. Guest users cannot open another user's public profile.
+Guest users can access Home, Quizzes, Results & Progress and My Profile only. They can take available quizzes, save private quiz results, and edit only their display name, medical school and year/class details. Guest submissions are marked `is_verified = false` and remain private. The website hides profile photos, theme controls, leaderboard, AI tools, group chat, study resources, Gems, the Gems Shop, achievements, study streaks and other member-only tools. Guests cannot open another member's profile.
 
-Member and admin users can open member leaderboard rows and public profiles. RLS blocks Guest users from reading or appearing in public member leaderboards and blocks them from published resources and shared chat/storage areas. The migration also blocks guests from reading other users' profiles and quiz submissions. Public storage reads are limited to the `app-assets` bucket; member-only restricted documents remain in private buckets.
+Member and admin users can open member leaderboard rows and profiles. RLS blocks Guest users from reading or appearing in public member leaderboards and blocks them from published resources, shared chat, profile photos and member-only storage areas. The migration also blocks guests from reading other users' profiles and quiz submissions. `app-assets` remains publicly readable; profile photos and study documents use private buckets, and only members/admins can request short-lived signed avatar URLs.
 
-Apply `supabase/migrations/20261124_phase_gems_roles_shop.sql`, `supabase/migrations/20261124_achievement_podium_streak_profiles.sql`, then `supabase/migrations/20261124_achievement_xp_progression.sql` in the Supabase SQL Editor after backing up the database. Review each migration and refresh the app session after applying them. The achievement migration adds average, weekly-champion and quiz/course podium rules, and removes class and favourite-course fields from the public profile view. Podiums use verified scores from leaderboard-opted-in members; quiz podiums compare each student's best score for the named quiz, course podiums compare average scores in the named course, and tied places share permanent awards. The weekly champion uses the rolling seven-day leaderboard average. The XP migration awards XP equal to an achievement's Gem reward when it is claimed, backfills previously claimed achievements once, and recalculates levels from total XP: Level 1 plus one level per 100 XP. The streak character can be selected in **Settings → Appearance**, including the **Evolving fire** option, whose flame glow changes color as your streak grows, or left on Evolving buddy. The streak sound can be uploaded from **Admin dashboard → Sound & Media Settings** once that UI has been configured in your deployment.
+### Supabase migration upload order
+
+Apply `schema.sql` first if it has not already been applied. Then back up the database and run these files individually in the Supabase SQL Editor, in this exact order. Wait for each file to complete successfully before moving to the next:
+
+1. `supabase/migrations/01_gems_roles_shop.sql` — Gems, roles and shop foundation.
+2. `supabase/migrations/02_achievement_podium_streak_profiles.sql` — Achievement podiums, streaks and profile privacy.
+3. `supabase/migrations/03_achievement_xp_progression.sql` — XP awards for claimed achievements.
+4. `supabase/migrations/04_live_leaderboard_answer_review.sql` — Live leaderboard refresh and answer-review unlocks.
+5. `supabase/migrations/05_quiz_categories_guest_access.sql` — Quiz categories, mock exams and Guest access.
+6. `supabase/migrations/06_quiz_unlocks_study_tools.sql` — Quiz-attempt IDs, 10-Gem quiz unlocks and Study Tools.
+7. `supabase/migrations/07_daily_achievement_expansion.sql` — Expanded permanent achievements and daily challenges.
+8. `supabase/migrations/08_progressive_xp_leveling.sql` — Progressive XP leveling.
+9. `supabase/migrations/09_notification_expiration.sql` — Notification expiration rules.
+10. `supabase/migrations/10_functional_boosters_quiz_hints.sql` — Gem boosters and quiz hints.
+
+Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
+
+The quiz-unlock migration sets every quiz to a fixed 10-Gem unlock price, keeps existing unlocks, migrates pre-existing quiz completions as unlocks, performs unlock charging atomically, and releases Google Forms links only after an access check. Previously completed quizzes remain free to retake, and Guests can still take available quizzes without Gems. It adds the member-only Study Tools page, a weekly timetable view, categorized flashcard decks, and a transactional 5-Gem deck-creation charge; adding cards is free. The mock-exam migration adds an admin exam type and scheduled opening time. The achievement podium migration adds average, weekly-champion and quiz/course podium rules, and removes class and favourite-course fields from the public profile view. Podiums use verified scores from leaderboard-opted-in members; quiz podiums compare each student's best score for the named quiz, course podiums compare average scores in the named course, and tied places share permanent awards. The weekly champion uses the rolling seven-day leaderboard average. The achievement XP migration awards XP equal to an achievement's Gem reward when it is claimed, backfills previously claimed achievements once, and recalculates levels from total XP: Level 1 plus one level per 100 XP. The daily-achievement migration adds 20 permanent achievements across quizzes, streaks, focus sessions, flashcards and XP milestones, plus rotating daily challenges that reset at UTC midnight and award XP only. The live-leaderboard migration enables refreshes through a privacy-safe revision row and makes answer-review purchases transactional and idempotent, so an already unlocked review is never charged again. The streak character can be selected in **Settings → Appearance**, including the **Evolving fire** option, whose flame glow changes color as your streak grows, or left on Evolving buddy. The streak sound can be uploaded from **Admin dashboard → Sound & Media Settings** once that UI has been configured in your deployment.
+
+Migration 08 replaces the flat leveling curve. Each new level requires 80 XP plus 20 additional XP for every level already reached; the cumulative XP threshold for Level `L` is `10 × (L − 1) × (L + 6)`. For example, Levels 2, 3, 10, 25, 50, 75 and 100 require 80, 180, 1,440, 7,440, 27,440, 59,940 and 104,940 total XP. Existing XP is preserved, but levels are recalculated against the slower curve, so some members may move to a lower displayed level; purchased items and earned XP are unchanged. The profile, leaderboard and public member profile show the current level title: Novice Scholar (1), Committed Scholar (10), Clinical Scholar (25), Expert Scholar (50), Master Scholar (75), Legendary Scholar (100), then additional titles at Levels 125, 150, 175, 200, 250, 300, 400 and 500.
+
+Migration 09 caps admin announcements at seven days in the database. The app also expires in-app class notices after 24 hours and quiz entries in “Pick up where you left off” after two days; recent resources and exam reminders keep their existing expiry behavior.
+
+Migration 10 enables the Gem Shop boosters and quiz hints. The 300-Gem Streak Freeze automatically covers one missed day between check-ins (more than one missed day still breaks the streak); the 200-Gem Double XP token is manually activated for 48 hours and doubles Hub-awarded XP; and each 75-Gem Hint Pass reveals one admin-authored clue for an unlocked quiz. Admins can add or edit a clue in the quiz form. Booster purchases, inventory, XP multipliers and hint redemption are enforced in Supabase; refresh the app after applying the migration.
+
+## METROS brand assets
+
+The website and installed PWA use METROS Study Hub / METROS naming. The source logo is `Metros Logo.png` in the project root; its 512 × 512 artwork is applied to the favicon, home-page brand mark and app icons.
+
+On mobile, the browser theme color follows the selected page theme, and the iOS standalone status bar switches between light and dark styles. Study-group leaderboard tabs keep a short-lived rendered cache for fast switching and invalidate it when live leaderboard updates arrive. Rounded 192px, 512px and 1024px app icons are provided, along with a separate 512px maskable icon that keeps the logo inside the platform safe area.
 
 ## Public avatars
 
-Members can choose one of the built-in medical avatar presets or upload a PNG, JPEG, WebP or GIF image under **My profile → Overview & Bio → Profile picture**. Uploaded images are optimized and stored in the public `profile-photos` bucket. A selected upload takes priority over a preset. Removing the upload leaves the selected preset or initials fallback available. Preset and uploaded avatars appear in public member profiles and leaderboard avatars.
+Members can choose one of the built-in medical avatar presets or upload a PNG, JPEG, WebP or GIF image under **My profile → Overview & Bio → Profile picture**. Uploaded images are optimized and stored in the private `profile-photos` bucket. A selected upload takes priority over a preset. Removing the upload leaves the selected preset or initials fallback available. Preset and uploaded avatars appear in member profiles and leaderboard avatars; uploaded photos use signed URLs and are not publicly accessible.
+
+## Theme Shop and textbook library
+
+The Gems Shop includes 85 themes, organized by single-colour, gradient, mixed-colour and special/exclusive styles, along with unlockable medical avatars, outfit skins, profile frames and titles. Every theme and profile cosmetic can be previewed for 10 seconds without saving or equipping it. The equipped shop theme controls the website accents and surfaces; the older profile accent-colour field is left untouched for compatibility but is no longer read or updated by the app.
+
+Textbook and reference resources appear in collapsed dropdowns grouped by course in **Notes, textbooks & videos**. Notes, videos and other resources remain in their existing course sections. The shared Google Drive search groups documents into collapsed dropdowns using their Drive folder paths (up to three folder levels); filename search works across all loaded folders, and preview/download actions remain available.
 
 ## Part 1 — Create one Supabase project
 
 1. Visit [https://supabase.com](https://supabase.com) and create an account.
-2. Create one new project. Give it a name such as `MedStudy-Hub`.
+2. Create one new project. Give it a name such as `METROS-Study-Hub`.
 3. Save the database password somewhere safe.
 4. Wait until the project has finished provisioning.
 5. In the project dashboard, open **SQL Editor** → **New query**.
 6. Open the supplied `schema.sql`, copy the entire file, paste it into the SQL Editor and click **Run**.
 7. Confirm that the query completes without an error.
 
-The profile-picture upload and medical academic details require this latest schema. Profile photos are resized to a 512 × 512 WebP image and uploaded to Supabase Storage; the profile form shows upload progress and completion. If Supabase is not configured, the same compressed image can be stored locally for development. Public-bucket URLs make uploaded profile photos visible wherever a member's avatar is shown.
+The profile-picture upload and medical academic details require this latest schema. Profile photos are resized to a 512 × 512 WebP image and uploaded to Supabase Storage; the profile form shows upload progress and completion. If Supabase is not configured, the same compressed image can be stored locally for development. Private-bucket signed URLs make member photos visible in profile and leaderboard avatars without making the bucket public.
 
-If you previously used an earlier MedStudy Hub database, back it up first, then run this updated `schema.sql` in the SQL Editor. It adds profile settings, medical-school and specialty-interest fields, profile-photo Storage and its per-user upload policies, activity-reset markers, quiz topics, the user study-streak table/functions, user/admin study-data reset functions, the notification-centre reset marker/function, resource storage path, private document bucket, admin-controlled notifications, class timetable, MB exam, feature settings, group-chat presence/audio storage and user-activity tables, plus weekly chat cleanup and a verified-score group average in the admin overview, while keeping existing quiz/resource/attempt rows. The `profile-photos` bucket is public so avatar images can appear in the signed-in hub; users can only upload, replace or remove files in their own user-ID folder. Review any custom policies you previously created. To update an existing database's leaderboard rules only, run `supabase/fix_leaderboard_eligibility.sql` in the SQL Editor.
+If you previously used an earlier METROS Study Hub database, back it up first, then run this updated `schema.sql` in the SQL Editor. It adds profile settings, medical-school and specialty-interest fields, private profile-photo Storage and per-user upload policies, activity-reset markers, quiz topics, the user study-streak table/functions, user/admin study-data reset functions, the notification-centre reset marker/function, resource storage path, private document bucket, admin-controlled notifications, class timetable, MB exam, feature settings, group-chat presence/audio storage and user-activity tables, plus weekly chat cleanup and a verified-score group average in the admin overview, while keeping existing quiz/resource/attempt rows. Profile photos are stored in the private `profile-photos` bucket; authenticated members/admins can view avatars through short-lived signed URLs, while guests cannot upload or read profile photos. Review any custom policies you previously created. To update an existing database's leaderboard rules only, run `supabase/fix_leaderboard_eligibility.sql` in the SQL Editor.
 
 ## Part 2 — Configure the website
 
@@ -124,7 +161,7 @@ If you previously used an earlier MedStudy Hub database, back it up first, then 
 1. In `app.js`, set `GOOGLE_DRIVE_API_KEY` and `GOOGLE_DRIVE_FOLDER_ID` near the top of the file. The key must be a Google Cloud API key with the **Google Drive API v3** enabled; the folder ID is the value after `/folders/` in its Drive URL.
 2. Share the folder as **Anyone with the link — Viewer** (or otherwise make the files readable to the intended users). The Drive API can only return files visible to that public API request.
 3. Restrict the API key in Google Cloud Console to your website's HTTP referrers and the Google Drive API. Browser code cannot keep an API key secret; never use a service-account credential or OAuth client secret here.
-4. Open **Notes, textbooks & videos** while signed in. The folder contents load there; search filters filenames as you type, and selecting a result opens its Drive preview in the page.
+4. Open **Notes, textbooks & videos** while signed in. Files in the shared folder and its nested folders load there; search filters filenames as you type, and the collapsed folder dropdowns group results by Drive location. Selecting a result opens its Drive preview in the page.
 
 ## Part 3 — Configure Supabase authentication
 
@@ -147,7 +184,7 @@ If you previously used an earlier MedStudy Hub database, back it up first, then 
 2. Create your own account using your real email address.
 3. Confirm your email if confirmation is enabled.
 4. Log in.
-5. Test the Home, Classes / exams, Quizzes, Results & Progress, Achievements, Notes & Videos and My Profile pages. Students can select and save their own website accent colour in My Profile.
+5. Test the Home, Classes / exams, Quizzes, Results & Progress, Achievements, Notes & Videos and My Profile pages. Members can browse and equip website themes in **My Profile → Gems Shop**.
 
 Do not double-click `index.html` to open it as a `file://` page; use a local web server.
 
@@ -157,22 +194,24 @@ The home page shows an explicit AI assistant launcher for eligible members. It d
 
 The launcher is configured for the left side. In the Ethora dashboard, configure the assistant's name, knowledge and instructions for study support: explain concepts and help with exam revision, cite its knowledge sources where possible, and do not diagnose, prescribe, or give patient-specific advice. Do not upload identifiable patient information or encourage students to enter it. Ethora documents Shadow DOM style isolation, so the widget should not clash with this site's CSS.
 
-The Home and Results & Progress leaderboards re-query Supabase every 30 seconds while visible; enabling Supabase Realtime is not required for this refresh behavior. Realtime profile updates may arrive sooner when the project's publication is enabled.
+The Home and Results & Progress leaderboards update when verified results, leaderboard opt-ins, or member XP/level values change. The latest migration adds a privacy-safe revision row to the Supabase Realtime publication; if the Realtime connection is unavailable, the page falls back to a 30-second refresh. Updates replace only leaderboard content and do not reload the page.
 
 No Content Security Policy (CSP) header or policy is configured in this project. If your hosting provider adds a strict CSP, allow `https://app.chat.ethora.com` in `script-src` and `https://api.chat.ethora.com` in `connect-src`; check the browser's CSP errors and Ethora's current integration guidance for any additional origins needed by the widget. The project does not add a CSP header itself.
 
 ### Settings, privacy and daily streaks
 
-The menu at the top left opens the theme-coloured navigation drawer. The gear beside the profile opens Settings from the right; admins also see an Admin dashboard shortcut there. Settings cover profile access, language/English regional formatting, time zone and preferred study region; light/dark mode, accent, density, text size and home dashboard section visibility; announcement/reminder preferences, quiet hours and popup limits; privacy consent, password reset and signing out other devices; and reduced motion, contrast and color-vision palettes. The language preference changes regional formatting; the interface labels are currently English. Preferred region does not change course access. Embedded-video autoplay control is ready for future embedded media; current video resources open only when selected.
+The menu at the top left opens the theme-coloured navigation drawer. The gear beside the profile opens Settings from the right; admins also see an Admin dashboard shortcut there. Settings cover profile access, language/English regional formatting, time zone and preferred study region; light/dark mode, density, text size and home dashboard section visibility; announcement/reminder preferences, quiet hours and popup limits; privacy consent, password reset and signing out other devices; and reduced motion, contrast and color-vision palettes. Website colours are managed through the equipped Gems Shop theme. The language preference changes regional formatting; the interface labels are currently English. Preferred region does not change course access. Embedded-video autoplay control is ready for future embedded media; current video resources open only when selected.
 
-Most settings are saved to the signed-in profile and sync across devices. If the `preferences` column is missing, other preferences stay on the current browser, while accent colour and leaderboard consent still use the legacy profile fields; the site displays a schema-update notice. The streak records one visit per calendar day in the selected time zone and resets after a missed day. It is stored in Supabase and shown in an animated daily welcome and in detail on Results & Progress. The activity-report consent toggle stops future sign-in, page-view and active-time reporting when disabled; it does not erase older records. **Reset my study data** permanently deletes your activity events, active-time totals, study streak and quiz results, but keeps your profile, account and course content. Admins can perform the same reset for all users from the Admin dashboard. Other devices clear their locally saved active-time totals when they next sync their profile. In the Admin dashboard, **Clear notification centres** removes all shared announcements and marks saved class/exam reminders for clearing the next time each user's notification centre syncs. The account page contains the existing permanent-deletion action. The device panel identifies the current browser and can sign out other sessions; it does not provide a per-device session inventory.
+Most settings are saved to the signed-in profile and sync across devices. If the `preferences` column is missing, other preferences stay on the current browser, while leaderboard consent still uses its legacy profile field; the site displays a schema-update notice. The streak records one visit per calendar day in the selected time zone and normally resets after a missed day. A purchased One-Day Streak Freeze automatically consumes one freeze when a member returns after exactly one missed day, preserving the current count; the return-day check-in advances it by one. It does not cover multiple missed days. The older **Restore streak with 50 Gems** option is different: after a streak has been lost, it spends 50 Gems to restore the saved previous streak once. It does not prevent a future missed-day reset. Streaks are stored in Supabase and shown in an animated daily welcome and in detail on Results & Progress; achievement claims also play a short reward chime and highlight the reward card. Streak celebrations are limited to once per user per local calendar day. The activity-report consent toggle stops future sign-in, page-view and active-time reporting when disabled; it does not erase older records. **Reset my study data** permanently deletes your activity events, active-time totals, streak data and quiz results, but keeps your profile, account and course content. Admins can perform the same reset for all users from the Admin dashboard. Other devices clear their locally saved active-time totals when they next sync their profile. In the Admin dashboard, **Clear notification centres** removes all shared announcements and marks saved class/exam reminders for clearing the next time each user's notification centre syncs. The account page contains the existing permanent-deletion action. The device panel identifies the current browser and can sign out other sessions; it does not provide a per-device session inventory.
+
+The Gems Shop lists each booster price, purpose and inventory. Activate a Double XP token when ready; its remaining time is shown while active. A Hint Pass is spent when you reveal an admin-authored clue for an unlocked quiz; quiz questions still open in Google Forms. The small **+** beside the header Gem balance opens **Achievements → Completed Achievements**, where unclaimed rewards are listed.
 
 ## Part 5 — Make your account the administrator
 
 After you have registered and confirmed your own account:
 
 1. Return to Supabase → **SQL Editor** → **New query**.
-2. Replace the sample email in this query with the exact email used for your MedStudy Hub account:
+2. Replace the sample email in this query with the exact email used for your METROS Study Hub account:
 
    ```sql
    insert into public.admin_users (user_id)
@@ -182,7 +221,7 @@ After you have registered and confirmed your own account:
    ```
 
 3. Run the query.
-4. Log out of MedStudy Hub and log back in.
+4. Log out of METROS Study Hub and log back in.
 5. You should now see the **Admin dashboard** tab.
 6. Open it and add a test quiz and a test resource. Leave **Publish immediately** unchecked to save as a draft, or tick it to make it visible to students.
 7. Confirm that published items appear in the student Quiz Centre or Notes & Videos page.
@@ -196,7 +235,7 @@ To appoint another administrator, repeat the SQL insert using that person's regi
 2. If you want automatic score import, open Settings and enable **Make this a quiz**.
 3. Assign points to each question and enable **Collect email addresses**.
 4. Copy the responder URL.
-5. In MedStudy Hub → Admin dashboard, add the course, title, description, responder URL and (optionally) the Google Form ID. To add quizzes for multiple courses in one operation, use **Create quizzes for multiple courses** and enter a separate title and form link for each selected course.
+5. In METROS Study Hub → Admin dashboard, add the course, title, description, responder URL and (optionally) the Google Form ID. To add quizzes for multiple courses in one operation, use **Create quizzes for multiple courses** and enter a separate title and form link for each selected course.
 6. Add comma-separated topics when editing or creating the quiz; students can filter and search using these tags.
 7. Publish the quiz when ready.
 
@@ -212,7 +251,7 @@ Students can save quizzes as favorites, set a weekly quiz target, review course 
 Uploaded documents are stored in the private `study-documents` Supabase bucket; only admins can upload, and signed-in students can open published files. Only share files you own or have permission to distribute. Do not upload or distribute unauthorised textbook scans.
 
 ### Group announcements
-Admins can post reading reminders, test dates and other updates from **Admin dashboard → Send a group announcement**. Active announcements appear in the notification bell for signed-in users and expire from the centre after 14 days. The centre is in-app only; it does not send push notifications or email. Admins can remove an announcement earlier.
+Admins can post reading reminders, test dates and other updates from **Admin dashboard → Send a group announcement**. Active announcements appear in the notification bell for signed-in users and expire from the centre after seven days. The centre is in-app only; it does not send push notifications or email. Admins can remove an announcement earlier.
 
 ### Study-group chat
 Signed-in students can open the floating chat button on Home. Messages are shared with signed-in users, display the sender's saved profile name, and expire after seven days. The larger chat loads up to 300 recent messages and shows members who have the chat open plus a short-lived typing indicator. Online status is refreshed every few seconds and can take up to 45 seconds to disappear after a browser closes unexpectedly.
@@ -228,7 +267,7 @@ Expired audio files are removed when chat is opened and the cleanup function run
 ### Classes and MB exams
 In **Admin dashboard**, use **Set up class timetable** to add weekday classes with their course, lecture title, lecturer, and start/end times. Use **Set up MB exam periods** to add the exam name, course, Viva/MCQ/Theory type, and start/end date and time. Students see the weekday timetable, the current class status, and a countdown to each upcoming exam under **Classes / exams**.
 
-When the portal is open, class start/end notices and exam reminders one month, one week, and one day before the exam appear as page popups and in the notification centre. Class notices catch up for classes scheduled earlier that day when the signed-in app is opened, then clear at local midnight. Exam reminders remain in the current browser profile for up to 14 days; schedule reminders are not synchronized between devices. Students can opt in to phone notifications for class start/end in **Classes / exams**; the browser/phone must grant notification permission and retain this site's data. These native alerts are checked while the signed-in app is open. Browser and operating-system notification controls cannot be bypassed. Delivery while the app is fully closed requires a separately configured Web Push service and server credentials, which are not included.
+When the portal is open, class start/end notices and exam reminders one month, one week, and one day before the exam appear as page popups and in the notification centre. Class notices catch up for classes scheduled earlier that day when the signed-in app is opened and expire 24 hours after they are created. Exam reminders remain in the current browser profile for up to 14 days; schedule reminders are not synchronized between devices. Students can opt in to phone notifications for class start/end in **Classes / exams**; the browser/phone must grant notification permission and retain this site's data. These native alerts are checked while the signed-in app is open. Browser and operating-system notification controls cannot be bypassed. Delivery while the app is fully closed requires a separately configured Web Push service and server credentials, which are not included.
 
 Admins can toggle each activity in **Admin dashboard → Activity and notification controls**. Access is backed by feature settings and database policies where applicable; turning a feature off hides or blocks it for students while preserving the admin's ability to manage its content.
 
@@ -290,17 +329,17 @@ For each Google Forms quiz:
    | `MEDSTUDY_EDGE_FUNCTION_URL` | Your deployed Edge Function URL above |
    | `MEDSTUDY_SHARED_SECRET` | The exact same long secret set in Supabase |
    | `MEDSTUDY_COURSE` | Exact course name, e.g. `Biochemistry` |
-   | `MEDSTUDY_QUIZ_TITLE` | Exact quiz title shown in MedStudy Hub |
+   | `MEDSTUDY_QUIZ_TITLE` | Exact quiz title shown in METROS Study Hub |
 
 6. Save the script.
 7. In the function dropdown, select `installSubmitTrigger` and click Run.
 8. Approve Google's requested permissions.
-9. Submit a test response using an email address that already has a MedStudy Hub account.
+9. Submit a test response using an email address that already has a METROS Study Hub account.
 10. Check Supabase → Table Editor → `quiz_attempts`. The first submission for a course and quiz title should have `is_verified = true`, `source = google_forms` and an `answer_summary` array. Further submissions for the same quiz title and course are saved with `is_verified = false`. The portal displays each breakdown under Results & progress → My recent results → Question review.
 
-Repeat the Apps Script setup for each separate Google Form. The Google Form respondent email must match the email on the student's MedStudy Hub account. The script imports graded quiz responses with a non-zero total point value. If a student uses an email that does not match an account, the import will fail rather than crediting another person. Quiz matching uses the normalized course and title, so use a distinct title when creating a different quiz in the same course. Existing score records cannot gain correct-answer keys retroactively; new submissions include them where the question type supports it after the updated Apps Script and Edge Function are deployed.
+Repeat the Apps Script setup for each separate Google Form. The Google Form respondent email must match the email on the student's METROS Study Hub account. The script imports graded quiz responses with a non-zero total point value. If a student uses an email that does not match an account, the import will fail rather than crediting another person. Quiz matching uses the normalized course and title, so use a distinct title when creating a different quiz in the same course. Existing score records cannot gain correct-answer keys retroactively; new submissions include them where the question type supports it after the updated Apps Script and Edge Function are deployed.
 
-**Privacy note:** Tell students that their Google Forms respondent email is used to match their quiz score to their MedStudy Hub account. Restrict access to the Google Forms response sheet to trusted administrators.
+**Privacy note:** Tell students that their Google Forms respondent email is used to match their quiz score to their METROS Study Hub account. Restrict access to the Google Forms response sheet to trusted administrators.
 
 ## Part 8 — Deploy account and user-management functions
 
@@ -337,7 +376,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 - **Personal preferences:** Theme, regional formatting, notifications, privacy and accessibility preferences are stored on the user's own profile. The study streak is stored per user and is not public.
 - **Resume state:** The last visited section is stored locally per signed-in account and expires after 30 minutes.
 - **Manual scores:** Manual practice scores are unverified, visible only to the student, and excluded from shared rankings.
-- **Verified scores:** The Apps Script integration sends scored quiz responses to a server-side function. The server checks a shared secret, maps the collected respondent email to a MedStudy account and records only the first Google Forms attempt for a course and quiz title as verified. Later attempts remain in the student's history but are excluded from shared rankings. A unique response ID prevents duplicate imports.
+- **Verified scores:** The Apps Script integration sends scored quiz responses to a server-side function. The server checks a shared secret, maps the collected respondent email to a METROS Study Hub account and records only the first Google Forms attempt for a course and quiz title as verified. Later attempts remain in the student's history but are excluded from shared rankings. A unique response ID prevents duplicate imports.
 - **Service-role key:** Never put this key in `app.js`, HTML, CSS, GitHub, or any public repository. It belongs only in trusted server-side environments.
 - **Account deletion:** The delete-account Edge Function uses the authenticated user's token and deletes only that user's account.
 - **User management:** The admin-user-management Edge Function verifies the signed-in user and admin membership before listing/inviting accounts or changing access. Admin accounts cannot be banned or deleted through the panel.
@@ -351,7 +390,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 - **Password reset link fails:** Check Supabase Authentication URL Configuration and email provider settings.
 - **Admin study-data reset says “UPDATE requires a WHERE clause”:** Run the latest `schema.sql` in the Supabase SQL Editor to update the reset function.
 - **Google score import returns 401:** Check that the Apps Script secret exactly matches `MEDSTUDY_SHARED_SECRET`.
-- **Google score import returns 404:** The respondent email does not match a MedStudy Auth account.
+- **Google score import returns 404:** The respondent email does not match a METROS Study Hub account.
 - **Google score import says no points:** Make the Form a quiz and assign points to its questions.
 - **No leaderboard entries:** At least three opted-in students must have a verified quiz attempt. Once that threshold is reached, every opted-in student with one or more verified attempts appears in Overall and By course. Weekly rankings use the same threshold within the last seven days. For an existing database, run `supabase/fix_leaderboard_eligibility.sql` in the Supabase SQL Editor, then refresh the website.
 - **User management says “Failed to send a request to the Edge Function”:** Confirm the latest `schema.sql` has run, then deploy `admin-user-management` to the same Supabase project as the website: `supabase functions deploy admin-user-management --project-ref qiwqluwtmpflmekgjiob`. Check Supabase Dashboard → Edge Functions to confirm it is deployed, and verify your account is in `admin_users`.
@@ -369,7 +408,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 - [ ] Profile details save, and the top-bar profile shortcut opens My Profile.
 - [ ] Navigation opens from the left, Settings opens from the right, and the Admin dashboard shortcut is admin-only.
 - [ ] Appearance, notification, privacy and motion settings persist after a reload.
-- [ ] Daily streak increments once per day, resets after a missed day and appears in Results & Progress.
+- [ ] Daily streak increments once per day, consumes an available freeze after exactly one missed day, resets after an unprotected gap, and appears in Results & Progress.
 - [ ] An admin can add/edit/delete a class and students see its day, lecturer and live status.
 - [ ] An admin can add/edit/delete an exam and students see the date/time and countdown.
 - [ ] Class and exam reminders appear in the notification centre.

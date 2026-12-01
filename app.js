@@ -1,4 +1,4 @@
-/* MedStudy Hub — configure only the Supabase project URL and anon/publishable key. */
+/* METROS Study Hub — configure only the Supabase project URL and anon/publishable key. */
 const SUPABASE_URL = "https://qiwqluwtmpflmekgjiob.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_SA2ullhPQI-ftOEUfBqcvQ_oRendrnb";
 // Public read-only Google Drive folder configuration. Restrict the API key by HTTP referrer and Drive API.
@@ -7,7 +7,10 @@ const GOOGLE_DRIVE_FOLDER_ID = "1n6gS6uo_G2SW3Uenhg9FpXieha74HPcA";
 const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
 const db = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY,{global:{fetch:networkAwareFetch}}) : null;
 const COURSES = ["Biochemistry","Histology","Physiology","Embryology","Gross Anatomy"];
+const QUIZ_UNLOCK_GEM_COST = 10;
+const FLASHCARD_DECK_GEM_COST = 5;
 const DEFAULT_THEME_COLOR = "#087f8c";
+const LEADERBOARD_CACHE_TTL = 20_000;
 const PROFILE_PHOTO_BUCKET = "profile-photos";
 const PROFILE_PHOTO_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 const PROFILE_PHOTO_MAX_BYTES = 512 * 1024;
@@ -18,6 +21,9 @@ const NOTIFICATION_TTL_DAYS = 14;
 const SESSION_MAX_AGE = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
+const CLASS_NOTIFICATION_TTL = DAY_MILLISECONDS;
+const ADMIN_ANNOUNCEMENT_TTL = 7 * DAY_MILLISECONDS;
+const RECENT_QUIZ_TTL = 2 * DAY_MILLISECONDS;
 const FEATURE_OPTIONS = [
   ["classes","Class timetable"],
   ["exams","MB exam schedule and countdowns"],
@@ -59,8 +65,47 @@ const DEFAULT_USER_PREFERENCES={
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadingMessage = text => `<p class="muted loading-inline skeleton-loading" role="status" aria-live="polite"><span class="sr-only">${esc(text)}</span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line-short"></span></p>`;
-let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,syncStatus:""},studyTasks=[],studyTasksAvailable=true,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
-let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),shopPreviewTimer=null;
+const LEVEL_TITLE_MILESTONES=[
+  {level:1,title:"Novice Scholar"},
+  {level:10,title:"Committed Scholar"},
+  {level:25,title:"Clinical Scholar"},
+  {level:50,title:"Expert Scholar"},
+  {level:75,title:"Master Scholar"},
+  {level:100,title:"Legendary Scholar"},
+  {level:125,title:"Luminary Scholar"},
+  {level:150,title:"Grandmaster Scholar"},
+  {level:175,title:"Paragon Scholar"},
+  {level:200,title:"Scholar Laureate"},
+  {level:250,title:"Sage Scholar"},
+  {level:300,title:"Eminent Scholar"},
+  {level:400,title:"Pillar of METROS"},
+  {level:500,title:"Legacy Scholar"}
+];
+function xpRequiredForLevel(level){
+  const target=Math.max(1,Math.floor(Number(level)||1));
+  return 10*(target-1)*(target+6);
+}
+function levelForXp(xp){
+  const total=Math.max(0,Math.floor(Number(xp)||0));
+  return Math.max(1,Math.floor((Math.sqrt(49+0.4*total)-7)/2)+1);
+}
+function levelTitleFor(level){
+  const target=Math.max(1,Math.floor(Number(level)||1));
+  let title=LEVEL_TITLE_MILESTONES[0].title;
+  for(const milestone of LEVEL_TITLE_MILESTONES){
+    if(milestone.level>target)break;
+    title=milestone.title;
+  }
+  return title;
+}
+let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
+let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),profilePhotoUrlCache=new Map(),shopPreviewTimer=null,activeShopPreview=null,shopThemeStyle="all";
+let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
+let userBoosterStatus={},boosterStatusLoaded=false,boosterStatusUserId=null,boosterRefreshTimer=null,hintableQuizzes=[],revealedQuizHint=null,pendingBoosterActions=new Set();
+let dailyAchievementTimer=null;
+let activeFocusSessionId=null,focusTimerStarting=false,focusSessionRequestGeneration=0;
+let leaderboardRefreshTimer=null,leaderboardFallbackTimer=null,leaderboardRenderGeneration=0,leaderboardHtmlCache=new Map();
+let activeQuizCategory="uncompleted";
 const CHAT_AUDIO_BUCKET="group-chat-audio";
 const CHAT_MAX_VOICE_SECONDS=60;
 const CHAT_MAX_VOICE_BYTES=5*1024*1024;
@@ -155,8 +200,13 @@ function sanitizeUserPreferences(saved={}){
   merged.savedResourceIds=Array.isArray(merged.savedResourceIds)
     ?[...new Set(merged.savedResourceIds.filter(id=>/^\d+$/.test(String(id))).map(String))].slice(0,500)
     :[];
+  const now=Date.now();
   merged.recentItems=Array.isArray(merged.recentItems)
-    ?merged.recentItems.filter(item=>item&&["quiz","resource"].includes(item.kind)&&/^\d+$/.test(String(item.id))&&Number.isFinite(Date.parse(item.visitedAt)))
+    ?merged.recentItems.filter(item=>{
+      const visitedAt=Date.parse(item?.visitedAt);
+      return item&&["quiz","resource"].includes(item.kind)&&/^\d+$/.test(String(item.id))&&Number.isFinite(visitedAt)&&visitedAt<=now&&
+        (item.kind!=="quiz"||now-visitedAt<RECENT_QUIZ_TTL);
+    })
       .slice(0,8).map(item=>({kind:item.kind,id:String(item.id),visitedAt:item.visitedAt}))
     :[];
   const resourceNotes=merged.resourceNotes&&typeof merged.resourceNotes==="object"&&!Array.isArray(merged.resourceNotes)?merged.resourceNotes:{};
@@ -176,7 +226,7 @@ function loadUserPreferences(){
   return sanitizeUserPreferences(saved);
 }
 async function savePersonalPreferences(updates,statusId,successText){
-  if(!currentUser)return false;
+  if(!currentUser||currentProfileRole==="guest")return false;
   userPreferences=sanitizeUserPreferences({...userPreferences,...updates});
   let localError=null;
   try{localStorage.setItem(userPreferencesKey(),JSON.stringify(userPreferences))}
@@ -220,7 +270,7 @@ function applyUserPreferences(){
   applyHomeSectionPreferences();
   if($("focus-duration"))$("focus-duration").value=String(userPreferences.focusDurationMinutes);
   renderNotifications();
-  applyCurrentShopTheme();
+  applyShopPreviewOrEquipped();
   updateStreakMascots(studyStreak.current);
 }
 function renderHomeSectionOptions(){
@@ -256,7 +306,6 @@ function fillSettingsForm(){
   $("settings-no-autoplay").checked=userPreferences.noAutoplay;
   $("settings-high-contrast").checked=userPreferences.highContrast;
   $("settings-color-vision").value=userPreferences.colorVision;
-  $("settings-accent-color").value=$("theme-color").value||"#087f8c";
   $("settings-device-name").textContent=`This browser · ${navigator.userAgentData?.platform||navigator.platform||"device"}`;
 }
 function populateTimeZones(){
@@ -342,7 +391,7 @@ function applyActivityResetMarker(resetAt,force=false){
   }catch(error){console.error("Could not clear this browser's saved activity totals.",error);return false}
   activityPendingSeconds=0;
   usageLastTick=document.visibilityState==="visible"?Date.now():null;
-  studyStreak={current:0,longest:0,lastActiveDate:null,syncStatus:"Your study data was reset. A new streak starts with your next daily check-in."};
+  studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:"Your study data was reset. A new streak starts with your next daily check-in."};
   renderStudyStreak();renderWebsiteUsage();
   return true;
 }
@@ -406,8 +455,9 @@ function flushActivityTime(final=false){
 function calendarNoticeIsCurrent(item,now=new Date()){
   const nowMs=now.getTime(),createdAt=new Date(item?.created_at).getTime(),expiresAt=new Date(item?.expires_at).getTime();
   const classDate=/^class-.+-(\d{4}-\d{2}-\d{2})-(?:start|end)$/.exec(String(item?.id||""));
-  return !!item?.id&&Number.isFinite(createdAt)&&createdAt<=nowMs&&nowMs-createdAt<=NOTIFICATION_TTL_DAYS*DAY_MILLISECONDS&&
-    (!item.expires_at||Number.isFinite(expiresAt)&&expiresAt>nowMs)&&(!classDate||classDate[1]===localDateKey(now));
+  const maxAge=classDate?CLASS_NOTIFICATION_TTL:NOTIFICATION_TTL_DAYS*DAY_MILLISECONDS;
+  return !!item?.id&&Number.isFinite(createdAt)&&createdAt<=nowMs&&nowMs-createdAt<maxAge&&
+    (!!classDate||!item.expires_at||Number.isFinite(expiresAt)&&expiresAt>nowMs);
 }
 function pruneExpiredCalendarNotices(now=new Date()){
   const active=calendarNotifications.filter(item=>calendarNoticeIsCurrent(item,now));
@@ -427,9 +477,27 @@ function saveCalendarNotices(){
   try{localStorage.setItem(calendarNoticeKey(),JSON.stringify(calendarNotifications.slice(0,100)))}
   catch(error){console.warn("Could not save class and exam reminders.",error)}
 }
+function announcementIsCurrent(item,now=Date.now()){
+  const createdAt=Date.parse(item?.created_at),storedExpiry=Date.parse(item?.expires_at);
+  if(!Number.isFinite(createdAt)||createdAt>now)return false;
+  const expiry=Math.min(createdAt+ADMIN_ANNOUNCEMENT_TTL,Number.isFinite(storedExpiry)?storedExpiry:createdAt+ADMIN_ANNOUNCEMENT_TTL);
+  return expiry>now;
+}
+function announcementExpiresAt(item){
+  const createdAt=Date.parse(item?.created_at),storedExpiry=Date.parse(item?.expires_at);
+  if(!Number.isFinite(createdAt))return item?.expires_at||"";
+  return new Date(Math.min(createdAt+ADMIN_ANNOUNCEMENT_TTL,Number.isFinite(storedExpiry)?storedExpiry:createdAt+ADMIN_ANNOUNCEMENT_TTL)).toISOString();
+}
+function pruneExpiredAnnouncements(now=Date.now()){
+  const active=notifications.filter(item=>announcementIsCurrent(item,now));
+  if(active.length===notifications.length)return false;
+  notifications=active;
+  return true;
+}
 function featureEnabled(key){return featureSettings[key]!==false}
 function allNotifications(){
   pruneExpiredCalendarNotices();
+  pruneExpiredAnnouncements();
   const announcements=featureEnabled("announcements")&&userPreferences.announcementAlerts?notifications:[];
   const reminders=featureEnabled("schedule_reminders")&&userPreferences.scheduleAlerts?calendarNotifications:[];
   return [...announcements,...reminders].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
@@ -531,7 +599,8 @@ window.addEventListener("focus",()=>{
 function addCalendarNotice(id,title,body,expiresAt){
   if(calendarNotifications.some(item=>item.id===id)||loadDismissedCalendarNoticeIds().has(String(id)))return;
   const created_at=new Date().toISOString();
-  calendarNotifications.unshift({id,title,body,created_at,expires_at:expiresAt||new Date(Date.now()+NOTIFICATION_TTL_DAYS*DAY_MILLISECONDS).toISOString()});
+  const ttl=String(id).startsWith("class-")?CLASS_NOTIFICATION_TTL:NOTIFICATION_TTL_DAYS*DAY_MILLISECONDS;
+  calendarNotifications.unshift({id,title,body,created_at,expires_at:expiresAt||new Date(Date.now()+ttl).toISOString()});
   calendarNotifications=calendarNotifications.slice(0,100);
   saveCalendarNotices();renderNotifications();
   if(currentUser&&allowSchedulePopup())showLiveNotice(title,body);
@@ -566,33 +635,68 @@ function updateStreakMascots(days,selection=userPreferences.streakMascot){
   return mascot;
 }
 function showStreakCelebration(shouldShow,wasReset=false){
-  if(!shouldShow)return;
+  if(!shouldShow||!currentUser)return;
+  const date=studyStreak.lastActiveDate||localDateKey();
+  const storageKey=`medstudy:streak-celebrated:${currentUser.id}`,celebrationKey=`${storageKey}:${date}`;
+  if(lastStreakCelebrationKey===celebrationKey)return;
+  lastStreakCelebrationKey=celebrationKey;
+  try{
+    if(localStorage.getItem(storageKey)===date)return;
+    localStorage.setItem(storageKey,date);
+  }catch(error){console.warn("Could not save the streak celebration state.",error)}
   const count=studyStreak.current;
   const mascot=updateStreakMascots(count);
+  const isMilestone=[365,100,50,30,14,7,3,1].includes(count);
   $("streak-modal-title").textContent=wasReset?"Let's start a new streak!":count===1?"Your first day starts today!":`${mascot.name}, that's a streak!`;
-  $("streak-modal-description").textContent=wasReset
+  $("streak-modal-description").textContent=studyStreak.freezeUsed
+    ?`Your Streak Freeze automatically protected one missed day. Keep checking in daily to continue your ${count}-day streak.`
+    :wasReset
     ?"Your previous streak ended after a missed day. Today is day one of a fresh start."
     :count===1?"You checked in today. Come back tomorrow to keep your streak going.":`You've studied on ${count} consecutive days. Your ${mascot.name.toLowerCase()} study buddy is cheering you on!`;
+  $("streak-modal-milestone").textContent=isMilestone?`${count}-DAY MILESTONE`:"STREAK CHECK-IN";
+  $("streak-modal-milestone").classList.toggle("is-milestone",isMilestone);
   $("streak-modal-count").textContent="0";
   $("streak-modal-status").textContent=studyStreak.syncStatus;
-  if(wasReset){
-    const restore=$("restore-streak-gems");
-    if(restore)restore.classList.remove("hidden");
-  }
+  const restore=$("restore-streak-gems");
+  if(restore)restore.classList.toggle("hidden",!wasReset);
   const modal=$("streak-modal"),modalMascot=modal.querySelector("[data-streak-mascot]");
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
   modalMascot.classList.remove("is-celebrating");void modalMascot.offsetWidth;modalMascot.classList.add("is-celebrating");
-  animateCountUp($("streak-modal-count"),count);
-  void playStreakSound();
+  const countDisplay=$("streak-modal-count");
+  countDisplay.classList.remove("is-celebrating");void countDisplay.offsetWidth;countDisplay.classList.add("is-celebrating");
+  animateCountUp(countDisplay,count);
+  playStreakSound();
 }
-let streakSoundAudio=null;
-async function playStreakSound(){
+let streakSoundAudio=null,streakSoundUrl=null;
+function setStreakSoundAudio(url){
+  if(!url){streakSoundAudio=null;streakSoundUrl=null;return}
+  if(url===streakSoundUrl&&streakSoundAudio)return;
+  streakSoundUrl=url;
   try{
-    const {data}=await db.from("app_settings").select("value").eq("key","streak_sound_url").maybeSingle();
-    if(data?.value){
-      streakSoundAudio=new Audio(data.value);await streakSoundAudio.play();return;
-    }
-  }catch(error){console.info("Using the built-in streak chime.",error)}
+    streakSoundAudio=new Audio(url);
+    streakSoundAudio.preload="auto";
+    streakSoundAudio.load();
+  }catch(error){
+    streakSoundAudio=null;
+    console.warn("Could not prepare the custom streak sound.",error);
+  }
+}
+async function preloadStreakSound(){
+  try{
+    const {data,error}=await db.from("app_settings").select("value").eq("key","streak_sound_url").maybeSingle();
+    if(error)throw error;
+    setStreakSoundAudio(data?.value||null);
+  }catch(error){console.warn("Could not preload the custom streak sound.",error)}
+}
+function playStreakSound(){
+  if(streakSoundAudio&&streakSoundAudio.readyState>=2){
+    try{
+      streakSoundAudio.pause();streakSoundAudio.currentTime=0;
+      const playback=streakSoundAudio.play();
+      if(playback&&typeof playback.catch==="function")playback.catch(error=>console.info("Browser blocked the custom streak sound.",error));
+      return;
+    }catch(error){console.info("Could not play the custom streak sound.",error);return}
+  }
   try{
     const context=new (window.AudioContext||window.webkitAudioContext)();
     const oscillator=context.createOscillator(),gain=context.createGain();
@@ -601,7 +705,26 @@ async function playStreakSound(){
     gain.gain.setValueAtTime(.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(.12,context.currentTime+.02);
     gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+.35);
     oscillator.connect(gain);gain.connect(context.destination);oscillator.start();oscillator.stop(context.currentTime+.36);
+    oscillator.onended=()=>{void context.close()};
   }catch(error){console.info("Browser autoplay blocked the streak chime.",error)}
+}
+function playAchievementRewardSound(){
+  try{
+    const context=new (window.AudioContext||window.webkitAudioContext)(),gain=context.createGain(),now=context.currentTime;
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.14,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.48);
+    gain.connect(context.destination);
+    [784,988,1175].forEach((frequency,index)=>{
+      const oscillator=context.createOscillator(),start=now+index*.1;
+      oscillator.type="triangle";oscillator.frequency.setValueAtTime(frequency,start);
+      oscillator.connect(gain);oscillator.start(start);oscillator.stop(start+.2);
+      if(index===2)oscillator.onended=()=>{void context.close()};
+    });
+  }catch(error){console.info("Browser autoplay blocked the achievement reward sound.",error)}
+}
+function animateAchievementReward(card){
+  if(!card||userPreferences.reduceMotion||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  card.classList.remove("is-rewarding");void card.offsetWidth;card.classList.add("is-rewarding");
+  setTimeout(()=>card.classList.remove("is-rewarding"),850);
 }
 function renderStudyStreak(){
   const current=Math.max(0,Number(studyStreak.current)||0),longest=Math.max(current,Number(studyStreak.longest)||0);
@@ -639,7 +762,8 @@ function recordLocalStudyDay(){
   return {current,longest,lastActiveDate:today,shouldShow,streakReset:reset,storageAvailable};
 }
 async function loadStudyStreak(){
-  if(!currentUser)return;
+  if(!currentUser||currentProfileRole==="guest")return;
+  void preloadStreakSound();
   const userId=currentUser.id;
   try{
     const {data,error}=await db.rpc("record_daily_study_streak",{p_time_zone:userPreferences.timeZone});
@@ -649,7 +773,7 @@ async function loadStudyStreak(){
     if(!row)throw new Error("The streak service returned no result.");
     studyStreak={
       current:Number(row.current_streak)||0,longest:Number(row.longest_streak)||0,
-      lastActiveDate:row.last_active_date||null,syncStatus:"Synced across your devices."
+      lastActiveDate:row.last_active_date||null,freezeUsed:!!row.freeze_used,syncStatus:"Synced across your devices."
     };
     let alreadyWelcomedToday=false;
     try{alreadyWelcomedToday=JSON.parse(localStorage.getItem(studyStreakCacheKey())||"null")?.lastActiveDate===studyStreak.lastActiveDate}
@@ -666,7 +790,7 @@ async function loadStudyStreak(){
       :error.code==="PGRST202"||error.code==="PGRST205"
       ?"Run the latest schema.sql to enable cross-device streaks."
       :"Cloud sync failed: "+error.message;
-    studyStreak={current:local.current,longest:local.longest,lastActiveDate:local.lastActiveDate,syncStatus:`This streak is stored on this browser only. ${syncMessage}`};
+    studyStreak={current:local.current,longest:local.longest,lastActiveDate:local.lastActiveDate,freezeUsed:false,syncStatus:`This streak is stored on this browser only. ${syncMessage}`};
     renderStudyStreak();showStreakCelebration(local.shouldShow,local.streakReset);
   }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices()}}
 }
@@ -697,8 +821,8 @@ function updateClassNotificationControls(){
   $("class-notification-status").textContent=!enabled?"Phone alerts are disabled by the administrator."
     :!("Notification" in window)?"This browser does not support phone notifications."
     :!window.isSecureContext?"Phone notifications require a secure (HTTPS) connection."
-    :Notification.permission==="denied"?"Notifications are blocked by your browser or operating system. Allow them for this site in browser settings; MedStudy Hub cannot bypass that."
-    :optedIn?"Alerts are enabled on this browser while MedStudy Hub is open. Closed-app delivery requires Web Push.":"Allow notifications to receive class start/end alerts while the hub is open.";
+    :Notification.permission==="denied"?"Notifications are blocked by your browser or operating system. Allow them for this site in browser settings; METROS Study Hub cannot bypass that."
+    :optedIn?"Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery requires Web Push.":"Allow notifications to receive class start/end alerts while the hub is open.";
 }
 function phoneClassAlertsEnabled(){
   try{return featureEnabled("phone_class_notifications")&&localStorage.getItem(classPhoneAlertsKey())==="true"}
@@ -717,12 +841,12 @@ async function toggleClassPhoneNotifications(){
     localStorage.setItem(classPhoneAlertsKey(),"true");
     updateClassNotificationControls();
     try{
-      new Notification("Class alerts enabled",{body:"You will be notified when a scheduled class starts or ends while MedStudy Hub is open.",icon:"./icon-192.png"});
+      new Notification("Class alerts enabled",{body:"You will be notified when a scheduled class starts or ends while METROS Study Hub is open.",icon:"./icon-192.png"});
     }catch(error){
       console.error("Could not display the class notification test.",error);
       message("class-notification-status","Alerts are enabled on this browser, but the test notification could not be displayed: "+error.message,true);return;
     }
-    message("class-notification-status","Alerts are enabled on this browser while MedStudy Hub is open. Closed-app delivery requires Web Push.");
+    message("class-notification-status","Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery requires Web Push.");
   }catch(error){
     console.error("Could not enable phone class notifications.",error);updateClassNotificationControls();
     message("class-notification-status","Could not enable notifications: "+error.message,true);
@@ -772,10 +896,31 @@ function setProfileIdentity(name){
 function profilePhotoKey(userId=currentUser?.id){
   return userId?`medstudy:profile-photo:${userId}`:null;
 }
-function profilePhotoPublicUrl(userId=currentUser?.id,cacheBust=true){
-  if(!db||!userId)return null;
-  const {data}=db.storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(`${userId}/avatar.webp`);
-  return cacheBust?`${data.publicUrl}?v=${Date.now()}`:data.publicUrl;
+function profilePhotoObjectPath(userId,storedUrl){
+  if(!userId||typeof storedUrl!=="string"||!storedUrl)return null;
+  let path=storedUrl.split("?")[0];
+  if(/^https?:\/\//i.test(path)){
+    try{
+      const pathname=new URL(path).pathname;
+      const bucketMarker=`/${PROFILE_PHOTO_BUCKET}/`;
+      const markerIndex=pathname.indexOf(bucketMarker);
+      if(markerIndex<0)return null;
+      path=pathname.slice(markerIndex+bucketMarker.length);
+    }catch(error){console.warn("Could not parse a stored profile-photo URL.",error);return null}
+  }
+  if(path===`${userId}/avatar.webp`)return path;
+  return null;
+}
+async function signedProfilePhotoUrl(userId,storedUrl){
+  const path=profilePhotoObjectPath(userId,storedUrl);
+  if(!path||currentProfileRole==="guest")return null;
+  const cached=profilePhotoUrlCache.get(path);
+  if(cached&&cached.expiresAt>Date.now()+30000)return cached.url;
+  const {data,error}=await db.storage.from(PROFILE_PHOTO_BUCKET).createSignedUrl(path,3600);
+  if(error)throw error;
+  const expiresAt=Date.now()+3570000;
+  profilePhotoUrlCache.set(path,{url:data.signedUrl,expiresAt});
+  return data.signedUrl;
 }
 function shopItem(itemId){
   return (window.SHOP_CATALOG||[]).find(item=>item.id===itemId)||null;
@@ -785,10 +930,16 @@ function avatarTitle(profile){
   const title=shopItem(equipped.title);
   return title?.slot==="title"?title:null;
 }
+function avatarProfileFor(userId,providedProfile){
+  const profile=providedProfile||(userId===currentUser?.id?currentProfileVisuals:publicProfileVisuals.get(userId))||{};
+  const isCurrentProfile=providedProfile===currentProfileVisuals||providedProfile===publicProfileVisuals.get(userId);
+  return activeShopPreview?.userId===userId&&activeShopPreview.profile&&(!providedProfile||isCurrentProfile)
+    ?activeShopPreview.profile:profile;
+}
 function avatarMarkup(name,userId,className="member-avatar",providedProfile=null){
   const displayName=(name||"Student").trim()||"Student";
   const initials=displayName.split(/\s+/).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join("")||"S";
-  const profile=providedProfile||(userId===currentUser?.id?currentProfileVisuals:publicProfileVisuals.get(userId))||{};
+  const profile=avatarProfileFor(userId,providedProfile);
   const equipped=profile.equipped_items&&typeof profile.equipped_items==="object"?profile.equipped_items:{};
   const preset=MEDICAL_AVATAR_PRESETS.find(item=>item.id===equipped.avatar);
   const outfit=shopItem(equipped.outfit||equipped.scrubs);
@@ -822,9 +973,10 @@ function setProfilePhoto(photo,fallbackPhoto=null){
 }
 function renderCurrentAvatar(){
   const displayName=$("display-name")?.value||currentUser?.user_metadata?.full_name||"Student";
-  const markup=avatarMarkup(displayName,currentUser?.id,"profile-avatar-art",currentProfileVisuals);
+  const visualProfile=avatarProfileFor(currentUser?.id,currentProfileVisuals);
+  const markup=avatarMarkup(displayName,currentUser?.id,"profile-avatar-art",visualProfile);
   document.querySelectorAll(".user-avatar,.home-profile-avatar,.profile-avatar").forEach(element=>{element.innerHTML=markup});
-  const title=avatarTitle(currentProfileVisuals);
+  const title=avatarTitle(visualProfile);
   const titleElement=$("profile-hero-title");
   if(titleElement){
     titleElement.textContent=title?`${title.symbol||""} ${title.name}`.trim():"";
@@ -847,20 +999,22 @@ function renderProfileOverview(){
 function loadProfilePhoto(userId){
   return loadProfilePhotoForUser(userId,null);
 }
-function loadProfilePhotoForUser(userId,storedUrl){
+async function loadProfilePhotoForUser(userId,storedUrl){
+  let localPhoto=null;
   try{
-    let localPhoto=localStorage.getItem(profilePhotoKey(userId));
+    localPhoto=localStorage.getItem(profilePhotoKey(userId));
     if(localPhoto&&!/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(localPhoto)){
       console.warn("Saved profile photo has an unsupported format.");
       message("profile-photo-message","Your saved profile picture could not be displayed. Choose a new image or remove it.",true);
       localPhoto=null;
     }
-    const remotePhoto=typeof storedUrl==="string"&&/^https:\/\/[^"\s]+$/i.test(storedUrl)?storedUrl:null;
+    const remotePhoto=await signedProfilePhotoUrl(userId,storedUrl);
+    if(currentUser?.id!==userId)return;
     setProfilePhoto(remotePhoto||localPhoto,remotePhoto?localPhoto:null);
   }catch(error){
     console.warn("Could not load the saved profile picture.",error);
     message("profile-photo-message","Could not load your saved profile picture from this browser.",true);
-    setProfilePhoto(null);
+    if(currentUser?.id===userId)setProfilePhoto(localPhoto);
   }
 }
 const MEDICAL_AVATAR_PRESETS=[
@@ -871,7 +1025,11 @@ const MEDICAL_AVATAR_PRESETS=[
   {id:"resident-gold",label:"Resident",symbol:"🎓",color:"#967019"},
   {id:"student-lavender",label:"Medical Student",symbol:"🧑‍⚕️",color:"#8068bd"},
   {id:"cardio-red",label:"Cardiology",symbol:"❤️",color:"#b43d4a"},
-  {id:"neuro-violet",label:"Neurology",symbol:"🧠",color:"#7657a8"}
+  {id:"neuro-violet",label:"Neurology",symbol:"🧠",color:"#7657a8"},
+  {id:"avatar-pediatrics",label:"Pediatrics Buddy",symbol:"🧑‍⚕️",color:"#c34f82",shopItemId:"avatar-pediatrics"},
+  {id:"avatar-radiology",label:"Radiology Specialist",symbol:"🩻",color:"#315b78",shopItemId:"avatar-radiology"},
+  {id:"avatar-anatomy",label:"Anatomy Explorer",symbol:"🫀",color:"#a34155",shopItemId:"avatar-anatomy"},
+  {id:"avatar-emergency",label:"Emergency Medic",symbol:"🚑",color:"#a83232",shopItemId:"avatar-emergency"}
 ];
 function presetAvatarMarkup(preset,selected=false){
   return `<button type="button" class="profile-avatar-option ${selected?"is-selected":""}" role="radio" aria-checked="${selected}" data-preset-avatar="${preset.id}" style="--avatar-color:${preset.color}" title="${esc(preset.label)}"><span aria-hidden="true">${preset.symbol}</span><small>${esc(preset.label)}</small></button>`;
@@ -879,12 +1037,19 @@ function presetAvatarMarkup(preset,selected=false){
 function renderPresetAvatars(){
   const box=$("profile-avatar-options");
   if(!box)return;
-  box.innerHTML=MEDICAL_AVATAR_PRESETS.map(preset=>presetAvatarMarkup(preset,selectedPresetAvatar===preset.id)).join("");
+  const unlocked=new Set(currentProfileGemSettings.unlocked_items||[]);
+  const activeAvatar=activeShopPreview?.userId===currentUser?.id?activeShopPreview.profile?.equipped_items?.avatar:selectedPresetAvatar;
+  box.innerHTML=MEDICAL_AVATAR_PRESETS.filter(preset=>!preset.shopItemId||unlocked.has(preset.shopItemId)||currentProfileGemSettings.equipped_items?.avatar===preset.id)
+    .map(preset=>presetAvatarMarkup(preset,activeAvatar===preset.id)).join("");
 }
 async function selectPresetAvatar(presetId){
   if(!currentUser)return;
+  cancelShopPreview();
   const preset=MEDICAL_AVATAR_PRESETS.find(item=>item.id===presetId);
   if(!preset)return;
+  if(preset.shopItemId&&!(currentProfileGemSettings.unlocked_items||[]).includes(preset.shopItemId)){
+    message("profile-avatar-message","Purchase this avatar from the Gems Shop before selecting it.",true);return;
+  }
   const equipped={...(currentProfileGemSettings.equipped_items||{}),avatar:presetId};
   const {error}=await db.from("profiles").update({equipped_items:equipped,avatar_url:null}).eq("id",currentUser.id);
   if(error){message("profile-avatar-message",error.message,true);return}
@@ -908,17 +1073,22 @@ function renderProfileMetrics(){
 }
 function renderProfileProgression(){
   currentProfileXp=Math.max(0,Math.floor(Number(currentProfileXp)||0));
-  currentProfileLevel=1+Math.floor(currentProfileXp/100);
-  const progress=currentProfileXp%100;
-  $("profile-level-value").textContent=`Level ${currentProfileLevel}`;
+  currentProfileLevel=levelForXp(currentProfileXp);
+  const levelStartXp=xpRequiredForLevel(currentProfileLevel);
+  const nextLevelXp=xpRequiredForLevel(currentProfileLevel+1);
+  const progress=Math.min(100,Math.max(0,100*(currentProfileXp-levelStartXp)/(nextLevelXp-levelStartXp)));
+  const remainingXp=Math.max(0,nextLevelXp-currentProfileXp);
+  const title=levelTitleFor(currentProfileLevel);
+  $("profile-level-value").textContent=`Level ${currentProfileLevel} · ${title}`;
   $("profile-xp-value").textContent=`${currentProfileXp} XP`;
-  $("profile-hero-level").textContent=`Level ${currentProfileLevel} · ${currentProfileXp} XP`;
+  $("profile-hero-level").textContent=`Level ${currentProfileLevel} · ${title} · ${currentProfileXp} XP`;
   $("profile-xp-progress").style.width=`${progress}%`;
-  $("profile-level-panel").querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(progress));
-  $("profile-next-level").textContent=`${100-progress} XP to Level ${currentProfileLevel+1}. Claim achievements to earn XP.`;
+  $("profile-level-panel").querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(Math.floor(progress)));
+  $("profile-next-level").textContent=`${remainingXp} XP to Level ${currentProfileLevel+1}. Claim achievements to earn XP.`;
 }
 function renderNotifications(){
   pruneExpiredCalendarNotices();
+  pruneExpiredAnnouncements();
   const items=allNotifications(),unreadCount=items.filter(item=>!notificationReadIds.has(String(item.id))).length;
   const badge=$("notification-badge"),toggle=$("notification-toggle");
   badge.textContent=unreadCount>99?"99+":String(unreadCount);
@@ -930,7 +1100,8 @@ function renderNotifications(){
   $("mark-all-read").classList.toggle("hidden",unreadCount===0);
   $("notification-list").innerHTML=items.length?items.map(item=>{
     const read=notificationReadIds.has(String(item.id));
-    return `<article class="notification-item${read?" is-read":""}"><div class="notification-item-heading"><h3>${esc(item.title)}</h3><time datetime="${esc(item.created_at)}">${esc(formatDateTime(item.created_at))}</time></div><p>${esc(item.body)}</p><div class="notification-item-footer"><span>Expires ${esc(formatDate(item.expires_at))}</span><button type="button" class="text-button" data-mark-notification="${esc(item.id)}" ${read?"disabled":""}>${read?"Read":"Mark as read"}</button></div></article>`;
+    const expiresAt=notifications.includes(item)?announcementExpiresAt(item):item.expires_at;
+    return `<article class="notification-item${read?" is-read":""}"><div class="notification-item-heading"><h3>${esc(item.title)}</h3><time datetime="${esc(item.created_at)}">${esc(formatDateTime(item.created_at))}</time></div><p>${esc(item.body)}</p><div class="notification-item-footer"><span>Expires ${esc(formatDate(expiresAt))}</span><button type="button" class="text-button" data-mark-notification="${esc(item.id)}" ${read?"disabled":""}>${read?"Read":"Mark as read"}</button></div></article>`;
   }).join(""):'<p class="notification-empty">You’re all caught up. New study-group announcements will appear here.</p>';
   renderAdminNotifications();
 }
@@ -938,7 +1109,7 @@ function renderAdminNotifications(){
   const list=$("admin-notification-list");if(!list)return;
   if(!isAdmin){list.textContent="";return}
   if(!notifications.length){list.innerHTML='<p class="muted">No current announcements.</p>';return}
-  list.innerHTML=notifications.map(item=>`<article class="admin-notification-item"><div><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p><span>Expires ${esc(formatDateTime(item.expires_at))}</span></div><button class="button button-light" type="button" data-delete-notification="${esc(item.id)}" aria-label="Delete announcement: ${esc(item.title)}">Delete</button></article>`).join("");
+  list.innerHTML=notifications.map(item=>`<article class="admin-notification-item"><div><h3>${esc(item.title)}</h3><p>${esc(item.body)}</p><span>Expires ${esc(formatDateTime(announcementExpiresAt(item)))}</span></div><button class="button button-light" type="button" data-delete-notification="${esc(item.id)}" aria-label="Delete announcement: ${esc(item.title)}">Delete</button></article>`).join("");
 }
 function renderGroupChatMessages(){
   const list=$("chat-message-list");if(!list)return;
@@ -953,7 +1124,7 @@ function renderGroupChatMessages(){
   if(wasNearBottom)list.scrollTop=list.scrollHeight;
 }
 async function loadGroupChatMessages(){
-  if(!currentUser||!featureEnabled("group_chat"))return false;
+  if(!currentUser||currentProfileRole==="guest"||!featureEnabled("group_chat"))return false;
   try{
     const {data,error}=await db.from("group_chat_messages").select("id,user_id,display_name,message,created_at,audio_path,audio_mime_type,audio_duration_seconds")
       .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(CHAT_HISTORY_LIMIT);
@@ -986,7 +1157,7 @@ function renderGroupChatPresence(){
     :"";
 }
 async function loadGroupChatPresence(){
-  if(!currentUser||!featureEnabled("group_chat"))return false;
+  if(!currentUser||currentProfileRole==="guest"||!featureEnabled("group_chat"))return false;
   const cutoff=new Date(Date.now()-45000).toISOString();
   try{
     const {data,error}=await db.from("group_chat_presence").select("user_id,display_name,last_seen_at,typing_until")
@@ -1002,7 +1173,7 @@ async function loadGroupChatPresence(){
   }
 }
 async function updateGroupChatPresence(isTyping=false){
-  if(!currentUser||!featureEnabled("group_chat"))return false;
+  if(!currentUser||currentProfileRole==="guest"||!featureEnabled("group_chat"))return false;
   try{
     const {error}=await db.from("group_chat_presence").upsert({
       user_id:currentUser.id,
@@ -1013,7 +1184,7 @@ async function updateGroupChatPresence(isTyping=false){
   }catch(error){console.error("Could not update chat presence.",error);return false}
 }
 async function removeGroupChatPresence(){
-  if(!currentUser)return;
+  if(!currentUser||currentProfileRole==="guest")return;
   try{
     const {error}=await db.from("group_chat_presence").delete().eq("user_id",currentUser.id);
     if(error)throw error;
@@ -1107,7 +1278,7 @@ function discardChatVoiceRecording(){
   resetChatVoiceDraft();message("chat-message-status","");
 }
 async function sendChatVoiceMessage(){
-  if(!currentUser||!chatRecordingBlob||!featureEnabled("group_chat"))return;
+  if(!currentUser||currentProfileRole==="guest"||!chatRecordingBlob||!featureEnabled("group_chat"))return;
   const button=$("chat-send-voice"),blob=chatRecordingBlob;
   const mimeType=(blob.type||"audio/webm").split(";")[0].toLowerCase();
   const extensions={"audio/webm":"webm","audio/ogg":"ogg","audio/mp4":"mp4","audio/wav":"wav"};
@@ -1155,7 +1326,7 @@ async function playChatVoice(button){
   }
 }
 function openGroupChat(){
-  if(!featureEnabled("group_chat"))return;
+  if(currentProfileRole==="guest"||!featureEnabled("group_chat"))return;
   $("group-chat-panel").classList.remove("hidden");$("chat-launch").setAttribute("aria-expanded","true");
   void cleanExpiredChatAudio();void updateGroupChatPresence(false);
   void loadGroupChatMessages();void loadGroupChatPresence();$("chat-message-input").focus();
@@ -1223,12 +1394,15 @@ function applyFeatureSettings(){
   const activePage=document.querySelector(".page:not(.hidden)");
   if(activePage&&((activePage.id==="page-quizzes"&&!featureEnabled("quizzes"))||
     (activePage.id==="page-resources"&&!featureEnabled("resources"))||
-    (activePage.id==="page-progress"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))||
+    (activePage.id==="page-progress"&&currentProfileRole!=="guest"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))||
     (activePage.id==="page-classes"&&!classesOn&&!examsOn)))showPage("home");
   renderNotifications();
 }
 async function loadNotifications(){
   if(!currentUser)return false;
+  if(currentProfileRole==="guest"){
+    notifications=[];calendarNotifications=[];renderNotifications();return false;
+  }
   const [notificationResult,resetResult]=await Promise.all([
     db.from("notifications").select("id,title,body,created_at,expires_at")
       .gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100),
@@ -1254,7 +1428,7 @@ async function loadNotifications(){
     if(isAdmin)$("admin-notification-list").textContent=detail;
     return false;
   }
-  notifications=data||[];
+  notifications=(data||[]).filter(item=>announcementIsCurrent(item));
   const activeIds=new Set(allNotifications().map(item=>String(item.id)));
   notificationReadIds=new Set([...notificationReadIds].filter(id=>activeIds.has(id)));
   saveNotificationReadIds();renderNotifications();return true;
@@ -1289,6 +1463,7 @@ function closeSettings(){
   updateDrawerBackdrop();
 }
 function openSettings(){
+  if(currentProfileRole==="guest")return;
   closeNavigation();closeNotificationPanel();fillSettingsForm();
   $("settings-drawer").classList.add("is-open");
   $("settings-drawer").setAttribute("aria-hidden","false");
@@ -1302,6 +1477,7 @@ function closeNotificationPanel(){
   if(notificationRefreshTimer){clearInterval(notificationRefreshTimer);notificationRefreshTimer=null}
 }
 async function toggleNotificationPanel(){
+  if(currentProfileRole==="guest")return;
   if(!$("notification-panel").classList.contains("hidden")){closeNotificationPanel();return}
   const panel=$("notification-panel");
   panel.style.setProperty("--notification-top",`${Math.round($("topbar").getBoundingClientRect().bottom+8)}px`);
@@ -1334,8 +1510,10 @@ $("forgot-password").onclick=async()=>{
 };
 $("logout-btn").onclick=async()=>{
   if(!db)return;
-  await recordWebsiteUsage(true);
-  await recordUserActivity("sign_out",document.querySelector(".page:not(.hidden)")?.id.replace(/^page-/,"")||null);
+  if(currentProfileRole!=="guest"){
+    await recordWebsiteUsage(true);
+    await recordUserActivity("sign_out",document.querySelector(".page:not(.hidden)")?.id.replace(/^page-/,"")||null);
+  }
   await db.auth.signOut();
 };
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
@@ -1371,7 +1549,7 @@ $("admin-notification-list").addEventListener("click",async event=>{
 $("chat-launch").addEventListener("click",openGroupChat);
 $("chat-close").addEventListener("click",closeGroupChat);
 $("chat-message-form").addEventListener("submit",async event=>{
-  event.preventDefault();if(!currentUser||!featureEnabled("group_chat"))return;
+  event.preventDefault();if(!currentUser||currentProfileRole==="guest"||!featureEnabled("group_chat"))return;
   const text=$("chat-message-input").value.trim();if(!text)return;
   const button=$("chat-send");button.disabled=true;message("chat-message-status","Sending…");
   try{
@@ -1435,8 +1613,8 @@ $("focus-floating-pause").addEventListener("click",pauseFocusTimer);
 $("focus-floating-reset").addEventListener("click",resetFocusTimer);
 $("focus-floating-exit").addEventListener("click",closeFocusMode);
 $("restore-streak-gems").addEventListener("click",async()=>{
-  if(!currentUser)return;
-  const {error}=await db.rpc("restore_streak",{p_cost:50});
+  if(!currentUser||currentProfileRole==="guest")return;
+  const {error}=await db.rpc("restore_streak",{p_cost:50,p_time_zone:userPreferences.timeZone});
   if(error){message("streak-modal-status",error.message,true);return}
   message("streak-modal-status","Streak restored.");
   $("restore-streak-gems").classList.add("hidden");
@@ -1454,7 +1632,7 @@ $("streak-sound-save").addEventListener("click",async()=>{
   const {data}=db.storage.from("app-assets").getPublicUrl(path);
   const {error}=await db.from("app_settings").upsert({key:"streak_sound_url",value:data.publicUrl,updated_at:new Date().toISOString()},{onConflict:"key"});
   if(error){message("streak-sound-status",error.message,true);return}
-  streakSoundAudio=new Audio(data.publicUrl);
+  setStreakSoundAudio(data.publicUrl);
   message("streak-sound-status","Streak sound saved and active.");
 });
 function configureAchievementRequirementFields(){
@@ -1491,6 +1669,7 @@ $("achievement-form").addEventListener("submit",async event=>{
   const row={
     title:$("achievement-title").value.trim(),description:$("achievement-description").value.trim(),
     icon:$("achievement-icon").value.trim()||"🏅",gem_reward:Number($("achievement-gems").value)||0,
+    difficulty:$("achievement-difficulty").value,
     requirement_type:requirementType,
     requirement_value:requirementType==="weekly_top_scorer"?1:Number($("achievement-requirement-value").value)||0,
     requirement_scope:["quiz_podium","course_podium"].includes(requirementType)?$("achievement-requirement-scope").value.trim():null,
@@ -1510,20 +1689,38 @@ function achievementRequirementSummary(item){
   if(item.requirement_type==="weekly_top_scorer")return "weekly leaderboard #1 by average";
   if(item.requirement_type==="quiz_podium")return `#${value} on quiz “${scope}”`;
   if(item.requirement_type==="course_podium")return `#${value} in “${scope}”`;
+  if(item.requirement_type==="study_sessions")return `${value} completed focus sessions`;
+  if(item.requirement_type==="flashcards_reviewed")return `${value} flashcards reviewed`;
+  if(item.requirement_type==="xp_threshold")return `${value} total XP earned`;
   return `${esc(item.requirement_type)} ${value}`;
 }
 async function loadAchievementAdmin(){
   if(!isAdmin||!$("achievement-admin-list"))return;
   const {data,error}=await db.from("achievements").select("*").order("gem_reward");
   if(error){message("achievement-admin-status",error.message,true);return}
-  $("achievement-admin-list").innerHTML=(data||[]).map(item=>`<article class="achievement earned"><strong>${esc(item.icon)} ${esc(item.title)}</strong><p>${esc(item.description)}</p><span>${item.gem_reward} Gems · ${achievementRequirementSummary(item)}</span><div class="button-row"><button class="button button-outline" type="button" data-edit-achievement="${esc(item.id)}">Edit</button><button class="button button-danger" type="button" data-delete-achievement="${esc(item.id)}" ${item.is_default?"disabled":""}>Delete</button></div></article>`).join("")||'<p class="muted">No achievements.</p>';
+  $("achievement-admin-list").innerHTML=(data||[]).map(item=>`<article class="achievement earned"><strong>${esc(item.icon)} ${esc(item.title)}</strong><p>${esc(item.description)}</p><div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div><span>${achievementRequirementSummary(item)}</span><div class="button-row"><button class="button button-outline" type="button" data-edit-achievement="${esc(item.id)}">Edit</button><button class="button button-danger" type="button" data-delete-achievement="${esc(item.id)}" ${item.is_default?"disabled":""}>Delete</button></div></article>`).join("")||'<p class="muted">No achievements.</p>';
 }
-$("achievement-list").addEventListener("click",async event=>{
+document.querySelectorAll("[data-achievement-tab]").forEach(button=>button.addEventListener("click",()=>{
+  const tab=button.dataset.achievementTab;
+  document.querySelectorAll("[data-achievement-tab]").forEach(item=>{
+    const active=item===button;
+    item.classList.toggle("active",active);item.setAttribute("aria-selected",String(active));
+  });
+  document.querySelectorAll(".achievement-panel").forEach(panel=>{
+    const active=panel.id===`achievement-${tab}-panel`;
+    panel.hidden=!active;panel.classList.toggle("hidden",!active);
+  });
+  if(tab==="daily")void renderDailyAchievements();
+}));
+$("achievement-completed-list").addEventListener("click",async event=>{
   const button=event.target.closest("[data-claim-achievement]");
-  if(!button||!currentUser)return;
+  if(!button||!currentUser||button.disabled)return;
   button.disabled=true;
+  const achievementId=button.dataset.claimAchievement;
   const {data,error}=await db.rpc("claim_achievement",{p_achievement_id:button.dataset.claimAchievement});
   if(error){message("achievement-status",error.message,true);button.disabled=false;return}
+  playAchievementRewardSound();
+  animateAchievementReward(button.closest(".achievement"));
   const claimResult=data&&typeof data==="object"&&!Array.isArray(data)&&Number.isFinite(Number(data.gems))?data:null;
   syncGemBalance(claimResult?claimResult.gems:data,currentProfileGems);
   if(claimResult){
@@ -1532,8 +1729,11 @@ $("achievement-list").addEventListener("click",async event=>{
   }
   await loadGemsProfile();
   await renderAchievements();
+  const claimedCard=[...$("achievement-completed-list").querySelectorAll("[data-achievement-card]")]
+    .find(card=>card.dataset.achievementCard===achievementId);
+  animateAchievementReward(claimedCard);
   message("achievement-status",claimResult
-    ?`Achievement claimed: +${Number(claimResult.gems_awarded)||0} Gems and +${Number(claimResult.xp_awarded)||0} XP. You are Level ${currentProfileLevel}.`
+    ?`Achievement claimed: +${Number(claimResult.gems_awarded)||0} Gems and +${Number(claimResult.xp_awarded)||0} XP. You are Level ${currentProfileLevel} · ${levelTitleFor(currentProfileLevel)}.`
     :"Achievement Gems claimed. Apply the XP progression migration to enable XP rewards.");
 });
 $("achievement-admin-list").addEventListener("click",async event=>{
@@ -1544,6 +1744,7 @@ $("achievement-admin-list").addEventListener("click",async event=>{
     if(error){message("achievement-admin-status",error.message,true);return}
     $("achievement-id").value=data.id;$("achievement-title").value=data.title;$("achievement-description").value=data.description;
     $("achievement-icon").value=data.icon;$("achievement-gems").value=data.gem_reward;
+    $("achievement-difficulty").value=data.difficulty||"Medium";
     $("achievement-requirement-type").value=data.requirement_type;$("achievement-requirement-value").value=data.requirement_value;
     $("achievement-requirement-scope").value=data.requirement_scope||"";configureAchievementRequirementFields();
     $("achievement-form").scrollIntoView({behavior:"smooth"});
@@ -1572,6 +1773,8 @@ document.addEventListener("click",event=>{
   if(!event.target.closest("#settings-drawer")&&!event.target.closest("#settings-toggle"))closeSettings();
   const publicProfile=event.target.closest("[data-public-profile]");
   if(publicProfile)void openPublicProfile(publicProfile.dataset.publicProfile,Number(publicProfile.dataset.publicRank)||null);
+  const openQuiz=event.target.closest("[data-open-quiz]");
+  if(openQuiz){event.preventDefault();void openQuizForm(openQuiz.dataset.openQuiz,openQuiz)}
   const recentLink=event.target.closest("[data-recent-kind][data-recent-id]");
   if(recentLink)recordRecentItem(recentLink.dataset.recentKind,recentLink.dataset.recentId);
 },true);
@@ -1586,8 +1789,10 @@ function renderFocusTimer(){
     ?focusTimerPhase==="break"?"Break in progress":"Focus session in progress"
     :total===0?focusTimerPhase==="break"?"Break complete. Ready to focus?":"Focus session complete. Well done."
     :focusTimerPhase==="break"?"Ready for a short break":"Ready for a focus session";
-  $("focus-start").disabled=!!focusTimerInterval;
+  $("focus-start").disabled=!!focusTimerInterval||focusTimerStarting;
   $("focus-pause").disabled=!focusTimerInterval;
+  $("focus-reset").disabled=focusTimerStarting;
+  $("focus-break").disabled=focusTimerStarting;
   $("focus-duration").disabled=!!focusTimerInterval||(focusTimerPhase==="break"&&total>0);
 }
 function playFocusTimerChime(){
@@ -1607,6 +1812,7 @@ function playFocusTimerChime(){
   }catch(error){console.warn("Could not play the equipped focus timer chime.",error)}
 }
 function openFocusMode(){
+  if(currentProfileRole==="guest")return;
   if(!focusSessionStarted&&focusTimerPhase==="focus")focusRemainingSeconds=userPreferences.focusDurationMinutes*60;
   renderFocusTimer();
   $("focus-modal").classList.add("is-open");$("focus-modal").setAttribute("aria-hidden","false");
@@ -1615,25 +1821,51 @@ function openFocusMode(){
 }
 function closeFocusMode(){
   const modal=$("focus-modal");if(!modal?.classList.contains("is-open"))return;
+  if(focusTimerStarting){focusSessionRequestGeneration++;focusTimerStarting=false}
   pauseFocusTimer();
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
   if($("focus-floating-bar"))$("focus-floating-bar").classList.remove("is-active");
   if(!$("streak-modal").classList.contains("is-open"))document.body.classList.remove("dialog-open");
   $("focus-mode-open").focus({preventScroll:true});
 }
-function startFocusTimer(){
-  if(focusTimerInterval)return;
+async function startFocusTimer(){
+  if(currentProfileRole==="guest"||focusTimerInterval||focusTimerStarting)return;
   if(focusRemainingSeconds<=0){
     focusTimerPhase="focus";focusRemainingSeconds=Number($("focus-duration").value)*60;
   }
   if(!Number.isFinite(focusRemainingSeconds)||focusRemainingSeconds<1){
     message("focus-save-status","Choose a valid focus duration before starting.",true);return;
   }
+  const isFocusPhase=focusTimerPhase==="focus";
+  if(isFocusPhase&&!activeFocusSessionId){
+    const requestGeneration=++focusSessionRequestGeneration;
+    focusTimerStarting=true;renderFocusTimer();
+    try{
+      const {data,error}=await db.rpc("start_focus_session",{p_duration_seconds:Math.ceil(focusRemainingSeconds)});
+      if(requestGeneration!==focusSessionRequestGeneration){
+        if(!error&&typeof data==="string"&&data)await cancelFocusSession(data);
+        return;
+      }
+      if(error)message("focus-save-status",`Focus timer is running, but achievement tracking could not start: ${error.message}`,true);
+      else if(typeof data==="string"&&data)activeFocusSessionId=data;
+      else message("focus-save-status","Focus timer is running, but the server did not confirm achievement tracking.",true);
+    }catch(error){
+      if(requestGeneration!==focusSessionRequestGeneration)return;
+      message("focus-save-status",`Focus timer is running, but achievement tracking could not start: ${error.message}`,true);
+    }finally{
+      if(requestGeneration===focusSessionRequestGeneration){focusTimerStarting=false;renderFocusTimer()}
+    }
+  }
   focusSessionStarted=focusTimerPhase==="focus";focusEndsAt=Date.now()+focusRemainingSeconds*1000;
   focusTimerInterval=setInterval(()=>{
     focusRemainingSeconds=Math.max(0,Math.ceil((focusEndsAt-Date.now())/1000));
     if(focusRemainingSeconds===0){
+      const completedFocus=focusSessionStarted&&focusTimerPhase==="focus";
+      const completedSessionId=completedFocus?activeFocusSessionId:null;
+      activeFocusSessionId=null;
       clearInterval(focusTimerInterval);focusTimerInterval=null;focusSessionStarted=false;
+      if(completedFocus&&completedSessionId)void completeFocusSession(completedSessionId);
+      else if(completedFocus)message("focus-save-status","Focus timer completed, but achievement tracking was not available for this session.",true);
       playFocusTimerChime();
     }
     renderFocusTimer();
@@ -1646,42 +1878,72 @@ function pauseFocusTimer(){
   clearInterval(focusTimerInterval);focusTimerInterval=null;renderFocusTimer();
 }
 function resetFocusTimer(){
+  if(focusTimerStarting){focusSessionRequestGeneration++;focusTimerStarting=false}
+  if(activeFocusSessionId){
+    const sessionId=activeFocusSessionId;activeFocusSessionId=null;
+    void cancelFocusSession(sessionId);
+  }
   pauseFocusTimer();focusTimerPhase="focus";focusSessionStarted=false;
   focusRemainingSeconds=Number($("focus-duration").value)*60;renderFocusTimer();
 }
 function startFocusBreak(){
+  if(currentProfileRole==="guest")return;
+  if(focusTimerStarting){focusSessionRequestGeneration++;focusTimerStarting=false}
+  if(activeFocusSessionId){
+    const sessionId=activeFocusSessionId;activeFocusSessionId=null;
+    void cancelFocusSession(sessionId);
+  }
   pauseFocusTimer();focusTimerPhase="break";focusSessionStarted=false;focusRemainingSeconds=5*60;
-  startFocusTimer();
+  void startFocusTimer();
 }
 function showPage(page,skipDataLoad=false){
   if(page==="admin"&&!isAdmin){showPage("home");return}
-  if(currentProfileRole==="guest"&&["resources","achievements"].includes(page)){showPage("home");return}
+  if(currentProfileRole==="guest"&&!["home","quizzes","progress","profile"].includes(page)){showPage("home");return}
+  if(page==="study-tools"&&!["member","admin"].includes(currentProfileRole)){showPage("home");return}
   if((page==="quizzes"&&!featureEnabled("quizzes"))||(page==="resources"&&!featureEnabled("resources"))||
     (page==="classes"&&!featureEnabled("classes")&&!featureEnabled("exams"))||
-    (page==="progress"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))){showPage("home");return}
+    (page==="progress"&&currentProfileRole!=="guest"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))){showPage("home");return}
   if(page!=="home")closeGroupChat();
   closeNavigation();closeSettings();
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage=$("page-"+page);targetPage.classList.remove("hidden");targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");
-  void recordUserActivity("page_view",page);
+  if(page==="progress"){
+    const guest=currentProfileRole==="guest";
+    $("progress-intro").textContent=guest
+      ?"Review your personal quiz results and performance history."
+      :"Review your personal results and compare verified group performance.";
+    $("progress-notice").textContent=guest
+      ?"Guest quiz results are private and are never included in official group rankings."
+      :"Scores you enter manually are marked unverified and remain in your private record. Official leaderboards use verified Google Forms scores only.";
+  }
+  if(currentProfileRole!=="guest")void recordUserActivity("page_view",page);
   saveLastPage(page);
   document.querySelectorAll(".nav-link").forEach(n=>{
     const active=n.dataset.page===page;n.classList.toggle("active",active);
     if(active)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");
   });
-  if(page==="progress"){if(!skipDataLoad){void syncActivityResetMarker();loadAttempts()}if(featureEnabled("leaderboards"))renderLeaderboard()}
+  if(page==="progress"){if(!skipDataLoad){if(currentProfileRole!=="guest")void syncActivityResetMarker();loadAttempts()}if(currentProfileRole!=="guest"&&featureEnabled("leaderboards"))renderLeaderboard()}
   if(page==="achievements"&&!skipDataLoad)void renderAchievements();
-  if(page==="home"&&featureEnabled("leaderboards")&&!skipDataLoad)renderHomeLeaderboard();
+  if(page==="home"&&currentProfileRole!=="guest"&&featureEnabled("leaderboards")&&!skipDataLoad)renderHomeLeaderboard();
   if(page==="resources"){
     if(!skipDataLoad)renderResources();
     void loadDriveFiles();
   }
+  if(page==="study-tools"&&!skipDataLoad)void loadStudySchedules();
   if(!skipDataLoad){
     if(page==="classes")loadClassAndExamData();
     if(page==="quizzes")renderQuizzes();if(page==="profile")loadProfile();if(page==="admin")loadAdmin();
   }
 }
 function signedOut(){
+  if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
+  userBoosterStatus={};boosterStatusLoaded=false;boosterStatusUserId=null;hintableQuizzes=[];revealedQuizHint=null;pendingBoosterActions.clear();
+  leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
+  if(dailyAchievementTimer){clearInterval(dailyAchievementTimer);dailyAchievementTimer=null}
+  if(focusTimerStarting){focusSessionRequestGeneration++;focusTimerStarting=false}
+  if(activeFocusSessionId){const sessionId=activeFocusSessionId;activeFocusSessionId=null;void cancelFocusSession(sessionId)}
+  if(focusTimerInterval){clearInterval(focusTimerInterval);focusTimerInterval=null}
+  focusSessionStarted=false;focusTimerPhase="focus";focusRemainingSeconds=0;
   if(sessionExpiryTimer){clearTimeout(sessionExpiryTimer);sessionExpiryTimer=null}
   if(liveNoticeTimer){clearInterval(liveNoticeTimer);liveNoticeTimer=null}
   if(usageTimer){recordWebsiteUsage(true);clearInterval(usageTimer);usageTimer=null}
@@ -1691,16 +1953,17 @@ function signedOut(){
   $("admin-user-count").textContent="";$("admin-user-message").textContent="";
   $("admin-user-activity").classList.add("hidden");$("admin-user-activity-content").textContent="";
   if(currentUser)clearSessionStartedAt(currentUser.id);
-  queuedLiveNotices=[];streakCheckPending=false;studyTasks=[];studyTasksAvailable=true;renderStudyTasks();
-  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};studyStreak={current:0,longest:0,lastActiveDate:null,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyThemeColor(DEFAULT_THEME_COLOR);renderGemBalance();renderStudyStreak();
+  queuedLiveNotices=[];streakCheckPending=false;studyTasks=[];studyTasksAvailable=true;studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();renderStudyTasks();
+  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
   currentProfileXp=0;renderProfileProgression();
   groupChatMessages=[];groupChatPresence=[];chatAudioUrlCache.clear();
+  document.body.classList.remove("guest-mode");
   closeNavigation();closeNotificationPanel();$("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");
   $("user-tools").classList.add("hidden");$("main-navigation").classList.add("hidden");$("nav-menu-toggle").classList.add("hidden");$("admin-nav").classList.add("hidden");
   $("notification-badge").classList.add("hidden");$("notification-list").textContent="";
 }
 window.addEventListener("pagehide",()=>{
-  if(!currentUser)return;
+  if(!currentUser||currentProfileRole==="guest")return;
   recordWebsiteUsage(true);
   void recordUserActivity("page_closed",document.querySelector(".page:not(.hidden)")?.id.replace(/^page-/,"")||null);
   const activePage=document.querySelector(".page:not(.hidden)");
@@ -1721,9 +1984,22 @@ async function signedIn(user){
     return;
   }
   if(currentUser?.id===user.id&&!$("app-view").classList.contains("hidden"))return;
+  leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
   currentUser=user;
-  userPreferences=loadUserPreferences();applyUserPreferences();fillSettingsForm();
-  loadStudyTasks();
+  try{
+    const {data,error}=await db.from("profiles").select("role").eq("id",user.id).single();
+    if(error)throw error;
+    if(!["member","admin","guest"].includes(data.role))throw new Error("The account has no valid access role.");
+    currentProfileRole=data.role;
+  }catch(error){
+    console.error("Could not verify the account access role.",error);
+    signedOut();message("auth-message","Could not verify account access. Check your connection and try again.",true);return;
+  }
+  userPreferences=loadUserPreferences();
+  if(currentProfileRole==="guest")userPreferences={...DEFAULT_USER_PREFERENCES,quizFavorites:userPreferences.quizFavorites};
+  applyUserPreferences();fillSettingsForm();applyGuestMode();
+  if(currentProfileRole==="guest"){studyTasks=[];renderStudyTasks()}
+  else loadStudyTasks();
   startSessionExpiryTimer(user.id);
   if(user.user_metadata?.requires_password_setup){
     $("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");
@@ -1736,22 +2012,24 @@ async function signedIn(user){
   activeTimetableDay=weekdayIndex();notificationReadIds=loadNotificationReadIds();loadCalendarNotices();setProfileIdentity(user.user_metadata&&user.user_metadata.full_name);
   $("auth-view").classList.add("hidden");$("app-view").classList.remove("hidden");$("user-tools").classList.remove("hidden");
   $("main-navigation").classList.remove("hidden");$("nav-menu-toggle").classList.remove("hidden");
-  void recordUserActivity("sign_in");
-  courseSelects();startUsageTracking();showPage("home",true);
-  studyStreak.syncStatus="Checking your streak…";renderStudyStreak();
-  streakCheckPending=true;const profileLoad=loadProfile(),streakLoad=profileLoad.catch(error=>console.error("Could not load settings before the study streak.",error)).then(()=>loadStudyStreak());
+  if(currentProfileRole!=="guest")void recordUserActivity("sign_in");
+  courseSelects();if(currentProfileRole!=="guest")startUsageTracking();showPage("home",true);
+  if(currentProfileRole!=="guest")studyStreak.syncStatus="Checking your streak…";renderStudyStreak();
+  streakCheckPending=currentProfileRole!=="guest";const profileLoad=loadProfile(),streakLoad=currentProfileRole==="guest"?Promise.resolve():profileLoad.catch(error=>console.error("Could not load settings before the study streak.",error)).then(()=>loadStudyStreak());
   void loadGemsProfile();
   const accessSetup=Promise.allSettled([checkAdmin(),loadFeatureSettings()]);
-  const dataLoads=Promise.allSettled([loadContent(),loadAttempts(),profileLoad,loadNotifications(),loadClassAndExamData()]);
+  const dataLoads=Promise.allSettled([loadContent(),loadAttempts(),profileLoad,
+    currentProfileRole==="guest"?Promise.resolve(true):loadNotifications(),
+    currentProfileRole==="guest"?Promise.resolve(true):loadClassAndExamData()]);
   const setupResults=await accessSetup;
   setupResults.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish account setup.",result.reason));
   const initialPage=getLastPage();
   showPage(initialPage,true);updateClassNotificationControls();
   if(initialPage==="home"&&featureEnabled("leaderboards"))renderHomeLeaderboard();
-  if(initialPage==="admin")loadAdmin();
+  if(initialPage==="admin"&&isAdmin)loadAdmin();
   Promise.all([dataLoads,streakLoad]).then(([results])=>{
     results.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish loading study data.",result.reason));
-    startScheduleNotifications();
+    if(currentProfileRole!=="guest")startScheduleNotifications();
   });
 }
 $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
@@ -1800,18 +2078,72 @@ function renderBulkQuizRows(){
 }
 renderBulkQuizRows();
 async function loadContent(){
-  const [q,r]=await Promise.all([db.from("quizzes").select("*").eq("is_published",true).order("created_at",{ascending:false}),db.from("resources").select("*").eq("is_published",true).order("created_at",{ascending:false})]);
-  if(q.error||r.error){console.error(q.error||r.error);return}quizzes=q.data||[];resources=r.data||[];renderQuizzes();renderResources();renderRecentItems();renderCourses();
+  const quizRequest=db.from("quizzes")
+    .select("id,course,title,description,topics,difficulty,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at")
+    .eq("is_published",true).order("created_at",{ascending:false});
+  const resourceRequest=currentProfileRole==="guest"
+    ?Promise.resolve({data:[],error:null})
+    :db.from("resources").select("*").eq("is_published",true).order("created_at",{ascending:false});
+  const [q,r]=await Promise.all([quizRequest,resourceRequest]);
+  if(q.error){console.error("Could not load available quizzes.",q.error);message("quiz-results-status","Quizzes could not be loaded: "+q.error.message,true);quizzes=[]}
+  else quizzes=q.data||[];
+  if(r.error){console.error("Could not load study resources.",r.error);resources=[]}
+  else resources=r.data||[];
+  renderQuizzes();
+  if(currentProfileRole!=="guest")renderResources();
+  renderRecentItems();renderCourses();
 }
 function recordRecentItem(kind,id){
-  if(!currentUser||!["quiz","resource"].includes(kind)||!/^\d+$/.test(String(id)))return;
+  if(!currentUser||currentProfileRole==="guest"||!["quiz","resource"].includes(kind)||!/^\d+$/.test(String(id)))return;
   const recentItems=[{kind,id:String(id),visitedAt:new Date().toISOString()},...(userPreferences.recentItems||[])
-    .filter(item=>item.kind!==kind||String(item.id)!==String(id))].slice(0,8);
+    .filter(item=>(item.kind!=="quiz"||Date.now()-Date.parse(item.visitedAt)<RECENT_QUIZ_TTL)&&
+      (item.kind!==kind||String(item.id)!==String(id)))].slice(0,8);
   void savePersonalPreferences({recentItems},"recent-items-status","Recent items synced to your account.");
   renderRecentItems();
 }
+function pruneExpiredRecentQuizItems(now=Date.now()){
+  const recentItems=userPreferences.recentItems||[];
+  const active=recentItems.filter(item=>item.kind!=="quiz"||now-Date.parse(item.visitedAt)<RECENT_QUIZ_TTL);
+  if(active.length===recentItems.length)return false;
+  userPreferences=sanitizeUserPreferences({...userPreferences,recentItems:active});
+  if(currentUser&&currentProfileRole!=="guest")void savePersonalPreferences({recentItems:active},null,"");
+  return true;
+}
+function scheduleRecentItemsExpiry(){
+  if(recentItemsExpiryTimer){clearTimeout(recentItemsExpiryTimer);recentItemsExpiryTimer=null}
+  const expiries=(userPreferences.recentItems||[]).filter(item=>item.kind==="quiz")
+    .map(item=>Date.parse(item.visitedAt)+RECENT_QUIZ_TTL).filter(Number.isFinite);
+  if(!expiries.length)return;
+  const userId=currentUser?.id,nextExpiry=Math.min(...expiries);
+  recentItemsExpiryTimer=setTimeout(()=>{
+    recentItemsExpiryTimer=null;
+    if(currentUser?.id!==userId)return;
+    pruneExpiredRecentQuizItems();void renderRecentItems();
+  },Math.max(0,nextExpiry-Date.now()+1));
+}
+async function openQuizForm(quizId,button){
+  if(!currentUser||!/^\d+$/.test(String(quizId)))return;
+  const statusId=button?.closest("#recent-items-list")?"recent-items-status":"quiz-results-status";
+  const popup=window.open("about:blank","_blank");
+  if(!popup){message(statusId,"Allow pop-ups for this site to open quizzes.",true);return}
+  popup.opener=null;
+  if(button)button.disabled=true;
+  let result;
+  try{result=await db.rpc("get_quiz_url",{p_quiz_id:Number(quizId)})}
+  catch(error){popup.close();message(statusId,"Could not verify quiz access: "+error.message,true);return}
+  finally{if(button)button.disabled=false}
+  const {data,error}=result;
+  if(error){popup.close();message(statusId,error.message,true);return}
+  if(!data||typeof data.url!=="string"||!safeUrl(data.url)){
+    popup.close();message(statusId,"The server did not return a valid quiz link.",true);return;
+  }
+  if(popup.closed)return;
+  popup.location.replace(data.url);
+  recordRecentItem("quiz",quizId);
+}
 async function renderRecentItems(){
   const list=$("recent-items-list");if(!list)return;
+  pruneExpiredRecentQuizItems();scheduleRecentItemsExpiry();
   const requestId=++recentRenderId;
   const entries=(userPreferences.recentItems||[]).map(item=>{
     const data=item.kind==="quiz"?quizzes.find(row=>String(row.id)===item.id):resources.find(row=>String(row.id)===item.id);
@@ -1821,20 +2153,22 @@ async function renderRecentItems(){
     list.innerHTML='<p class="muted">Your recent quizzes and resources will appear here as you study.</p>';return;
   }
   const resolved=await Promise.all(entries.map(async item=>{
-    if(item.kind==="quiz")return {...item,url:item.data.google_form_url,error:null};
+    if(item.kind==="quiz")return {...item,url:null,error:null};
     try{return {...item,...await getResourceLink(item.data)}}
     catch(error){console.error("Could not load a recent study resource.",error);return {...item,url:null,error:error.message}}
   }));
   if(requestId!==recentRenderId)return;
   list.innerHTML=resolved.map(item=>{
-    const link=item.url&&safeUrl(item.url)
-      ?`<a class="button button-outline" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="${item.kind}" data-recent-id="${esc(item.id)}">Open again ↗</a>`
-      :'<span class="field-help">This item is no longer available.</span>';
+    const link=item.kind==="quiz"
+      ?`<button class="button button-outline" type="button" data-open-quiz="${esc(item.id)}">Open again ↗</button>`
+      :item.url&&safeUrl(item.url)
+        ?`<a class="button button-outline" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="resource" data-recent-id="${esc(item.id)}">Open again ↗</a>`
+        :'<span class="field-help">This item is no longer available.</span>';
     return `<article class="recent-item"><div><span class="tag">${esc(item.kind==="quiz"?"Quiz":"Resource")} • ${esc(item.data.course)}</span><h3>${esc(item.data.title)}</h3><time datetime="${esc(item.visitedAt)}">Opened ${esc(formatDateTime(item.visitedAt))}</time></div>${link}</article>`;
   }).join("");
 }
 async function loadClassAndExamData(){
-  if(!currentUser)return;
+  if(!currentUser||currentProfileRole==="guest")return;
   const [classes,exams]=await Promise.all([
     db.from("class_timetable").select("*").order("day_of_week").order("start_time"),
     db.from("mb_exams").select("*").order("starts_at")
@@ -1902,14 +2236,16 @@ function renderExams(){
   </article>`).join(""):'<p class="muted">No upcoming exams have been scheduled.</p>';
 }
 function startScheduleNotifications(){
+  if(currentProfileRole==="guest")return;
   if(liveNoticeTimer)clearInterval(liveNoticeTimer);
   const check=()=>{
     if(!currentUser)return;
     const now=new Date(),today=localDateKey(now),minuteOfDay=now.getHours()*60+now.getMinutes();
-    if(pruneExpiredCalendarNotices(now))renderNotifications();
+    const calendarExpired=pruneExpiredCalendarNotices(now),announcementsExpired=pruneExpiredAnnouncements(now.getTime());
+    if(calendarExpired||announcementsExpired)renderNotifications();
     const showInApp=featureEnabled("schedule_reminders")&&userPreferences.scheduleAlerts,showClassInApp=showInApp&&featureEnabled("classes");
     const showPhone=phoneClassAlertsEnabled()&&featureEnabled("classes");
-    const classExpiresAt=localEndOfDay(now);
+    const classExpiresAt=new Date(now.getTime()+CLASS_NOTIFICATION_TTL).toISOString();
     if(showClassInApp||showPhone){
       for(const session of classSessions){
         if(Number(session.day_of_week)!==dayNumber(now))continue;
@@ -1945,8 +2281,8 @@ function startScheduleNotifications(){
   check();liveNoticeTimer=setInterval(()=>{check();if(scheduleDataLoaded){renderTimetable();renderExams()}},15000);
 }
 async function renderHomeLeaderboard(){
-  const box=$("home-leaderboard-content");if(!box||!currentUser)return;
-  box.setAttribute("aria-busy","true");box.innerHTML=loadingMessage("Loading rankings…");
+  const box=$("home-leaderboard-content");if(!box||!currentUser||currentProfileRole==="guest")return;
+  box.setAttribute("aria-busy","true");if(!box.textContent.trim())box.innerHTML=loadingMessage("Loading rankings…");
   try{
     const rows=(await getView("overall_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
     await hydratePublicProfileVisuals(rows);
@@ -1954,8 +2290,8 @@ async function renderHomeLeaderboard(){
     $("home-leaderboard-rank").innerHTML=rank>=0?rank<3?`${medal(rank+1)} <span>${rank+1}</span>`:`<span class="ordinal-rank">${medal(rank+1)}</span>`:"—";
     $("home-leaderboard-label").textContent=rank>=0?"Your overall rank":$("leaderboard-opt-in").checked?"Waiting for 3 students with verified scores":"Opt in; ranking starts after 3 students qualify";
     box.innerHTML=rows.length?rows.map((row,index)=>{
-      const title=avatarTitle(publicProfileVisuals.get(row.user_id));
-      return `<button type="button" class="home-leader-row leaderboard-member-row" data-public-profile="${esc(row.user_id)}" data-public-rank="${index+1}"><span class="medal${index>=3?" ordinal-rank":""}">${index===0?'🏆':medal(index+1)}</span>${avatarMarkup(row.display_name,row.user_id,"leader-avatar")}<span class="home-leader-name"><strong>${esc(row.display_name)}${row.user_id===currentUser.id?" (you)":""}</strong>${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}</span><span>${Number(row.average_percentage).toFixed(1)}%</span></button>`;
+      const profile=publicProfileVisuals.get(row.user_id),title=avatarTitle(profile);
+      return `<button type="button" class="home-leader-row leaderboard-member-row" data-public-profile="${esc(row.user_id)}" data-public-rank="${index+1}"><span class="medal${index>=3?" ordinal-rank":""}">${index===0?'🏆':medal(index+1)}</span>${avatarMarkup(row.display_name,row.user_id,"leader-avatar")}<span class="home-leader-name"><strong>${esc(row.display_name)}${row.user_id===currentUser.id?" (you)":""}</strong>${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}${leaderboardProgress(profile)}</span><span>${Number(row.average_percentage).toFixed(1)}%</span></button>`;
     }).join(""):'<p class="muted">No rankings yet. At least three opted-in students need a verified score before rankings appear.</p>';
   }catch(error){box.innerHTML=`<p class="muted">Could not load leaderboard: ${esc(error.message)}</p>`}
   finally{
@@ -1987,10 +2323,15 @@ async function openPublicProfile(userId,rank){
   if(currentProfileRole==="guest"||!["member","admin"].includes(currentProfileRole))return;
   const {data,error}=await db.from("member_public_profiles").select("id,display_name,avatar_url,level,xp,equipped_items,school,clinical_interests").eq("id",userId).single();
   if(error||!data)return;
+  data.avatar_storage_path=profilePhotoObjectPath(data.id,data.avatar_url);
+  try{data.avatar_url=await signedProfilePhotoUrl(data.id,data.avatar_url)}
+  catch(photoError){console.warn("Could not sign the public profile photo.",photoError);data.avatar_url=null}
+  if(currentProfileRole==="guest")return;
   publicProfileVisuals.set(userId,data);
   const title=avatarTitle(data);
   const avatar=avatarMarkup(data.display_name,userId,"public-profile-avatar",data);
-  $("public-profile-content").innerHTML=`<div class="public-profile-hero">${avatar}<p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${esc(data.display_name||"Student")}</h2>${title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:""}<div class="public-profile-stats"><span><strong>#${rank||"—"}</strong>Leaderboard rank</span><span><strong>${Number(data.level)||1}</strong>Level</span><span><strong>${Number(data.xp)||0}</strong>XP</span></div><dl><dt>School</dt><dd>${esc(data.school||"Not set")}</dd><dt>Clinical interests</dt><dd>${esc(data.clinical_interests||"Not set")}</dd></dl></div>`;
+  const level=Math.max(1,Number(data.level)||1);
+  $("public-profile-content").innerHTML=`<div class="public-profile-hero">${avatar}<p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${esc(data.display_name||"Student")}</h2>${title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:""}<div class="public-profile-stats"><span><strong>#${rank||"—"}</strong>Leaderboard rank</span><span><strong>${level}</strong>Level · ${esc(levelTitleFor(level))}</span><span><strong>${Number(data.xp)||0}</strong>XP</span></div><dl><dt>School</dt><dd>${esc(data.school||"Not set")}</dd><dt>Clinical interests</dt><dd>${esc(data.clinical_interests||"Not set")}</dd></dl></div>`;
   const modal=$("public-profile-modal");modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
 }
 function closePublicProfile(){
@@ -1999,7 +2340,14 @@ function closePublicProfile(){
 }
 $("public-profile-close").addEventListener("click",closePublicProfile);
 $("public-profile-modal").addEventListener("click",event=>{if(event.target.id==="public-profile-modal")closePublicProfile()});
+function quizAttemptsFor(quiz){
+  return attempts.filter(attempt=>{
+    if(attempt.quiz_id!==null&&attempt.quiz_id!==undefined)return String(attempt.quiz_id)===String(quiz.id);
+    return attempt.course===quiz.course&&String(attempt.quiz_title||"").trim().toLocaleLowerCase()===String(quiz.title||"").trim().toLocaleLowerCase();
+  });
+}
 function renderQuizzes(){
+  const guest=currentProfileRole==="guest";
   const topicSelect=$("quiz-topic-filter"),previousTopic=topicSelect.value;
   const allTopics=[...new Set(quizzes.flatMap(quiz=>Array.isArray(quiz.topics)?quiz.topics.filter(topic=>typeof topic==="string"&&topic.trim()):[]))]
     .sort((a,b)=>a.localeCompare(b));
@@ -2007,31 +2355,50 @@ function renderQuizzes(){
   if(allTopics.includes(previousTopic))topicSelect.value=previousTopic;
   const course=$("quiz-course-filter").value||"all",difficulty=$("quiz-difficulty-filter").value||"all";
   const topic=topicSelect.value||"all",query=$("quiz-search").value.trim().toLocaleLowerCase();
-  const favorites=new Set(userPreferences.quizFavorites||[]),favoritesOnly=$("quiz-favorites-only").checked;
-  const rows=quizzes.filter(quiz=>{
+  const favorites=new Set(guest?[]:userPreferences.quizFavorites||[]),favoritesOnly=!guest&&$("quiz-favorites-only").checked;
+  const categoryRows=quizzes.filter(quiz=>{
+    const mockExam=quiz.is_mock_exam===true;
+    if(activeQuizCategory==="mock-exams")return mockExam;
+    if(mockExam)return false;
+    const completed=quizAttemptsFor(quiz).length>0;
+    return activeQuizCategory==="completed"?completed:!completed;
+  });
+  const rows=categoryRows.filter(quiz=>{
     const topics=Array.isArray(quiz.topics)?quiz.topics:[];
     const searchable=[quiz.title,quiz.description,quiz.course,quiz.difficulty,...topics].filter(Boolean).join(" ").toLocaleLowerCase();
     return (course==="all"||quiz.course===course)&&(difficulty==="all"||(quiz.difficulty||"Practice")===difficulty)&&
       (topic==="all"||topics.includes(topic))&&(!query||searchable.includes(query))&&
       (!favoritesOnly||favorites.has(String(quiz.id)));
   });
-  $("quiz-results-status").textContent=`${rows.length} quiz${rows.length===1?"":"zes"} found.`;
+  const categoryNames={"uncompleted":"locked or uncompleted quizzes","completed":"completed quizzes","mock-exams":"mock examinations"};
+  $("quiz-category-description").textContent={
+    "uncompleted":"Available practice quizzes you have not completed yet. Some may require Gems or a prerequisite.",
+    "completed":"Review your recorded scores and answer reviews, or retake a completed quiz.",
+    "mock-exams":"Comprehensive, course-based mock examinations published by your administrator."
+  }[activeQuizCategory];
+  $("quiz-results-status").textContent=`${rows.length} ${categoryNames[activeQuizCategory]} found.`;
   $("quiz-list").innerHTML=rows.length?rows.map(quiz=>{
     const favorite=favorites.has(String(quiz.id)),topics=Array.isArray(quiz.topics)?quiz.topics:[];
-    const requiredLevel=Number(quiz.required_level)||1,gemCost=Number(quiz.gem_cost)||0;
+    const quizAttempts=quizAttemptsFor(quiz),completed=quizAttempts.length>0;
+    const requiredLevel=Number(quiz.required_level)||1,gemCost=QUIZ_UNLOCK_GEM_COST;
     const levelLocked=currentProfileLevel<requiredLevel;
-    const prerequisiteLocked=quiz.prerequisite_quiz_id&&attempts.every(attempt=>String(attempt.quiz_id)!==String(quiz.prerequisite_quiz_id));
-    const gemLocked=gemCost>0&&!unlockedQuizIds.has(String(quiz.id));
-    const locked=levelLocked||prerequisiteLocked||gemLocked;
+    const prerequisiteQuiz=quiz.prerequisite_quiz_id&&quizzes.find(item=>String(item.id)===String(quiz.prerequisite_quiz_id));
+    const prerequisiteLocked=Boolean(quiz.prerequisite_quiz_id)&&(!prerequisiteQuiz||quizAttemptsFor(prerequisiteQuiz).length===0);
+    const alreadyUnlocked=unlockedQuizIds.has(String(quiz.id));
+    const gemLocked=!guest&&gemCost>0&&!alreadyUnlocked;
+    const completedAccess=completed&&(guest||alreadyUnlocked);
+    const locked=!completedAccess&&(levelLocked||prerequisiteLocked||gemLocked);
     const requirements=[
       levelLocked?`Level ${requiredLevel} required`:"",
       prerequisiteLocked?"Complete prerequisite quiz":"",
       gemLocked?`${gemCost} gems required`:""
     ].filter(Boolean);
     const action=locked
-      ?`<button class="button button-outline" type="button" data-unlock-quiz="${esc(quiz.id)}" ${gemCost===0?"disabled":""}>${gemCost?`Unlock for ${gemCost} Gems`:"Locked"}</button>`
-      :`<a class="button button-primary" href="${esc(quiz.google_form_url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="quiz" data-recent-id="${esc(quiz.id)}">Open Google Form ↗</a>`;
-    return `<article class="content-card quiz-gated-card ${locked?"is-locked":""}"><span class="tag">${esc(quiz.course)} • ${esc(quiz.difficulty||"Practice")}</span><h3>${esc(quiz.title)}</h3><p>${esc(quiz.description||"Open the quiz to begin.")}</p>${topics.length?`<div class="quiz-topic-tags">${topics.map(item=>`<span class="quiz-topic-tag">${esc(item)}</span>`).join("")}</div>`:""}${locked?`<div class="quiz-lock-overlay" role="status"><span aria-hidden="true">🔒</span><strong>Locked</strong><small>${requirements.map(esc).join(" • ")}</small></div>`:""}<div class="quiz-card-actions">${action}<button class="button button-outline quiz-favorite-button" type="button" data-favorite-quiz="${esc(quiz.id)}" aria-pressed="${favorite}" aria-label="${favorite?"Remove from":"Add to"} favorites: ${esc(quiz.title)}">${favorite?"★ Saved":"☆ Save"}</button></div></article>`;
+      ?`<button class="button button-outline" type="button" data-unlock-quiz="${esc(quiz.id)}" ${currentProfileRole==="guest"||gemCost===0?"disabled":""}>${currentProfileRole==="guest"?"Member access required":gemCost?`Unlock for ${gemCost} Gems`:"Locked"}</button>`
+      :`${completed?'<button class="button button-outline" type="button" data-quiz-progress>Review scores &amp; answers</button>':""}<button class="button button-primary" type="button" data-open-quiz="${esc(quiz.id)}">${completed?"Retake quiz":"Open Google Form ↗"}</button>`;
+    const latest=quizAttempts[0],resultSummary=latest?`<p class="quiz-completion-summary">Latest result: ${Number(latest.score)} / ${Number(latest.total_marks)} (${(100*Number(latest.score)/Number(latest.total_marks)).toFixed(1)}%) · ${quizAttempts.length} attempt${quizAttempts.length===1?"":"s"}</p>`:"";
+    const typeLabel=quiz.is_mock_exam?"Mock examination":"Practice quiz";
+    return `<article class="content-card quiz-gated-card ${locked?"is-locked":""} ${completed?"is-completed":""}"><span class="tag">${esc(quiz.course)} • ${esc(typeLabel)}${!quiz.is_mock_exam?` • ${esc(quiz.difficulty||"Practice")}`:""}</span><h3>${esc(quiz.title)}</h3><p>${esc(quiz.description||"Open the quiz to begin.")}</p>${resultSummary}${topics.length?`<div class="quiz-topic-tags">${topics.map(item=>`<span class="quiz-topic-tag">${esc(item)}</span>`).join("")}</div>`:""}${locked?`<div class="quiz-lock-overlay" role="status"><span aria-hidden="true">🔒</span><strong>Locked</strong><small>${requirements.map(esc).join(" • ")}</small></div>`:""}<div class="quiz-card-actions">${action}${!guest&&activeQuizCategory!=="completed"?`<button class="button button-outline quiz-favorite-button" type="button" data-favorite-quiz="${esc(quiz.id)}" aria-pressed="${favorite}" aria-label="${favorite?"Remove from":"Add to"} favorites: ${esc(quiz.title)}">${favorite?"★ Saved":"☆ Save"}</button>`:""}</div></article>`;
   }).join(""):'<p class="panel">No quizzes match these filters. Try changing your search or filters.</p>';
 }
 function parseQuizTopics(value){
@@ -2040,18 +2407,34 @@ function parseQuizTopics(value){
 }
 ["quiz-course-filter","quiz-topic-filter","quiz-difficulty-filter","quiz-favorites-only"].forEach(id=>$(id).addEventListener("change",renderQuizzes));
 $("quiz-search").addEventListener("input",renderQuizzes);
+document.querySelectorAll("[data-quiz-category]").forEach(button=>button.addEventListener("click",()=>{
+  activeQuizCategory=button.dataset.quizCategory;
+  document.querySelectorAll("[data-quiz-category]").forEach(tab=>{
+    const active=tab===button;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));
+  });
+  if(activeQuizCategory==="mock-exams")$("quiz-favorites-only").checked=false;
+  $("quiz-favorites-only").closest("label").classList.toggle("hidden",activeQuizCategory==="mock-exams");
+  renderQuizzes();
+}));
+$("quiz-list").addEventListener("click",event=>{
+  if(event.target.closest("[data-quiz-progress]"))showPage("progress");
+});
 async function unlockQuiz(quizId){
   if(!currentUser||currentProfileRole==="guest")return;
   const quiz=quizzes.find(item=>String(item.id)==String(quizId));
   if(!quiz)return;
-  const cost=Number(quiz.gem_cost)||0;
-  if(cost<=0)return;
-  const {data,error}=await db.rpc("spend_gems",{p_amount:cost});
+  const button=[...document.querySelectorAll("[data-unlock-quiz]")].find(item=>item.dataset.unlockQuiz===String(quizId));
+  if(button)button.disabled=true;
+  let result;
+  try{result=await db.rpc("unlock_quiz",{p_quiz_id:Number(quizId)})}
+  catch(error){message("quiz-results-status","Could not unlock quiz: "+error.message,true);return}
+  finally{if(button)button.disabled=false}
+  const {data,error}=result;
   if(error){message("quiz-results-status",error.message,true);return}
-  const {error:unlockError}=await db.from("user_unlocked_quizzes").insert({user_id:currentUser.id,quiz_id:Number(quizId)});
-  if(unlockError){message("quiz-results-status",unlockError.message,true);return}
-  unlockedQuizIds.add(String(quizId));syncGemBalance(data,Math.max(0,currentProfileGems-cost));
-  message("quiz-results-status","Quiz unlocked.");
+  if(!data||data.unlocked!==true){message("quiz-results-status","The server did not confirm the quiz unlock.",true);return}
+  unlockedQuizIds.add(String(quizId));
+  if(data.charged===true)syncGemBalance(data.gems,Math.max(0,currentProfileGems-QUIZ_UNLOCK_GEM_COST));
+  message("quiz-results-status",data.charged===true?"Quiz unlocked for 10 Gems.":"Quiz was already unlocked.");
   renderQuizzes();renderGemsShop();
 }
 $("quiz-list").addEventListener("click",event=>{
@@ -2072,9 +2455,46 @@ function renderDriveSearchResults(){
   $("drive-search-status").textContent=matching.length
     ?`${matching.length} document${matching.length===1?"":"s"} found.`
     :"No documents found.";
-  results.innerHTML=matching.length?matching.map(file=>`<button class="drive-file-result" type="button" data-drive-file-id="${esc(file.id)}" data-drive-file-name="${esc(file.name)}">
-    <span class="drive-file-icon" aria-hidden="true">▤</span><span class="drive-file-copy"><strong>${esc(file.name)}</strong><small>${esc(file.mimeType||"Google Drive file")}</small></span><span class="drive-file-open">Preview</span>
-  </button>`).join(""):'<p class="muted drive-empty-state">No documents found. Try another search.</p>';
+  if(!matching.length){results.innerHTML='<p class="muted drive-empty-state">No documents found. Try another search.</p>';return}
+  const categories=new Map();
+  matching.forEach(file=>{
+    const category=file.category||"Shared folder";
+    if(!categories.has(category))categories.set(category,[]);
+    categories.get(category).push(file);
+  });
+  results.innerHTML=[...categories].map(([category,files])=>`<details class="drive-document-category">
+    <summary><strong>${esc(category)}</strong><span>${files.length} document${files.length===1?"":"s"}</span></summary>
+    <div class="drive-category-files">${files.map(file=>`<button class="drive-file-result" type="button" data-drive-file-id="${esc(file.id)}" data-drive-file-name="${esc(file.name)}">
+      <span class="drive-file-icon" aria-hidden="true">▤</span><span class="drive-file-copy"><strong>${esc(file.name)}</strong><small>${esc(file.mimeType||"Google Drive file")}</small></span><span class="drive-file-open">Preview</span>
+    </button>`).join("")}</div>
+  </details>`).join("");
+}
+async function fetchDriveFolderEntries(folderId,requestId,apiKey){
+  const escapedFolderId=folderId.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+  const query=`'${escapedFolderId}' in parents and trashed = false`;
+  const files=[];
+  let pageToken="";
+  const seenPageTokens=new Set();
+  do{
+    const url=new URL("https://www.googleapis.com/drive/v3/files");
+    url.searchParams.set("key",apiKey);
+    url.searchParams.set("q",query);
+    url.searchParams.set("fields","nextPageToken,files(id,name,mimeType)");
+    url.searchParams.set("pageSize","1000");
+    url.searchParams.set("orderBy","name");
+    url.searchParams.set("includeItemsFromAllDrives","true");
+    url.searchParams.set("supportsAllDrives","true");
+    if(pageToken)url.searchParams.set("pageToken",pageToken);
+    const response=await fetch(url);
+    const payload=await response.json();
+    if(!response.ok)throw new Error(payload.error&&payload.error.message||`Google Drive returned HTTP ${response.status}.`);
+    if(!Array.isArray(payload.files))throw new Error("Google Drive returned an unexpected file list.");
+    files.push(...payload.files.filter(file=>file&&typeof file.id==="string"&&typeof file.name==="string"));
+    pageToken=payload.nextPageToken||"";
+    if(pageToken&&seenPageTokens.has(pageToken))throw new Error("Google Drive returned a repeated page token.");
+    if(pageToken)seenPageTokens.add(pageToken);
+  }while(pageToken);
+  return requestId===driveRequestId?files:[];
 }
 async function loadDriveFiles(force=false){
   if(driveFilesLoaded&&!force){renderDriveSearchResults();return}
@@ -2093,33 +2513,29 @@ async function loadDriveFiles(force=false){
   $("drive-search-results").textContent="";
   retry.disabled=true;
   try{
-    const escapedFolderId=folderId.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
-    const query=`'${escapedFolderId}' in parents and trashed = false`;
-    const files=[];
-    let pageToken="";
-    const seenPageTokens=new Set();
-    do{
-      const url=new URL("https://www.googleapis.com/drive/v3/files");
-      url.searchParams.set("key",apiKey);
-      url.searchParams.set("q",query);
-      url.searchParams.set("fields","nextPageToken,files(id,name,mimeType)");
-      url.searchParams.set("pageSize","1000");
-      url.searchParams.set("orderBy","name");
-      url.searchParams.set("includeItemsFromAllDrives","true");
-      url.searchParams.set("supportsAllDrives","true");
-      if(pageToken)url.searchParams.set("pageToken",pageToken);
-      const response=await fetch(url);
-      const payload=await response.json();
-      if(!response.ok)throw new Error(payload.error&&payload.error.message||`Google Drive returned HTTP ${response.status}.`);
-      if(!Array.isArray(payload.files))throw new Error("Google Drive returned an unexpected file list.");
-      files.push(...payload.files.filter(file=>file&&typeof file.id==="string"&&typeof file.name==="string"));
-      pageToken=payload.nextPageToken||"";
-      if(pageToken&&seenPageTokens.has(pageToken))throw new Error("Google Drive returned a repeated page token.");
-      if(pageToken)seenPageTokens.add(pageToken);
-    }while(pageToken);
+    const rootEntries=await fetchDriveFolderEntries(folderId,requestId,apiKey);
     if(requestId!==driveRequestId)return;
-    driveFiles=files;driveFilesLoaded=true;
-    $("drive-search-status").textContent=`Loaded ${files.length} file${files.length===1?"":"s"} from the shared folder.`;
+    const folderMimeType="application/vnd.google-apps.folder";
+    const rootFiles=rootEntries.filter(file=>file.mimeType!==folderMimeType)
+      .map(file=>({...file,category:"Shared folder"}));
+    const rootFolders=rootEntries.filter(file=>file.mimeType===folderMimeType);
+    const visitedFolders=new Set([folderId]);
+    async function collectFolderDocuments(folder,path,depth){
+      if(visitedFolders.has(folder.id))return [];
+      visitedFolders.add(folder.id);
+      const entries=await fetchDriveFolderEntries(folder.id,requestId,apiKey);
+      const category=path.join(" / ");
+      const documents=entries.filter(file=>file.mimeType!==folderMimeType)
+        .map(file=>({...file,category}));
+      if(depth>=3)return documents;
+      const nested=entries.filter(file=>file.mimeType===folderMimeType);
+      const nestedDocuments=await Promise.all(nested.map(child=>collectFolderDocuments(child,[...path,child.name],depth+1)));
+      return [...documents,...nestedDocuments.flat()];
+    }
+    const folderDocuments=await Promise.all(rootFolders.map(folder=>collectFolderDocuments(folder,[folder.name],1)));
+    if(requestId!==driveRequestId)return;
+    driveFiles=[...rootFiles,...folderDocuments.flat()];driveFilesLoaded=true;
+    $("drive-search-status").textContent=`Loaded ${driveFiles.length} documents from the shared folder, grouped by Drive folder.`;
     renderDriveSearchResults();
   }catch(error){
     if(requestId!==driveRequestId)return;
@@ -2182,6 +2598,9 @@ async function renderResources(){
     return `<section class="course-resource-section"><h2>${esc(course)}</h2><div class="course-resource-columns">
       ${groups.filter(([type])=>t==="all"||t===type).map(([type,heading,empty])=>{
         const matching=courseRows.filter(entry=>entry.resource.resource_type===type);
+        if(type==="textbook"){
+          return `<details class="resource-group textbook-resource-group"><summary>${heading}<span>${matching.length} ${matching.length===1?"textbook":"textbooks"}</span></summary><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></details>`;
+        }
         return `<div class="resource-group"><h3>${heading}</h3><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></div>`;
       }).join("")}
     </div></section>`;
@@ -2242,7 +2661,7 @@ $("score-form").addEventListener("submit",async e=>{
 });
 async function loadAttempts(){
   if(!currentUser)return;const {data,error}=await db.from("quiz_attempts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){console.error(error);return}attempts=data||[];renderPersonalStats();
+  if(error){console.error(error);return}attempts=data||[];renderPersonalStats();renderQuizzes();
   try{await syncUnlockedAchievements()}
   catch(syncError){console.warn("Could not sync achievement progress.",syncError)}
 }
@@ -2250,12 +2669,14 @@ function renderPersonalStats(){
   const n=attempts.length,avg=n?attempts.reduce((s,a)=>s+100*Number(a.score)/Number(a.total_marks),0)/n:0;
   const verified=attempts.filter(a=>a.is_verified).length;
   renderProfileMetrics();
-  $("stats-grid").innerHTML=`<div class="stat"><strong data-count-up="${n}">${n}</strong><span>Personal quizzes recorded</span></div><div class="stat"><strong data-count-up="${avg.toFixed(1)}" data-count-decimals="1" data-count-suffix="%">${avg.toFixed(1)}%</strong><span>Personal average</span></div><div class="stat"><strong data-count-up="${verified}">${verified}</strong><span>Verified scores</span></div><div class="stat"><strong id="website-usage-total">${esc(formatDuration(loadWebsiteUsage()))}</strong><span>Time on this device</span></div>`;
+  $("stats-grid").innerHTML=`<div class="stat"><strong data-count-up="${n}">${n}</strong><span>Personal quizzes recorded</span></div><div class="stat"><strong data-count-up="${avg.toFixed(1)}" data-count-decimals="1" data-count-suffix="%">${avg.toFixed(1)}%</strong><span>Personal average</span></div><div class="stat"><strong data-count-up="${verified}">${verified}</strong><span>Verified scores</span></div><div class="stat" data-member-only><strong id="website-usage-total">${esc(formatDuration(loadWebsiteUsage()))}</strong><span>Time on this device</span></div>`;
   $("stats-grid").querySelectorAll("[data-count-up]").forEach(item=>animateCountUp(item,item.dataset.countUp,Number(item.dataset.countDecimals)||0,item.dataset.countSuffix||""));
   $("results-body").innerHTML=n?attempts.map(a=>{
     const answerSummary=Array.isArray(a.answer_summary)?a.answer_summary:[];
     const paidReview=a.summary_unlocked===true;
-    const review=answerSummary.length
+    const review=currentProfileRole==="guest"
+      ?'<span class="muted">Answer reviews are unavailable in guest access.</span>'
+      :answerSummary.length
       ?paidReview?`<details class="answer-review"><summary>Review answers (${answerSummary.length})</summary><ol>${answerSummary.map(item=>{
       const result=quizAnswerResult(item),status=`<span class="answer-result answer-${result.kind}">${result.label}</span>`;
       const points=result.kind!=="pending"?`<p><strong>Points:</strong> ${esc(item.points_awarded)} / ${esc(item.points_possible)}</p>`:"";
@@ -2277,13 +2698,23 @@ function quizAnswerResult(item){
 }
 async function unlockAnswerSummary(attemptId){
   if(!currentUser||currentProfileRole==="guest")return;
-  const {data,error}=await db.rpc("spend_gems",{p_amount:15});
-  if(error){message("progress-export-status",error.message,true);return}
-  const {error:updateError}=await db.from("quiz_attempts").update({summary_unlocked:true}).eq("id",attemptId).eq("user_id",currentUser.id);
-  if(updateError){message("progress-export-status",updateError.message,true);return}
-  syncGemBalance(data,Math.max(0,currentProfileGems-15));
-  await loadAttempts();
+  const button=[...document.querySelectorAll("[data-unlock-summary]")].find(item=>item.dataset.unlockSummary===String(attemptId));
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  const {data,error}=await db.rpc("unlock_answer_summary",{p_attempt_id:attemptId});
+  if(error){if(button)button.disabled=false;message("progress-export-status",error.message,true);return}
+  if(!data||data.unlocked!==true||!Number.isFinite(Number(data.gems))){
+    if(button)button.disabled=false;
+    message("progress-export-status","The answer review purchase could not be confirmed. Please refresh your results before trying again.",true);
+    return;
+  }
+  const attempt=attempts.find(item=>String(item.id)===String(attemptId));
+  if(attempt)attempt.summary_unlocked=true;
+  syncGemBalance(data.gems);
+  renderPersonalStats();
+  message("progress-export-status",data.charged?"Answer review unlocked.":"Answer review was already unlocked; no Gems were charged.");
   renderGemsShop();
+  void loadAttempts();
 }
 $("results-body").addEventListener("click",event=>{
   const button=event.target.closest("[data-unlock-summary]");
@@ -2378,7 +2809,9 @@ function renderChart(){
   chart=new Chart(ctx,{type:"line",data:{labels,datasets},options:{responsive:true,interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true,max:100,title:{display:true,text:"Average score (%)"}}},plugins:{legend:{position:"bottom"}}}});
 }
 async function renderAchievements(){
-  if(!currentUser||currentProfileRole==="guest"){$("achievement-list").textContent="";return}
+  if(!currentUser||currentProfileRole==="guest"){
+    $("achievement-list").textContent="";$("achievement-completed-list").textContent="";$("daily-achievement-list").textContent="";return;
+  }
   try{await syncUnlockedAchievements()}catch(error){console.info("Achievement sync unavailable.",error)}
   const [achievementResult,userResult]=await Promise.all([
     db.from("achievements").select("*").order("gem_reward"),
@@ -2390,30 +2823,114 @@ async function renderAchievements(){
   }
   const claimed=new Map((userResult.data||[]).map(row=>[row.achievement_id,row]));
   const achievements=achievementResult.data||[];
-  $("achievement-list").innerHTML=achievements.length?achievements.map(item=>{
+  const locked=achievements.filter(item=>!claimed.has(item.id));
+  const completed=achievements.filter(item=>claimed.has(item.id));
+  $("achievement-list").innerHTML=locked.length?locked.map(item=>`
+    <article class="achievement">
+      <strong>🔒 ${esc(item.title)}</strong><p>${esc(item.description)}</p>
+      <div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div>
+      <small>Requirement: ${achievementRequirementSummary(item)}</small>
+    </article>`).join(""):'<p class="muted">You have unlocked every permanent achievement.</p>';
+  $("achievement-completed-list").innerHTML=completed.length?completed.map(item=>{
     const progress=claimed.get(item.id);
-    const earned=!!progress;
-    const action=earned&&!progress.claimed
+    const action=!progress.claimed
       ?`<button class="button button-primary" type="button" data-claim-achievement="${esc(item.id)}">Claim ${item.gem_reward} Gems + ${item.gem_reward} XP</button>`
-      :earned?'<span class="status-pill status-published">Gems claimed</span>':'<span>Locked</span>';
-    return `<div class="achievement ${earned?"earned":""}"><strong>${earned?esc(item.icon):"🔒"} ${esc(item.title)}</strong><p>${esc(item.description)}</p>${action}</div>`;
-  }).join(""):'<p class="muted">No achievements available.</p>';
+      :'<span class="status-pill status-published">Reward claimed</span>';
+    return `<article class="achievement earned" data-achievement-card="${esc(item.id)}"><strong>${esc(item.icon)} ${esc(item.title)}</strong><p>${esc(item.description)}</p><div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div>${action}</article>`;
+  }).join(""):'<p class="muted">Complete a milestone to see it here.</p>';
+  await renderDailyAchievements();
 }
 async function syncUnlockedAchievements(){
   if(!currentUser||currentProfileRole==="guest")return;
   const {error}=await db.rpc("sync_unlocked_achievements");
   if(error)throw error;
 }
+async function renderDailyAchievements(){
+  if(!currentUser||currentProfileRole==="guest")return;
+  let rpcResult;
+  try{rpcResult=await db.rpc("get_daily_achievements")}
+  catch(error){message("daily-achievement-status",error.message,true);return}
+  const {data,error}=rpcResult;
+  if(error){message("daily-achievement-status",error.message,true);return}
+  const dailyData=data&&typeof data==="object"&&!Array.isArray(data)?data:{};
+  const items=Array.isArray(dailyData.items)?dailyData.items:[];
+  if(Number.isFinite(Number(dailyData.xp))&&Number(dailyData.xp)!==currentProfileXp){
+    currentProfileXp=Number(dailyData.xp);renderProfileProgression();
+  }
+  $("daily-achievement-list").innerHTML=items.length?items.map(item=>{
+    const progress=Math.max(0,Number(item.progress)||0),target=Math.max(1,Number(item.target)||1);
+    const percent=Math.min(100,Math.round(progress/target*100));
+    const completed=!!item.reward_awarded;
+    return `<article class="achievement ${completed?"earned":""}">
+      <strong>${esc(item.title)}</strong><p>${esc(item.description)}</p>
+      <div class="achievement-meta"><span class="achievement-pill">Daily</span><span class="achievement-pill">+${Number(item.xp_reward)||0} XP</span></div>
+      <div class="achievement-progress" role="progressbar" aria-label="${esc(item.title)} progress" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(progress,target)}"><span style="width:${percent}%"></span></div>
+      <div class="achievement-progress-label"><span>${Math.min(progress,target)} / ${target}</span><span>${completed?"XP awarded":`${percent}% complete`}</span></div>
+    </article>`;
+  }).join(""):'<p class="muted">No daily achievements are available right now.</p>';
+  message("daily-achievement-status",items.some(item=>item.reward_awarded)?"Completed daily rewards are credited automatically as XP.":"Complete these challenges before the daily reset.");
+  startDailyAchievementCountdown(dailyData.reset_at);
+}
+function startDailyAchievementCountdown(resetAt){
+  if(dailyAchievementTimer)clearInterval(dailyAchievementTimer);
+  const resetTime=Date.parse(resetAt);
+  const update=()=>{
+    const remaining=Math.max(0,Math.floor((resetTime-Date.now())/1000));
+    const hours=String(Math.floor(remaining/3600)).padStart(2,"0");
+    const minutes=String(Math.floor(remaining%3600/60)).padStart(2,"0");
+    const seconds=String(remaining%60).padStart(2,"0");
+    $("daily-achievement-countdown").textContent=`${hours}:${minutes}:${seconds}`;
+    if(remaining===0){clearInterval(dailyAchievementTimer);dailyAchievementTimer=null;void renderDailyAchievements()}
+  };
+  if(!Number.isFinite(resetTime)){$("daily-achievement-countdown").textContent="--:--:--";return}
+  update();dailyAchievementTimer=setInterval(update,1000);
+}
+async function recordStudyActivity(activityType,statusId,flashcardId=null){
+  let result;
+  try{result=await db.rpc("record_study_activity",{p_activity_type:activityType,p_flashcard_id:flashcardId})}
+  catch(error){message(statusId,`Study activity was saved, but achievement progress could not be updated: ${error.message}`,true);return false}
+  const {data,error}=result;
+  if(error){message(statusId,`Study activity was saved, but achievement progress could not be updated: ${error.message}`,true);return false}
+  if(Number.isFinite(Number(data?.xp))&&Number(data.xp)!==currentProfileXp){
+    currentProfileXp=Number(data.xp);renderProfileProgression();
+  }
+  if(!$("achievement-daily-panel").hidden)void renderDailyAchievements();
+  return true;
+}
+async function completeFocusSession(sessionId){
+  try{
+    const {data,error}=await db.rpc("complete_focus_session",{p_session_id:sessionId});
+    if(error){message("focus-save-status",`Focus session completed, but achievement progress could not be updated: ${error.message}`,true);return}
+    if(Number.isFinite(Number(data?.xp))&&Number(data.xp)!==currentProfileXp){
+      currentProfileXp=Number(data.xp);renderProfileProgression();
+    }
+    if(!$("achievement-daily-panel").hidden)void renderDailyAchievements();
+    message("focus-save-status",data?.recorded?"Focus session recorded toward your achievements.":"Focus session completed.");
+  }catch(error){
+    message("focus-save-status",`Focus session completed, but achievement progress could not be updated: ${error.message}`,true);
+  }
+}
+async function cancelFocusSession(sessionId){
+  try{
+    const {error}=await db.rpc("cancel_focus_session",{p_session_id:sessionId});
+    if(error)message("focus-save-status",`Focus timer reset, but the session could not be cancelled on the server: ${error.message}`,true);
+  }catch(error){
+    message("focus-save-status",`Focus timer reset, but the session could not be cancelled on the server: ${error.message}`,true);
+  }
+}
 async function loadProfile(){
   if(!currentUser)return;
+  const guest=currentProfileRole==="guest";
   profileAcademicFieldsAvailable=true;
   const userId=currentUser.id,panel=document.querySelector(".profile-panel");
   panel.setAttribute("aria-busy","true");message("profile-message","Loading your profile…");
   try{
-    const baseFields=["display_name","leaderboard_opt_in","full_name","theme_color","class_name","favorite_subject","quiz_rank","medical_school","specialty_interest","avatar_url","equipped_items"];
-    let fields=[...baseFields,"preferences","activity_reset_at"];
+    const baseFields=guest
+      ?["display_name","full_name","class_name","medical_school"]
+      :["display_name","leaderboard_opt_in","full_name","class_name","favorite_subject","quiz_rank","medical_school","specialty_interest","avatar_url","equipped_items"];
+    let fields=guest?[...baseFields]:[...baseFields,"preferences","activity_reset_at"];
     let profile=await db.from("profiles").select(fields.join(",")).eq("id",userId).single();
-    let preferencesAvailable=true,resetMarkerAvailable=true,academicFieldsAvailable=true,avatarColumnsAvailable=true;
+    let preferencesAvailable=!guest,resetMarkerAvailable=!guest,academicFieldsAvailable=true,avatarColumnsAvailable=!guest;
     for(let retry=0;profile.error&&retry<4;retry++){
       const errorText=profile.error.message||"";
       if(preferencesAvailable&&(profile.error.code==="42703"||profile.error.code==="PGRST204")&&/preferences.*(column|schema cache)|column.*preferences/i.test(errorText)){
@@ -2444,17 +2961,18 @@ async function loadProfile(){
       userPreferences=sanitizeUserPreferences({...userPreferences,...data.preferences});
       applyUserPreferences();fillSettingsForm();renderQuizzes();renderWeeklyQuizGoal();renderCourseFocus();
     }
-    const themeColor=data.theme_color||DEFAULT_THEME_COLOR;
-    if(!applyThemeColor(themeColor)){message("profile-message","Your saved website colour is invalid. Choose a new colour and save your profile.",true);return}
+    applyShopPreviewOrEquipped();
     const displayName=data.display_name||data.full_name||"Student";
     $("display-name").value=displayName;$("class-name").value=data.class_name||"";$("medical-school").value=data.medical_school||"";
     $("specialty-interest").value=data.specialty_interest||"";$("favorite-subject").value=data.favorite_subject||"";$("quiz-rank").value=data.quiz_rank||"";
     $("profile-banner-photo").checked=userPreferences.profileBannerPhoto;
-    $("leaderboard-opt-in").checked=!!data.leaderboard_opt_in;$("settings-leaderboard-opt-in").checked=!!data.leaderboard_opt_in;$("theme-color").value=themeColor;$("settings-accent-color").value=themeColor;setProfileIdentity(displayName);
-    renderProfileOverview();loadProfilePhotoForUser(userId,avatarColumnsAvailable?data.avatar_url:null);
+    $("leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;$("settings-leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;setProfileIdentity(displayName);
+    renderProfileOverview();
+    if(!guest)loadProfilePhotoForUser(userId,avatarColumnsAvailable?data.avatar_url:null);
+    else setProfilePhoto(null);
     renderProfileMetrics();renderRecentItems();
     $("home-display-name").textContent=displayName;$("home-class-name").textContent=data.class_name||"Class / year not set";
-    if(!preferencesAvailable)message("settings-message","Preferences are stored on this browser until the latest schema.sql is applied for cross-device sync.");
+    if(!guest&&!preferencesAvailable)message("settings-message","Preferences are stored on this browser until the latest schema.sql is applied for cross-device sync.");
     message("profile-message",academicFieldsAvailable?"":"Run the latest schema.sql to sync medical school and specialty details.");
     if(activityWasReset)await loadAttempts();
   }catch(error){
@@ -2483,6 +3001,7 @@ function applyThemeColor(color){
   root.style.setProperty("--teal-text",dark?mix(.42,255):color);
   if(shopItem(currentProfileGemSettings.equipped_items?.theme)?.category==="themes"){
     root.style.setProperty("--theme-focus",`rgba(${channels.join(",")},${dark?".34":".12"})`);
+    syncMobileBrowserTheme();
     return true;
   }
   if(dark){
@@ -2502,6 +3021,7 @@ function applyThemeColor(color){
   root.style.setProperty("--theme-notice-text",dark?mix(.28,255):mix(.78,0));
   root.style.setProperty("--theme-outline-border",mix(dark ? .46 : .35,dark?80:255));
   root.style.setProperty("--theme-focus",`rgba(${channels.join(",")},${dark?".34":".12"})`);
+  syncMobileBrowserTheme();
   return true;
 }
 function applyShopPalette(item){
@@ -2514,17 +3034,55 @@ function applyShopPalette(item){
     "--mint":palette.soft,"--theme-soft":palette.soft,"--theme-softer":palette.softer,
     "--theme-border":palette.border,"--theme-notice":palette.notice,
     "--theme-notice-border":palette.noticeBorder,"--theme-notice-text":palette.noticeText,
-    "--theme-outline-border":palette.border,"--theme-focus":`${palette.accent}44`
+    "--theme-outline-border":palette.border,"--theme-focus":`${palette.accent}44`,
+    "--theme-page-background":palette.pageBackground||"var(--paper)",
+    "--theme-surface-background":palette.surfaceBackground||"none",
+    "--theme-button-background":palette.buttonBackground||"var(--teal)",
+    "--theme-button-text":palette.buttonText||"#ffffff"
   };
   Object.entries(properties).forEach(([name,value])=>document.body.style.setProperty(name,value));
+  syncMobileBrowserTheme();
   return true;
 }
 function applyCurrentShopTheme(){
   const theme=shopItem(currentProfileGemSettings.equipped_items?.theme);
   if(theme?.category==="themes"&&applyShopPalette(theme))return true;
-  ["--paper","--white","--surface-raised","--ink","--muted","--line","--teal","--teal-dark","--teal-text","--mint","--theme-soft","--theme-softer","--theme-border","--theme-notice","--theme-notice-border","--theme-notice-text","--theme-outline-border","--theme-focus"].forEach(name=>document.body.style.removeProperty(name));
-  const accent=$("theme-color")?.value||DEFAULT_THEME_COLOR;
-  return applyThemeColor(accent);
+  ["--paper","--white","--surface-raised","--ink","--muted","--line","--teal","--teal-dark","--teal-text","--mint","--theme-soft","--theme-softer","--theme-border","--theme-notice","--theme-notice-border","--theme-notice-text","--theme-outline-border","--theme-focus","--theme-page-background","--theme-surface-background","--theme-button-background","--theme-button-text"].forEach(name=>document.body.style.removeProperty(name));
+  return applyThemeColor(DEFAULT_THEME_COLOR);
+}
+function applyShopPreviewOrEquipped(){
+  const preview=activeShopPreview?.themeId?shopItem(activeShopPreview.themeId):null;
+  return preview?applyShopPalette(preview):applyCurrentShopTheme();
+}
+function cancelShopPreview(){
+  if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
+  const hadAvatarPreview=!!activeShopPreview?.profile;
+  activeShopPreview=null;
+  applyCurrentShopTheme();
+  if(hadAvatarPreview){renderCurrentAvatar();renderPresetAvatars()}
+}
+function previewShopItem(item){
+  if(!item||!currentUser)return;
+  cancelShopPreview();
+  if(item.category==="themes"){
+    activeShopPreview={userId:currentUser.id,themeId:item.id};
+    applyShopPalette(item);
+  }else if(item.category!=="boosters"){
+    const equipped={...(currentProfileGemSettings.equipped_items||{})};
+    const key=item.slot||(item.category==="frames"?"frame":item.category);
+    if(key==="outfit")delete equipped.scrubs;
+    equipped[key]=item.id;
+    activeShopPreview={
+      userId:currentUser.id,
+      profile:{...currentProfileVisuals,avatar_url:key==="avatar"?null:currentProfileVisuals.avatar_url,equipped_items:equipped}
+    };
+    renderCurrentAvatar();renderPresetAvatars();
+  }else return;
+  message("gems-shop-status",`Previewing ${item.name}. The preview will reset in 10 seconds.`);
+  shopPreviewTimer=setTimeout(()=>{
+    shopPreviewTimer=null;cancelShopPreview();
+    message("gems-shop-status","Preview ended. Your saved theme and profile cosmetics are unchanged.");
+  },10000);
 }
 function renderGemBalance(){
   const balance=Number(currentProfileGems)||0;
@@ -2541,15 +3099,43 @@ function syncGemBalance(value,fallback=currentProfileGems){
   currentProfileGems=Number.isFinite(balance)&&balance>=0?balance:fallback;
   renderGemBalance();
 }
+function syncMobileBrowserTheme(){
+  const color=document.querySelector('meta[name="theme-color"]');
+  const appleStyle=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+  const pageColor=getComputedStyle(document.body).getPropertyValue("--paper").trim();
+  if(color&&/^#[0-9a-f]{6}$/i.test(pageColor))color.content=pageColor;
+  if(appleStyle)appleStyle.content=document.body.classList.contains("theme-dark")?"black":"default";
+}
 function applyGuestMode(){
   const guest=currentProfileRole==="guest";
-  ["page-resources","page-achievements","profile-tab-button-shop","chat-launch","home-leaderboard","leaderboard-panel","streak-progress","streak-chip","profile-metric-streak"].forEach(id=>{
-    const el=$(id);if(el)el.classList.toggle("hidden",guest);
-  });
-  document.querySelectorAll('[data-go="resources"],[data-feature-nav="resources"],[data-page="achievements"]').forEach(el=>el.classList.toggle("hidden",guest));
-  document.querySelector(".ai-assistant-card")?.classList.toggle("hidden",guest);
+  $("home-intro").textContent=guest
+    ?"Explore available medical quizzes and review your personal results."
+    :"Choose a course, practise with a quiz, then review your progress.";
+  $("home-quickstart-text").textContent=guest
+    ?"Choose a course and open an available quiz to get started."
+    :"Open a quiz or visit the resource library for notes, textbooks and selected video lessons.";
+  $("profile-page-intro").textContent=guest
+    ?"Manage your name and limited academic profile details."
+    :"Your study profile, learning preferences and account details.";
   if(guest){
-    document.querySelectorAll(".profile-metric-card").forEach(card=>{if(card.textContent.includes("STREAK")||card.textContent.includes("STUDY GROUP"))card.classList.add("hidden")});
+    if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
+    activeShopPreview=null;
+    document.body.classList.add("guest-mode");
+    closeGroupChat();closeSettings();closeNotificationPanel();
+    closeStreakCelebration();closeFocusMode();
+    notifications=[];calendarNotifications=[];renderNotifications();
+    currentProfileGems=0;currentProfileGemsEnabled=false;currentProfileXp=0;currentProfileLevel=1;
+    currentProfileGemSettings={unlocked_items:[],equipped_items:{}};
+    currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";
+    studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};renderStudyStreak();
+    userPreferences={...DEFAULT_USER_PREFERENCES,quizFavorites:[]};
+    document.body.classList.remove("theme-dark");
+    applyCurrentShopTheme();
+    setProfilePhoto(null);renderProfileProgression();
+    if(document.querySelector(".profile-tab-panel:not(.hidden)")?.id!=="profile-tab-overview")$("profile-tab-button-overview").click();
+    if(!["home","quizzes","progress","profile"].includes(document.querySelector(".page:not(.hidden)")?.id?.replace(/^page-/,"")))showPage("home");
+  }else{
+    document.body.classList.remove("guest-mode");
   }
   const badge=document.querySelector(".profile-member-badge");
   if(badge)badge.innerHTML=`<span aria-hidden="true">●</span> ${guest?"GUEST — PRIVATE & UNVERIFIED":"METROS member"}`;
@@ -2559,8 +3145,24 @@ function applyGuestMode(){
 }
 async function buyOrEquipShopItem(itemId){
   if(!currentUser)return;
+  cancelShopPreview();
   const item=(window.SHOP_CATALOG||[]).find(entry=>entry.id===itemId);
   if(!item||currentProfileRole==="guest")return;
+  if(item.category==="boosters"&&item.id!=="pomodoro-chimes"){
+    if(pendingBoosterActions.has(item.id))return;
+    pendingBoosterActions.add(item.id);
+    try{
+      const {data,error}=await db.rpc("purchase_booster",{p_booster_id:item.id});
+      if(error){message("gems-shop-status",error.message,true);return}
+      syncGemBalance(data?.gems,Math.max(0,currentProfileGems-item.price));
+      const refreshed=await loadBoosterStatus();
+      message("gems-shop-status",refreshed
+        ?`${item.name} purchased. ${Number(data?.quantity)||0} in your inventory.`
+        :`${item.name} was purchased, but your booster inventory could not be refreshed.`,!refreshed);
+    }catch(error){message("gems-shop-status",`Could not purchase ${item.name}: ${error.message}`,true)}
+    finally{pendingBoosterActions.delete(item.id)}
+    return;
+  }
   if(item.available===false){message("gems-shop-status",item.description||"This item is not available yet.",true);return}
   const owned=(currentProfileGemSettings.unlocked_items||[]).includes(itemId);
   if(!owned){
@@ -2575,21 +3177,16 @@ async function buyOrEquipShopItem(itemId){
   if(equipped[key]===itemId){delete equipped[key]}else{equipped[key]=itemId}
   if(item.category==="scrubs"&&item.slot==="outfit")delete equipped.scrubs;
   const updates={equipped_items:equipped};
-  if(item.category==="themes"){
-    const palette=item.palette?.[document.body.classList.contains("theme-dark")?"dark":"light"];
-    updates.theme_color=equipped.theme?palette?.accent||item.colors?.light:DEFAULT_THEME_COLOR;
-  }
   const {error}=await db.from("profiles").update(updates).eq("id",currentUser.id);
   if(error){message("gems-shop-status",error.message,true);return}
   currentProfileGemSettings.equipped_items=equipped;
   currentProfileVisuals.equipped_items=equipped;
+  if(item.slot==="avatar")selectedPresetAvatar=equipped.avatar||"";
   publicProfileVisuals.delete(currentUser.id);
   if(item.category==="themes"){
-    const accent=equipped.theme?shopItem(equipped.theme)?.colors?.[document.body.classList.contains("theme-dark")?"dark":"light"]:DEFAULT_THEME_COLOR;
-    if(accent){$("theme-color").value=accent;$("settings-accent-color").value=accent}
     applyCurrentShopTheme();
   }
-  renderCurrentAvatar();
+  renderCurrentAvatar();renderPresetAvatars();
   message("gems-shop-status",owned?"Shop item equip state updated.":"Purchase complete; item equipped.");
   renderGemsShop();
 }
@@ -2598,21 +3195,143 @@ function shopPreview(item,equipKey,equipped){
     const palette=item.palette?.[document.body.classList.contains("theme-dark")?"dark":"light"];
     return `<div class="shop-theme-preview" style="--preview-paper:${palette?.paper||"#f5f8fa"};--preview-surface:${palette?.surface||"#fff"};--preview-raised:${palette?.raised||"#f7fbfa"};--preview-accent:${palette?.accent||"#087f8c"};--preview-line:${palette?.line||"#dce5eb"}"><span class="shop-theme-sidebar"></span><span class="shop-theme-top"></span><span class="shop-theme-panel"></span><span class="shop-theme-panel short"></span><b>${item.symbol||"✦"}</b></div>`;
   }
-  if(item.category==="boosters")return `<div class="shop-booster-preview"><span aria-hidden="true">${esc(item.symbol||"⏱️")}</span><strong>${esc(item.slot==="chime"?"Focus timer sound":"Study tool")}</strong></div>`;
+  if(item.category==="boosters"){
+    const previewLabel=item.id==="streak-shield"?"Streak protection":item.id==="double-xp"?"XP boost":item.id==="hint-pass"?"Quiz clue":"Focus timer sound";
+    return `<div class="shop-booster-preview"><span aria-hidden="true">${esc(item.symbol||"⏱️")}</span><strong>${esc(previewLabel)}</strong></div>`;
+  }
   const previewEquipment={...equipped,[equipKey]:item.id};
   if(equipKey==="outfit")delete previewEquipment.scrubs;
-  const previewProfile={...currentProfileVisuals,equipped_items:previewEquipment};
+  const previewProfile={...currentProfileVisuals,avatar_url:equipKey==="avatar"?null:currentProfileVisuals.avatar_url,equipped_items:previewEquipment};
   const title=avatarTitle(previewProfile);
   return `<div class="shop-avatar-preview">${avatarMarkup($("display-name")?.value||"METROS Student",currentUser?.id,"shop-preview-avatar",previewProfile)}<span class="shop-preview-detail">${esc(item.symbol||"✦")} ${esc(title?title.name:item.name)}</span></div>`;
+}
+function boosterRemainingTime(activeUntil){
+  const remaining=Date.parse(activeUntil)-Date.now();
+  if(!Number.isFinite(remaining)||remaining<=0)return "";
+  const minutes=Math.ceil(remaining/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60),rest=minutes%60;
+  return [days?`${days}d`:"",hours?`${hours}h`:"",!days&&rest?`${rest}m`:""].filter(Boolean).join(" ")||"<1m";
+}
+function renderFunctionalBooster(item){
+  const state=userBoosterStatus[item.id]||{quantity:0,active_until:null};
+  const quantity=Math.max(0,Number(state.quantity)||0),active=Date.parse(state.active_until)>Date.now();
+  const unit=item.id==="streak-shield"?"freezes":item.id==="hint-pass"?"passes":"tokens";
+  const inventory=boosterStatusLoaded?`<span class="booster-inventory">${quantity} ${unit} in inventory</span>`:'<span class="booster-inventory">Checking your inventory…</span>';
+  const buyButton=`<button class="button button-outline" type="button" data-shop-buy="${esc(item.id)}" ${boosterStatusLoaded?"":"disabled"}>Buy · ${item.price} Gems</button>`;
+  let controls=inventory;
+  if(item.id==="streak-shield"){
+    controls+=`<p class="booster-status">Held freezes automatically cover one missed day between check-ins.</p>${buyButton}`;
+  }else if(item.id==="double-xp"){
+    controls+=active
+      ?`<p class="booster-status is-active">ACTIVE · ${esc(boosterRemainingTime(state.active_until))} remaining</p>`
+      :quantity?'<p class="booster-status">Ready to activate for 48 hours.</p>':'<p class="booster-status">Buy a token, then activate it when you want the 48-hour boost.</p>';
+    if(quantity&&!active)controls+='<button class="button button-primary" type="button" data-booster-activate="double-xp">Activate · 48 hours</button>';
+    controls+=buyButton;
+  }else if(item.id==="hint-pass"){
+    if(quantity&&boosterStatusLoaded){
+      const options=hintableQuizzes.map(quiz=>`<option value="${esc(quiz.id)}">${esc(quiz.title)}</option>`).join("");
+      controls+=`<label class="booster-quiz-select">Select an unlocked quiz<select id="booster-hint-quiz" ${options?"":"disabled"}><option value="">Choose a quiz</option>${options}</select></label>
+        <button class="button button-primary" type="button" data-booster-hint="hint-pass" ${options?"":"disabled"}>Reveal hint · 1 pass</button>`;
+      if(!options)controls+='<p class="booster-status">No unlocked quizzes with an admin-authored hint are available yet.</p>';
+    }else if(!quantity&&boosterStatusLoaded){
+      controls+='<p class="booster-status">Purchase a pass, then choose an unlocked quiz with an authored hint.</p>';
+    }
+    if(revealedQuizHint)controls+=`<div class="booster-revealed-hint"><strong>Hint · ${esc(revealedQuizHint.title)}</strong><p>${esc(revealedQuizHint.hint)}</p></div>`;
+    controls+=buyButton;
+  }
+  return `<article class="shop-item shop-item-booster rarity-${esc(String(item.rarity).toLowerCase())}">
+    ${shopPreview(item,item.id,userBoosterStatus)}
+    <div class="shop-item-copy"><div class="shop-item-labels"><span class="rarity-label">${esc(item.rarity)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.description||"Study booster.")}</p></div>
+    <div class="shop-actions">${controls}</div></article>`;
+}
+function formatBoosterInventoryError(error){
+  console.error("Could not load booster inventory.",error);
+  const detail=error.code==="PGRST202"||error.code==="PGRST205"
+    ?"Run the latest booster migration in Supabase to enable boosters."
+    :"Could not load booster inventory: "+error.message;
+  message("gems-shop-status",detail,true);
+}
+async function loadBoosterStatus(){
+  if(!currentUser||currentProfileRole==="guest"){
+    userBoosterStatus={};hintableQuizzes=[];revealedQuizHint=null;boosterStatusUserId=null;boosterStatusLoaded=true;
+    if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
+    renderGemsShop();return false;
+  }
+  const userId=currentUser.id;
+  if(boosterStatusUserId!==userId){
+    userBoosterStatus={};hintableQuizzes=[];revealedQuizHint=null;boosterStatusLoaded=false;boosterStatusUserId=userId;
+  }
+  try{
+    const [boosterResult,hintResult]=await Promise.all([
+      db.from("user_boosters").select("booster_id,quantity,active_until").eq("user_id",userId),
+      db.rpc("list_hintable_quizzes")
+    ]);
+    if(currentUser?.id!==userId)return false;
+    if(boosterResult.error||hintResult.error){
+      boosterStatusLoaded=false;formatBoosterInventoryError(boosterResult.error||hintResult.error);renderGemsShop();return false;
+    }
+    userBoosterStatus=Object.fromEntries((boosterResult.data||[]).map(row=>[row.booster_id,row]));
+    hintableQuizzes=Array.isArray(hintResult.data)?hintResult.data:[];
+    boosterStatusLoaded=true;
+    if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
+    if(Date.parse(userBoosterStatus["double-xp"]?.active_until)>Date.now()){
+      boosterRefreshTimer=setInterval(()=>{
+        if(currentUser?.id!==userId){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null;return}
+        if(shopCategory==="boosters")renderGemsShop();
+        if(Date.parse(userBoosterStatus["double-xp"]?.active_until)<=Date.now()){
+          clearInterval(boosterRefreshTimer);boosterRefreshTimer=null;
+        }
+      },60000);
+    }
+    renderGemsShop();return true;
+  }catch(error){
+    if(currentUser?.id===userId){boosterStatusLoaded=false;formatBoosterInventoryError(error);renderGemsShop()}
+    return false;
+  }
+}
+async function activateBooster(boosterId){
+  if(!currentUser||currentProfileRole==="guest")return;
+  if(pendingBoosterActions.has(boosterId))return;
+  pendingBoosterActions.add(boosterId);
+  try{
+    const {data,error}=await db.rpc("activate_booster",{p_booster_id:boosterId});
+    if(error){message("gems-shop-status",error.message,true);return}
+    const refreshed=await loadBoosterStatus();
+    message("gems-shop-status",refreshed
+      ?`Double XP is active for 48 hours, until ${formatDateTime(data.active_until)}.`
+      :"Double XP was activated, but your booster status could not be refreshed.",!refreshed);
+  }catch(error){message("gems-shop-status",`Could not activate Double XP: ${error.message}`,true)}
+  finally{pendingBoosterActions.delete(boosterId)}
+}
+async function revealQuizHint(){
+  if(!currentUser||currentProfileRole==="guest")return;
+  if(pendingBoosterActions.has("hint-pass"))return;
+  pendingBoosterActions.add("hint-pass");
+  const quizId=Number($("booster-hint-quiz").value);
+  if(!Number.isSafeInteger(quizId)||quizId<=0){message("gems-shop-status","Select an unlocked quiz with an authored hint.",true);pendingBoosterActions.delete("hint-pass");return}
+  try{
+    const {data,error}=await db.rpc("redeem_quiz_hint",{p_quiz_id:quizId});
+    if(error){message("gems-shop-status",error.message,true);return}
+    const quiz=hintableQuizzes.find(item=>Number(item.id)===quizId);
+    revealedQuizHint={title:quiz?.title||"Quiz",hint:data.hint};
+    const refreshed=await loadBoosterStatus();
+    message("gems-shop-status",refreshed
+      ?`Hint revealed. ${Number(data.remaining)||0} pass${Number(data.remaining)===1?"":"es"} remaining.`
+      :"Hint revealed, but your booster inventory could not be refreshed.",!refreshed);
+  }catch(error){message("gems-shop-status",`Could not reveal the hint: ${error.message}`,true)}
+  finally{pendingBoosterActions.delete("hint-pass")}
 }
 function renderGemsShop(){
   const grid=$("gems-shop-grid");if(!grid)return;
   const catalog=window.SHOP_CATALOG||[];
   const unlocked=new Set(Array.isArray(currentProfileGemSettings.unlocked_items)?currentProfileGemSettings.unlocked_items:[]);
   const equipped=currentProfileGemSettings.equipped_items&&typeof currentProfileGemSettings.equipped_items==="object"?currentProfileGemSettings.equipped_items:{};
-  const items=catalog.filter(item=>item.category===shopCategory&&(shopRarity==="All"||item.rarity===shopRarity));
+  const styleFilters=$("shop-theme-style-filters");
+  if(styleFilters)styleFilters.classList.toggle("hidden",shopCategory!=="themes");
+  const items=catalog.filter(item=>item.category===shopCategory&&(shopRarity==="All"||item.rarity===shopRarity)
+    &&(shopCategory!=="themes"||shopThemeStyle==="all"||item.themeStyle===shopThemeStyle));
   renderGemBalance();
   grid.innerHTML=items.map(item=>{
+    if(item.category==="boosters"&&item.id!=="pomodoro-chimes")return renderFunctionalBooster(item);
     const equipKey=item.slot||(item.category==="themes"?"theme":item.category==="frames"?"frame":item.category);
     const owned=unlocked.has(item.id),isEquipped=equipped[equipKey]===item.id||equipped[item.category]===item.id||equipped[item.id]===true;
     const unavailable=item.available===false;
@@ -2620,7 +3339,7 @@ function renderGemsShop(){
       ${shopPreview(item,equipKey,equipped)}
       <div class="shop-item-copy"><div class="shop-item-labels"><span class="rarity-label">${esc(item.rarity)}</span>${isEquipped?'<span class="equipped-label">EQUIPPED</span>':""}</div><h3>${esc(item.name)}</h3><p>${esc(item.description||"A cosmetic for your study profile.")}</p></div>
       <div class="shop-actions">
-      ${item.category==="themes"?`<button class="button button-light" type="button" data-shop-preview="${esc(item.id)}">Preview theme</button>`:""}
+      ${item.category!=="boosters"?`<button class="button button-light" type="button" data-shop-preview="${esc(item.id)}">Preview · 10 sec</button>`:""}
       ${unavailable?`<button class="button button-outline" type="button" disabled>Coming soon</button>`:
       owned?`<button class="button ${isEquipped?"button-primary":"button-outline"}" type="button" data-shop-toggle="${esc(item.id)}">${isEquipped?"Equipped":"Equip"}</button>`:
       `<button class="button button-primary" type="button" data-shop-buy="${esc(item.id)}" ${currentProfileRole==="guest"?"disabled":""}>Buy · ${item.price} Gems</button>`}
@@ -2629,8 +3348,26 @@ function renderGemsShop(){
 }
 async function loadGemsProfile(){
   if(!currentUser)return;
+  if(currentProfileRole==="guest"){
+    if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
+    activeShopPreview=null;
+    currentProfileGems=0;currentProfileXp=0;currentProfileLevel=1;currentProfileGemsEnabled=false;
+    currentProfileGemSettings={unlocked_items:[],equipped_items:{}};unlockedQuizIds.clear();
+    userBoosterStatus={};hintableQuizzes=[];revealedQuizHint=null;boosterStatusUserId=null;boosterStatusLoaded=true;
+    if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
+    applyGuestMode();renderGemBalance();renderQuizzes();return;
+  }
   const {data,error}=await db.from("profiles").select("gems,gems_enabled,unlocked_items,equipped_items,banner_blur,role,level,xp,avatar_url").eq("id",currentUser.id).single();
   if(error)return;
+  if(data.role==="guest"){
+    if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
+    activeShopPreview=null;
+    currentProfileRole="guest";currentProfileGems=0;currentProfileXp=0;currentProfileLevel=1;currentProfileGemsEnabled=false;
+    currentProfileGemSettings={unlocked_items:[],equipped_items:{}};unlockedQuizIds.clear();
+    userBoosterStatus={};hintableQuizzes=[];revealedQuizHint=null;boosterStatusUserId=null;boosterStatusLoaded=true;
+    if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
+    applyGuestMode();renderGemBalance();renderQuizzes();return;
+  }
   currentProfileGems=Number(data.gems)||0;
   currentProfileXp=Number(data.xp)||0;
   renderProfileProgression();
@@ -2646,11 +3383,14 @@ async function loadGemsProfile(){
   document.documentElement.style.setProperty("--profile-banner-blur",`${blur}px`);
   if(document.documentElement.style.getPropertyValue("--profile-banner-blur")===""){document.documentElement.style.setProperty("--profile-banner-blur",`${Math.min(20,Math.max(0,Number(data.banner_blur)||4))}px`)}
   applyGuestMode();applyCurrentShopTheme();renderCurrentAvatar();renderGemBalance();renderGemsShop();
-  const equippedTheme=shopItem(data.equipped_items?.theme);
-  const palette=equippedTheme?.palette?.[document.body.classList.contains("theme-dark")?"dark":"light"];
-  if(palette){$("theme-color").value=palette.accent;$("settings-accent-color").value=palette.accent}
+  await loadBoosterStatus();
   const unlockResult=await db.from("user_unlocked_quizzes").select("quiz_id").eq("user_id",currentUser.id);
+  if(unlockResult.error){
+    unlockedQuizIds.clear();console.error("Could not load quiz unlocks.",unlockResult.error);
+    message("quiz-results-status","Could not load your quiz unlocks: "+unlockResult.error.message,true);renderQuizzes();return;
+  }
   unlockedQuizIds=new Set((unlockResult.data||[]).map(row=>String(row.quiz_id)));
+  renderQuizzes();
 }
 window.medstudyCanUseAi=()=>currentUser&&currentProfileRole==="member"&&currentProfileGemsEnabled;
 window.medstudySpendAiGem=async()=>{
@@ -2671,18 +3411,20 @@ document.addEventListener("click",event=>{
   if(category){shopCategory=category.dataset.shopCategory;document.querySelectorAll("[data-shop-category]").forEach(el=>el.classList.toggle("active",el===category));renderGemsShop();return}
   const rarity=event.target.closest("[data-rarity]");
   if(rarity){shopRarity=rarity.dataset.rarity;document.querySelectorAll("[data-rarity]").forEach(el=>el.classList.toggle("active",el===rarity));renderGemsShop();return}
+  const themeStyle=event.target.closest("[data-theme-style]");
+  if(themeStyle){shopThemeStyle=themeStyle.dataset.themeStyle;document.querySelectorAll("[data-theme-style]").forEach(el=>el.classList.toggle("active",el===themeStyle));renderGemsShop();return}
   const buy=event.target.closest("[data-shop-buy]");
-  if(buy){void buyOrEquipShopItem(buy.dataset.shopBuy);return}
+  if(buy){buy.disabled=true;void buyOrEquipShopItem(buy.dataset.shopBuy).catch(error=>message("gems-shop-status","Shop action failed: "+error.message,true)).finally(()=>{if(buy.isConnected)buy.disabled=false});return}
+  const activate=event.target.closest("[data-booster-activate]");
+  if(activate){activate.disabled=true;void activateBooster(activate.dataset.boosterActivate).finally(()=>{if(activate.isConnected)activate.disabled=false});return}
+  const useHint=event.target.closest("[data-booster-hint]");
+  if(useHint){useHint.disabled=true;void revealQuizHint().finally(()=>{if(useHint.isConnected)useHint.disabled=false});return}
   const toggle=event.target.closest("[data-shop-toggle]");
   if(toggle){void buyOrEquipShopItem(toggle.dataset.shopToggle);return}
   const preview=event.target.closest("[data-shop-preview]");
   if(preview){
     const item=(window.SHOP_CATALOG||[]).find(entry=>entry.id===preview.dataset.shopPreview);
-    if(!item)return;
-    if(shopPreviewTimer)clearTimeout(shopPreviewTimer);
-    applyShopPalette(item);
-    message("gems-shop-status",`Previewing ${item.name}. The preview will reset in 10 seconds.`);
-    shopPreviewTimer=setTimeout(()=>{shopPreviewTimer=null;applyCurrentShopTheme()},10000);
+    if(item)previewShopItem(item);
   }
 });
 $("gem-balance-button").addEventListener("click",()=>{
@@ -2690,20 +3432,28 @@ $("gem-balance-button").addEventListener("click",()=>{
   showPage("profile");
   $("profile-tab-button-shop").click();
 });
-$("theme-color").addEventListener("input",e=>{$("settings-accent-color").value=e.target.value;applyThemeColor(e.target.value)});
-$("settings-accent-color").addEventListener("input",e=>{$("theme-color").value=e.target.value;applyThemeColor(e.target.value)});
+$("gem-achievements-shortcut").addEventListener("click",()=>{
+  if(currentProfileRole==="guest")return;
+  showPage("achievements");
+  $("achievement-tab-completed").click();
+});
+$("profile-tab-button-shop").addEventListener("click",()=>{shopCategory="themes";shopThemeStyle="all";renderGemsShop()});
+document.querySelectorAll("[data-open-theme-shop]").forEach(button=>button.addEventListener("click",()=>{
+  if(currentProfileRole==="guest")return;
+  showPage("profile");$("profile-tab-button-shop").click();
+}));
 $("banner-blur").addEventListener("input",()=>{
   const value=Math.min(20,Math.max(0,Number($("banner-blur").value)||0));
   $("banner-blur-value").textContent=`${value} px`;
   document.documentElement.style.setProperty("--profile-banner-blur",`${value}px`);
 });
-$("reset-theme-color").addEventListener("click",()=>{$("theme-color").value=DEFAULT_THEME_COLOR;$("settings-accent-color").value=DEFAULT_THEME_COLOR;applyThemeColor(DEFAULT_THEME_COLOR)});
 $("edit-profile-button").addEventListener("click",()=>{
   $("profile-tab-button-overview").click();
   $("profile-editor").scrollIntoView({behavior:"smooth",block:"start"});
   $("display-name").focus({preventScroll:true});
 });
 document.querySelectorAll("[data-profile-tab]").forEach(button=>button.addEventListener("click",()=>{
+  if(currentProfileRole==="guest"&&button.dataset.profileTab!=="overview")return;
   const activeTab=button.dataset.profileTab;
   document.querySelectorAll("[data-profile-tab]").forEach(tab=>{
     const active=tab===button;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));
@@ -2745,7 +3495,8 @@ async function uploadProfilePhoto(file,onProgress=()=>{}){
       contentType:"image/webp",upsert:true,cacheControl:"0"
     });
     if(error)throw error;
-    return profilePhotoPublicUrl(currentUser.id);
+    profilePhotoUrlCache.delete(path);
+    return await signedProfilePhotoUrl(currentUser.id,path);
   }
   onProgress("Saving your profile picture…");
   const dataUrl=await new Promise((resolve,reject)=>{
@@ -2760,6 +3511,7 @@ async function uploadProfilePhoto(file,onProgress=()=>{}){
   return dataUrl;
 }
 $("profile-picture").addEventListener("change",async event=>{
+  if(currentProfileRole==="guest"){event.target.value="";return}
   const file=event.target.files?.[0];
   if(!file)return;
   if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)){
@@ -2770,12 +3522,14 @@ $("profile-picture").addEventListener("change",async event=>{
   }
   const userId=currentUser?.id,button=$("profile-picture");
   if(!userId){message("profile-photo-message","Sign in before choosing a profile picture.",true);event.target.value="";return}
+  cancelShopPreview();
   button.disabled=true;
   try{
     const photo=await uploadProfilePhoto(file,text=>message("profile-photo-message",text));
     if(currentUser?.id!==userId)return;
     const equipped={...(currentProfileGemSettings.equipped_items||{})};delete equipped.avatar;
-    const {error:profileError}=await db.from("profiles").update({avatar_url:photo,equipped_items:equipped}).eq("id",currentUser.id);
+    const storedPhoto=photo.startsWith("data:image/")?photo:`${currentUser.id}/avatar.webp`;
+    const {error:profileError}=await db.from("profiles").update({avatar_url:storedPhoto,equipped_items:equipped}).eq("id",currentUser.id);
     if(profileError)throw profileError;
     try{localStorage.removeItem(profilePhotoKey(userId))}
     catch(error){console.warn("Could not clear the local profile-photo cache.",error)}
@@ -2793,6 +3547,7 @@ $("profile-picture").addEventListener("change",async event=>{
   event.target.value="";
 });
 $("profile-banner-photo").addEventListener("change",event=>{
+  if(currentProfileRole==="guest"){event.target.checked=false;return}
   const usePhoto=event.target.checked;
   const photo=document.querySelector("#profile-avatar-image").getAttribute("src");
   userPreferences.profileBannerPhoto=usePhoto;
@@ -2804,6 +3559,8 @@ $("profile-banner-photo").addEventListener("change",event=>{
   );
 });
 $("remove-profile-picture").addEventListener("click",async()=>{
+  if(currentProfileRole==="guest")return;
+  cancelShopPreview();
   const key=profilePhotoKey();
   if(!key){message("profile-photo-message","Sign in before changing your profile picture.",true);return}
   const button=$("remove-profile-picture");button.disabled=true;
@@ -2814,6 +3571,7 @@ $("remove-profile-picture").addEventListener("click",async()=>{
     }
     const {error:profileError}=await db.from("profiles").update({avatar_url:null}).eq("id",currentUser.id);
     if(profileError)throw profileError;
+    profilePhotoUrlCache.delete(`${currentUser.id}/avatar.webp`);
     localStorage.removeItem(key);
     currentProfileVisuals.avatar_url=null;publicProfileVisuals.delete(currentUser.id);
     setProfilePhoto(null);
@@ -2825,32 +3583,37 @@ $("remove-profile-picture").addEventListener("click",async()=>{
   }finally{button.disabled=false}
 });
 $("profile-form").addEventListener("submit",async e=>{
-  e.preventDefault();const name=$("display-name").value.trim(),themeColor=$("theme-color").value;if(!name){message("profile-message","Please enter a display name.",true);return}
-  if(!applyThemeColor(themeColor)){message("profile-message","Choose a valid website colour.",true);return}
+  e.preventDefault();
+  cancelShopPreview();
+  if(!currentUser){message("profile-message","Sign in before saving your profile.",true);return}
+  const guest=currentProfileRole==="guest",name=$("display-name").value.trim();
+  if(!name){message("profile-message","Please enter a display name.",true);return}
   const updates={
-    display_name:name,
-    class_name:$("class-name").value.trim()||null,favorite_subject:$("favorite-subject").value||null,
-    quiz_rank:$("quiz-rank").value.trim()||null,leaderboard_opt_in:$("leaderboard-opt-in").checked,theme_color:themeColor
+    display_name:name,class_name:$("class-name").value.trim()||null
   };
-  if(profileAcademicFieldsAvailable){
-    updates.medical_school=$("medical-school").value.trim()||null;
+  if(profileAcademicFieldsAvailable)updates.medical_school=$("medical-school").value.trim()||null;
+  if(!guest){
+    updates.favorite_subject=$("favorite-subject").value||null;
+    updates.quiz_rank=$("quiz-rank").value.trim()||null;
+    updates.leaderboard_opt_in=$("leaderboard-opt-in").checked;
     updates.specialty_interest=$("specialty-interest").value.trim()||null;
   }
   const {error}=await db.from("profiles").update(updates).eq("id",currentUser.id);
-  const successMessage=profileAcademicFieldsAvailable?"Profile saved.":"Profile saved. Run the latest schema.sql to sync medical school and specialty details.";
+  const successMessage=guest
+    ?"Basic profile saved."
+    :profileAcademicFieldsAvailable?"Profile saved.":"Profile saved. Run the latest schema.sql to sync medical school and specialty details.";
   message("profile-message",error?error.message:successMessage,!!error);if(!error){
-    $("settings-leaderboard-opt-in").checked=$("leaderboard-opt-in").checked;$("settings-accent-color").value=themeColor;
+    if(!guest)$("settings-leaderboard-opt-in").checked=$("leaderboard-opt-in").checked;
     setProfileIdentity(name);$("home-display-name").textContent=name;renderCurrentAvatar();publicProfileVisuals.delete(currentUser.id);
     renderProfileOverview();
     $("home-class-name").textContent=$("class-name").value.trim()||"Class / year not set";
-    renderLeaderboard();renderHomeLeaderboard()
+    if(!guest){renderLeaderboard();renderHomeLeaderboard()}
   }
 });
 async function saveUserSettings(event){
   event.preventDefault();
-  const accentColor=$("settings-accent-color").value;
+  if(!currentUser||currentProfileRole==="guest")return;
   const dailyPopupLimit=Number($("settings-notification-limit").value);
-  if(!currentUser||!/^#[0-9a-f]{6}$/i.test(accentColor)){message("settings-message","Choose a valid accent colour.",true);return}
   if(!Number.isInteger(dailyPopupLimit)||dailyPopupLimit<1||dailyPopupLimit>20){message("settings-message","Reminder popup limit must be between 1 and 20.",true);return}
   const next={
     ...userPreferences,
@@ -2867,19 +3630,19 @@ async function saveUserSettings(event){
   if(!next.quietStart||!next.quietEnd){message("settings-message","Enter both quiet-hour times.",true);return}
   userPreferences={...DEFAULT_USER_PREFERENCES,...next};
   if(!userPreferences.activityConsent)activityPendingSeconds=0;
-  applyUserPreferences();applyThemeColor(accentColor);$("theme-color").value=accentColor;
+  applyUserPreferences();
   let localError=null,profileError=null,profileSyncNotice="";
   try{localStorage.setItem(userPreferencesKey(),JSON.stringify(userPreferences))}
   catch(error){localError=error;console.error("Could not save device settings.",error)}
   try{
     let result=await db.from("profiles").update({
-      theme_color:accentColor,leaderboard_opt_in:$("settings-leaderboard-opt-in").checked,preferences:userPreferences,
+      leaderboard_opt_in:$("settings-leaderboard-opt-in").checked,preferences:userPreferences,
       banner_blur:Number($("banner-blur")?.value)||4
     }).eq("id",currentUser.id);
     if(result.error&&(result.error.code==="42703"||result.error.code==="PGRST204"||/preferences.*(column|schema cache)|column.*preferences/i.test(result.error.message||""))){
       console.warn("Account preference sync requires the latest schema.",result.error);
       profileSyncNotice="Device preferences are saved, but cross-device sync requires the latest schema.sql.";
-      result=await db.from("profiles").update({theme_color:accentColor,leaderboard_opt_in:$("settings-leaderboard-opt-in").checked}).eq("id",currentUser.id);
+      result=await db.from("profiles").update({leaderboard_opt_in:$("settings-leaderboard-opt-in").checked}).eq("id",currentUser.id);
     }
     profileError=result.error;
   }catch(error){profileError=error;console.error("Could not save account settings.",error)}
@@ -2947,7 +3710,7 @@ $("password-update-form").addEventListener("submit",async e=>{
   const update={password};
   if(requiredSetup)update.data={requires_password_setup:false};
   const {data,error}=await db.auth.updateUser(update);
-  message("password-update-message",error?error.message:"Password updated. You can now continue using MedStudy Hub.",!!error);
+  message("password-update-message",error?error.message:"Password updated. You can now continue using METROS Study Hub.",!!error);
   if(!error){
     $("password-update-form").classList.add("hidden");
     if(requiredSetup&&currentUser?.user_metadata?.requires_password_setup&&data.user)await signedIn(data.user);
@@ -2960,12 +3723,18 @@ $("delete-account").onclick=async()=>{
   if(error){message("security-message","Account deletion failed: "+error.message,true);return}
   await db.auth.signOut();alert("Your account deletion request was completed.");
 };
-document.querySelectorAll("[data-board]").forEach(b=>b.onclick=()=>{activeBoard=b.dataset.board;document.querySelectorAll("[data-board]").forEach(x=>x.classList.toggle("active",x===b));$("student-detail").classList.add("hidden");renderLeaderboard()});
+document.querySelectorAll("[data-board]").forEach(button=>button.onclick=()=>{
+  $("student-detail").classList.add("hidden");
+  if(activeBoard===button.dataset.board)return;
+  activeBoard=button.dataset.board;
+  document.querySelectorAll("[data-board]").forEach(item=>item.classList.toggle("active",item===button));
+  void renderLeaderboard();
+});
 async function refreshLeaderboard(){
   const button=$("refresh-leaderboard");if(button.disabled)return;
   const label=button.innerHTML;button.disabled=true;button.setAttribute("aria-busy","true");
   button.innerHTML='<span class="refresh-spinner" aria-hidden="true"></span><span>Refreshing…</span>';
-  try{await Promise.all([renderLeaderboard(),new Promise(resolve=>setTimeout(resolve,450))])}
+  try{await Promise.all([renderLeaderboard(true),new Promise(resolve=>setTimeout(resolve,450))])}
   finally{button.innerHTML=label;button.disabled=false;button.removeAttribute("aria-busy")}
 }
 $("refresh-leaderboard").onclick=refreshLeaderboard;
@@ -2977,47 +3746,90 @@ function rankingTable(rows,scoreKey="average_percentage"){
 function leaderboardPerson(row){
   const profile=publicProfileVisuals.get(row.user_id);
   const title=avatarTitle(profile);
-  return `<span class="leaderboard-person">${avatarMarkup(row.display_name,row.user_id,"leader-avatar",profile)}<span class="leaderboard-person-copy"><button class="student-name" type="button">${esc(row.display_name)}</button>${row.user_id===currentUser?.id?' <b>(you)</b>':""}${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}</span></span>`;
+  return `<span class="leaderboard-person">${avatarMarkup(row.display_name,row.user_id,"leader-avatar",profile)}<span class="leaderboard-person-copy"><button class="student-name" type="button">${esc(row.display_name)}</button>${row.user_id===currentUser?.id?' <b>(you)</b>':""}${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}${leaderboardProgress(profile)}</span></span>`;
+}
+function leaderboardProgress(profile){
+  if(!profile)return "";
+  const level=Math.max(1,Number(profile.level)||1),xp=Math.max(0,Number(profile.xp)||0);
+  return `<small class="leaderboard-xp">Level ${level} · ${levelTitleFor(level)} · ${xp.toLocaleString()} XP</small>`;
 }
 async function hydratePublicProfileVisuals(rows){
-  const ids=[...new Set(rows.map(row=>row.user_id).filter(id=>id&&!publicProfileVisuals.has(id)))];
+  if(currentProfileRole==="guest")return;
+  const ids=[...new Set(rows.map(row=>row.user_id).filter(id=>{
+    if(!id)return false;
+    const profile=publicProfileVisuals.get(id);
+    if(!profile)return true;
+    const photo=profile.avatar_storage_path&&profilePhotoUrlCache.get(profile.avatar_storage_path);
+    return !!profile.avatar_storage_path&&(!photo||photo.expiresAt<=Date.now()+30000);
+  }))];
   if(!ids.length)return;
   try{
     const result=await db.from("member_public_profiles")
       .select("id,display_name,avatar_url,equipped_items,level,xp,school,clinical_interests")
       .in("id",ids);
     if(result.error)throw result.error;
-    (result.data||[]).forEach(profile=>publicProfileVisuals.set(profile.id,profile));
+    await Promise.all((result.data||[]).map(async profile=>{
+      profile.avatar_storage_path=profilePhotoObjectPath(profile.id,profile.avatar_url);
+      try{profile.avatar_url=await signedProfilePhotoUrl(profile.id,profile.avatar_url)}
+      catch(error){console.warn("Could not sign a member profile photo.",error);profile.avatar_url=null}
+      if(currentProfileRole!=="guest")publicProfileVisuals.set(profile.id,profile);
+    }));
   }catch(error){console.warn("Could not load leaderboard profile visuals.",error)}
 }
-async function renderLeaderboard(){
-  const box=$("leaderboard-content");box.setAttribute("aria-busy","true");box.innerHTML=loadingMessage("Loading rankings…");
+async function renderLeaderboard(forceRefresh=false){
+  if(currentProfileRole==="guest")return;
+  const box=$("leaderboard-content"),board=activeBoard,generation=++leaderboardRenderGeneration;
+  const cached=leaderboardHtmlCache.get(board);
+  if(cached){
+    box.innerHTML=cached.html;
+    if(!forceRefresh&&Date.now()-cached.createdAt<LEADERBOARD_CACHE_TTL){
+      box.removeAttribute("aria-busy");
+      return;
+    }
+  }else{
+    box.innerHTML=loadingMessage("Loading rankings…");
+  }
+  box.setAttribute("aria-busy","true");
   try{
-    if(activeBoard==="overall"){
-      const rows=(await getView("overall_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
-      await hydratePublicProfileVisuals(rows);box.innerHTML=rankingTable(rows);
-    }
-    if(activeBoard==="courses"){
-      const rows=await getView("course_leaderboard");
-      await hydratePublicProfileVisuals(rows);
-      box.innerHTML=COURSES.map(c=>{const group=rows.filter(r=>r.course===c).sort((a,b)=>b.average_percentage-a.average_percentage);return `<div class="course-board"><h3>${esc(c)}</h3>${group.length?`<ol>${group.map((r,index)=>`<li data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span> ${leaderboardPerson(r)} — <strong>${Number(r.average_percentage).toFixed(1)}%</strong> (${r.quiz_count} quizzes)</li>`).join("")}</ol>`:'<p class="muted">No qualifying scores.</p>'}</div>`}).join("");
-    }
-    if(activeBoard==="weekly"){
-      const rows=(await getView("weekly_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
-      await hydratePublicProfileVisuals(rows);box.innerHTML=rankingTable(rows);
-    }
-    if(activeBoard==="improved"){
-      const rows=(await getView("most_improved_leaderboard")).sort((a,b)=>b.improvement_percentage_points-a.improvement_percentage_points);
-      await hydratePublicProfileVisuals(rows);
-      box.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Previous avg.</th><th>Current avg.</th><th>Improvement</th></tr></thead><tbody>${rows.map((r,index)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><td><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span></td><td>${leaderboardPerson(r)}</td><td>${Number(r.previous_average).toFixed(1)}%</td><td>${Number(r.current_average).toFixed(1)}%</td><td>+${Number(r.improvement_percentage_points).toFixed(1)} points</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">Not enough verified results in both seven-day periods yet.</p>';
-    }
-    if(activeBoard==="activity"){
-      const rows=await getView("recent_group_activity");
-      await hydratePublicProfileVisuals(rows);
-      box.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>Student</th><th>Course</th><th>Quiz</th><th>Result</th><th>Date</th></tr></thead><tbody>${rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20).map(r=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}"><td>${leaderboardPerson(r)}</td><td>${esc(r.course)}</td><td>${esc(r.quiz_title)}</td><td>${Number(r.percentage).toFixed(1)}%</td><td>${esc(formatDate(r.created_at))}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No recent verified activity.</p>';
-    }
-  }catch(err){box.innerHTML=`<p class="muted">Could not load rankings: ${esc(err.message)}</p>`}
-  finally{box.removeAttribute("aria-busy")}
+    const html=await buildLeaderboardMarkup(board);
+    if(board!==activeBoard||generation!==leaderboardRenderGeneration)return;
+    leaderboardHtmlCache.set(board,{html,createdAt:Date.now()});
+    box.innerHTML=html;
+  }catch(error){
+    if(board!==activeBoard||generation!==leaderboardRenderGeneration)return;
+    const detail=esc(error?.message||"Unknown error");
+    box.innerHTML=cached
+      ?`${cached.html}<p class="muted" role="status">Could not refresh rankings: ${detail}. Showing the last loaded results.</p>`
+      :`<p class="muted" role="alert">Could not load rankings: ${detail}</p>`;
+  }finally{
+    if(board===activeBoard&&generation===leaderboardRenderGeneration)box.removeAttribute("aria-busy");
+  }
+}
+async function buildLeaderboardMarkup(board){
+  if(board==="overall"){
+    const rows=(await getView("overall_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
+    await hydratePublicProfileVisuals(rows);return rankingTable(rows);
+  }
+  if(board==="courses"){
+    const rows=await getView("course_leaderboard");
+    await hydratePublicProfileVisuals(rows);
+    return COURSES.map(c=>{const group=rows.filter(r=>r.course===c).sort((a,b)=>b.average_percentage-a.average_percentage);return `<div class="course-board"><h3>${esc(c)}</h3>${group.length?`<ol>${group.map((r,index)=>`<li data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span> ${leaderboardPerson(r)} — <strong>${Number(r.average_percentage).toFixed(1)}%</strong> (${r.quiz_count} quizzes)</li>`).join("")}</ol>`:'<p class="muted">No qualifying scores.</p>'}</div>`}).join("");
+  }
+  if(board==="weekly"){
+    const rows=(await getView("weekly_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
+    await hydratePublicProfileVisuals(rows);return rankingTable(rows);
+  }
+  if(board==="improved"){
+    const rows=(await getView("most_improved_leaderboard")).sort((a,b)=>b.improvement_percentage_points-a.improvement_percentage_points);
+    await hydratePublicProfileVisuals(rows);
+    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Previous avg.</th><th>Current avg.</th><th>Improvement</th></tr></thead><tbody>${rows.map((r,index)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><td><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span></td><td>${leaderboardPerson(r)}</td><td>${Number(r.previous_average).toFixed(1)}%</td><td>${Number(r.current_average).toFixed(1)}%</td><td>+${Number(r.improvement_percentage_points).toFixed(1)} points</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">Not enough verified results in both seven-day periods yet.</p>';
+  }
+  if(board==="activity"){
+    const rows=await getView("recent_group_activity");
+    await hydratePublicProfileVisuals(rows);
+    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Student</th><th>Course</th><th>Quiz</th><th>Result</th><th>Date</th></tr></thead><tbody>${rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20).map(r=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}"><td>${leaderboardPerson(r)}</td><td>${esc(r.course)}</td><td>${esc(r.quiz_title)}</td><td>${Number(r.percentage).toFixed(1)}%</td><td>${esc(formatDate(r.created_at))}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No recent verified activity.</p>';
+  }
+  throw new Error("Unknown leaderboard section.");
 }
 const ADMIN_USER_PAGE_SIZE=50;
 function renderAdminUsers(){
@@ -3178,11 +3990,13 @@ async function loadAdmin(){
 }
 async function loadAdminLists(){
   if(!isAdmin)return;
-  const [q,r]=await Promise.all([db.from("quizzes").select("*").order("created_at",{ascending:false}),db.from("resources").select("*").order("created_at",{ascending:false})]);
+  const [q,r]=await Promise.all([db.rpc("admin_list_quizzes"),db.from("resources").select("*").order("created_at",{ascending:false})]);
   if(q.error||r.error){$("admin-quiz-list").textContent=$("admin-resource-list").textContent=(q.error||r.error).message;return}
   adminQuizzes=q.data||[];adminResources=r.data||[];
   const render=(row,type)=>{const location=type==="quiz"?row.google_form_url:row.storage_path?row.storage_path.split("/").pop():row.url;
-    return `<article class="admin-item"><div><h3>${esc(row.title)} <span class="status-pill ${row.is_published?"status-published":"status-draft"}">${row.is_published?"Published":"Draft"}</span></h3><p>${esc(row.course)} • ${esc(type==="quiz"?"Google Form":"Resource")} • ${esc(location||"Uploaded document")}</p></div><div class="admin-actions"><button class="button button-outline" data-edit="${type}" data-id="${row.id}">Edit</button><button class="button button-light" data-toggle="${type}" data-id="${row.id}">${row.is_published?"Unpublish":"Publish"}</button><button class="button button-light" data-delete="${type}" data-id="${row.id}">Delete</button></div></article>`;
+    const quizType=row.is_mock_exam?"Course mock examination":"Practice quiz";
+    const schedule=type==="quiz"&&row.scheduled_at?` • Opens ${esc(formatDateTime(row.scheduled_at))}`:"";
+    return `<article class="admin-item"><div><h3>${esc(row.title)} <span class="status-pill ${row.is_published?"status-published":"status-draft"}">${row.is_published?(row.scheduled_at&&new Date(row.scheduled_at)>new Date()?"Scheduled":"Published"):"Draft"}</span></h3><p>${esc(row.course)} • ${esc(type==="quiz"?quizType:"Resource")}${schedule} • ${esc(location||"Uploaded document")}</p></div><div class="admin-actions"><button class="button button-outline" data-edit="${type}" data-id="${row.id}">Edit</button><button class="button button-light" data-toggle="${type}" data-id="${row.id}">${row.is_published?"Unpublish":"Publish"}</button><button class="button button-light" data-delete="${type}" data-id="${row.id}">Delete</button></div></article>`;
   };
   $("admin-quiz-list").innerHTML=adminQuizzes.length?adminQuizzes.map(x=>render(x,"quiz")).join(""):'<p class="muted">No quizzes yet.</p>';
   $("admin-resource-list").innerHTML=adminResources.length?adminResources.map(x=>render(x,"resource")).join(""):'<p class="muted">No resources yet.</p>';
@@ -3241,14 +4055,38 @@ $("admin-resource-type").addEventListener("change",()=>{
 function clearAdminForm(type){
   const quiz=type==="quiz";$(quiz?"admin-quiz-form":"admin-resource-form").reset();$(quiz?"admin-quiz-id":"admin-resource-id").value="";
   $(quiz?"admin-quiz-heading":"admin-resource-heading").textContent=quiz?"Add a quiz":"Add a resource";
+  if(quiz)toggleAdminQuizSchedule();
   if(!quiz)$("admin-resource-file-help").textContent="PDF, Word, PowerPoint or text documents up to 50 MB. Videos should be added as links.";
 }
+function toggleAdminQuizSchedule(){
+  const isMockExam=$("admin-quiz-type").value==="mock_exam";
+  $("admin-quiz-scheduled-wrap").classList.toggle("hidden",!isMockExam);
+  if(!isMockExam)$("admin-quiz-scheduled-at").value="";
+}
+$("admin-quiz-type").addEventListener("change",toggleAdminQuizSchedule);
+toggleAdminQuizSchedule();
 $("admin-quiz-form").onsubmit=async e=>{
   e.preventDefault();if(!isAdmin)return;const id=$("admin-quiz-id").value,url=$("admin-quiz-url").value.trim();
   if(!safeUrl(url)){message("admin-quiz-message","Enter a valid http/https URL.",true);return}
-  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics:parseQuizTopics($("admin-quiz-topics").value),difficulty:$("admin-quiz-difficulty").value,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked};
-  const res=id?await db.from("quizzes").update(row).eq("id",id):await db.from("quizzes").insert(row);
-  message("admin-quiz-message",res.error?res.error.message:"Quiz saved.",!!res.error);if(!res.error){clearAdminForm("quiz");await loadAdminLists();await loadContent()}
+  const isMockExam=$("admin-quiz-type").value==="mock_exam",scheduledValue=$("admin-quiz-scheduled-at").value;
+  const scheduledAt=scheduledValue?new Date(scheduledValue):null;
+  if(scheduledAt&&!Number.isFinite(scheduledAt.getTime())){message("admin-quiz-message","Enter a valid mock-exam availability date and time.",true);return}
+  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics:parseQuizTopics($("admin-quiz-topics").value),difficulty:$("admin-quiz-difficulty").value,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked,is_mock_exam:isMockExam,scheduled_at:scheduledAt?scheduledAt.toISOString():null};
+  let quizId=id?Number(id):null,res;
+  if(quizId)res=await db.from("quizzes").update(row).eq("id",quizId);
+  else{
+    res=await db.from("quizzes").insert(row).select("id").single();
+    quizId=Number(res.data?.id)||null;
+  }
+  if(res.error){message("admin-quiz-message",res.error.message,true);return}
+  if(!quizId){message("admin-quiz-message","Quiz saved, but its ID could not be confirmed; the hint was not saved.",true);return}
+  const hintResult=await db.rpc("admin_save_quiz_hint",{p_quiz_id:quizId,p_hint:$("admin-quiz-hint").value});
+  if(hintResult.error){
+    message("admin-quiz-message",`Quiz saved, but its Hint Pass clue could not be saved: ${hintResult.error.message}`,true);
+    await loadAdminLists();await loadContent();return;
+  }
+  message("admin-quiz-message","Quiz and Hint Pass clue saved.");
+  clearAdminForm("quiz");await loadAdminLists();await loadContent();
 };
 $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!isAdmin)return;
@@ -3258,7 +4096,8 @@ $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
     course:row.dataset.course,title:row.querySelector('[data-field="title"]').value.trim(),description:null,
     topics:parseQuizTopics(row.querySelector('[data-field="topics"]').value),
     difficulty:$("bulk-quiz-difficulty").value,google_form_url:row.querySelector('[data-field="url"]').value.trim(),
-    google_form_id:row.querySelector('[data-field="form-id"]').value.trim()||null,is_published:$("bulk-quiz-published").checked
+  google_form_id:row.querySelector('[data-field="form-id"]').value.trim()||null,is_published:$("bulk-quiz-published").checked,
+  is_mock_exam:false,scheduled_at:null
   }));
   const invalid=rows.find(row=>!row.title||!safeUrl(row.google_form_url));
   if(invalid){message("bulk-quiz-message",`Enter a title and valid https/http form URL for ${invalid.course}.`,true);return}
@@ -3285,7 +4124,7 @@ $("admin-notification-form").addEventListener("submit",async event=>{
     $("admin-notification-form").reset();
     const refreshed=await loadNotifications();
     message("admin-notification-message",refreshed
-      ?"Announcement sent to everyone. It will be available for 14 days."
+      ?"Announcement sent to everyone. It will be available for 7 days."
       :"Announcement sent, but the notification list could not be refreshed.",!refreshed);
   }catch(error){message("admin-notification-message","Could not send announcement: "+error.message,true)}
   finally{submit.disabled=false}
@@ -3431,7 +4270,7 @@ $("page-admin").addEventListener("click",async e=>{
   const edit=e.target.closest("[data-edit]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]");
   if(edit){
     const quiz=edit.dataset.edit==="quiz",row=(quiz?adminQuizzes:adminResources).find(x=>String(x.id)===edit.dataset.id);if(!row)return;
-    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-heading").textContent="Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
+    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-hint").value=row.hint||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-type").value=row.is_mock_exam?"mock_exam":"quiz";toggleAdminQuizSchedule();$("admin-quiz-scheduled-at").value=row.scheduled_at?asLocalDateTime(row.scheduled_at):"";$("admin-quiz-heading").textContent=row.is_mock_exam?"Edit course mock examination":"Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
     else{$("admin-resource-id").value=row.id;$("admin-resource-course").value=row.course;$("admin-resource-title").value=row.title;$("admin-resource-description").value=row.description||"";$("admin-resource-type").value=row.resource_type;$("admin-resource-url").value=row.resource_type==="textbook"?"":row.url||"";$("admin-resource-drive-url").value=row.resource_type==="textbook"?row.url||"":"";$("admin-resource-file-help").textContent=row.storage_path?`Current document: ${row.storage_path.split("/").pop()}. Leave empty to keep it, or select a replacement.`:"PDF, Word, PowerPoint or text documents up to 50 MB. Videos should be added as links.";$("admin-resource-published").checked=row.is_published;$("admin-resource-heading").textContent="Edit resource";$("admin-resource-form").scrollIntoView({behavior:"smooth"})}
   }
   if(toggle){const type=toggle.dataset.toggle,table=type==="quiz"?"quizzes":"resources",rows=type==="quiz"?adminQuizzes:adminResources,row=rows.find(x=>String(x.id)===toggle.dataset.id);if(!row)return;
@@ -3442,96 +4281,249 @@ $("page-admin").addEventListener("click",async e=>{
   }}
 });
 const plannerDayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+let studySchedules=[],flashcardDecks=[],activeFlashcardDeckId=null,activeFlashcardDeckTitle="",flashcardIndex=0,flashcardCards=[];
+function setScheduleView(view){
+  document.querySelectorAll("[data-schedule-view]").forEach(button=>{
+    const active=button.dataset.scheduleView===view;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));
+  });
+  const create=view==="create";
+  $("study-schedule-create-view").classList.toggle("hidden",!create);$("study-schedule-create-view").hidden=!create;
+  $("study-schedule-view").classList.toggle("hidden",create);$("study-schedule-view").hidden=create;
+}
+function resetStudyScheduleForm(){
+  $("study-schedule-form").reset();$("study-schedule-id").value="";
+  $("study-schedule-submit").textContent="Add study block";$("study-schedule-cancel").classList.add("hidden");
+}
 async function loadStudySchedules(){
-  if(!currentUser||currentProfileRole==="guest"){return}
+  if(!currentUser||currentProfileRole==="guest")return;
   const {data,error}=await db.from("study_schedules").select("*").eq("user_id",currentUser.id).order("day_of_week").order("start_time");
   if(error){message("study-schedule-status",error.message,true);return}
-  const rows=data||[];
-  $("study-schedule-grid").innerHTML=rows.length?rows.map(row=>`
-    <article class="schedule-block" style="--schedule-color:${esc(row.color)}">
-      <label class="schedule-complete"><input type="checkbox" data-schedule-complete="${esc(row.id)}"${row.completed?" checked":""}> <span>Complete</span></label>
-      <strong>${esc(plannerDayNames[Number(row.day_of_week)])}</strong>
-      <h3>${esc(row.subject)}</h3>
-      <p>${esc(row.start_time.slice(0,5))}–${esc(row.end_time.slice(0,5))}</p>
-      <button class="text-button" type="button" data-schedule-delete="${esc(row.id)}">Delete</button>
-    </article>`).join(""):'<p class="muted">No study blocks yet.</p>';
+  studySchedules=data||[];
+  $("study-schedule-grid").innerHTML=studySchedules.length?studySchedules.map(row=>{
+    const color=/^#[0-9a-f]{6}$/i.test(row.color||"")?row.color:"#087f8c";
+    return `<tr class="${row.completed?"is-complete":""}" style="--schedule-color:${color}">
+      <td><span class="schedule-color-mark" aria-hidden="true"></span>${esc(plannerDayNames[Number(row.day_of_week)]||"Unknown")}</td>
+      <td>${esc(String(row.start_time||"").slice(0,5))}–${esc(String(row.end_time||"").slice(0,5))}</td>
+      <td>${esc(row.subject)}</td>
+      <td><label class="schedule-status-check"><input type="checkbox" data-schedule-complete="${esc(row.id)}"${row.completed?" checked":""}> Complete</label></td>
+      <td><button class="text-button" type="button" data-schedule-edit="${esc(row.id)}">Edit</button> <button class="text-button" type="button" data-schedule-delete="${esc(row.id)}">Delete</button></td>
+    </tr>`;
+  }).join(""):'<tr><td colspan="5" class="muted">No study blocks yet. Create a timetable entry to see it here.</td></tr>';
 }
 $("study-schedule-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest")return;
   if($("schedule-end").value<=$("schedule-start").value){message("study-schedule-status","End time must be after start time.",true);return}
-  const row={user_id:currentUser.id,subject:$("schedule-subject").value.trim(),day_of_week:Number($("schedule-day").value),
+  const row={subject:$("schedule-subject").value.trim(),day_of_week:Number($("schedule-day").value),
     start_time:$("schedule-start").value,end_time:$("schedule-end").value,color:$("schedule-color").value,
     notification_enabled:$("schedule-notifications").checked};
-  const {error}=await db.from("study_schedules").insert(row);
+  const id=$("study-schedule-id").value;
+  const result=id
+    ?await db.from("study_schedules").update(row).eq("id",id)
+    :await db.from("study_schedules").insert({...row,user_id:currentUser.id});
+  const {error}=result;
   if(error){message("study-schedule-status",error.message,true);return}
-  event.target.reset();message("study-schedule-status","Study block saved.");await loadStudySchedules();
+  resetStudyScheduleForm();message("study-schedule-status",id?"Study block updated.":"Study block saved.");
+  await loadStudySchedules();setScheduleView("view");
 });
-let activeFlashcardDeckId=null,flashcardIndex=0,flashcardCards=[];
+document.querySelectorAll("[data-schedule-view]").forEach(button=>button.addEventListener("click",()=>setScheduleView(button.dataset.scheduleView)));
+$("study-schedule-cancel").addEventListener("click",resetStudyScheduleForm);
+async function loadFlashcardCards(deckId){
+  const {data,error}=await db.from("flashcards").select("*").eq("deck_id",deckId).order("created_at");
+  if(error){message("flashcard-status",error.message,true);return false}
+  flashcardCards=data||[];return true;
+}
+function setFlashcardView(view){
+  document.querySelectorAll("[data-flashcard-view]").forEach(button=>{
+    const active=button.dataset.flashcardView===view;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));
+  });
+  const create=view==="create";
+  $("flashcard-create-view").classList.toggle("hidden",!create);$("flashcard-create-view").hidden=!create;
+  $("flashcard-my-view").classList.toggle("hidden",create);$("flashcard-my-view").hidden=create;
+}
+function resetFlashcardDeckEditor(){
+  $("flashcard-deck-form").reset();$("flashcard-deck-id").value="";
+  $("flashcard-deck-submit").textContent=`Create deck · ${FLASHCARD_DECK_GEM_COST} Gems`;
+  $("flashcard-deck-cancel").classList.add("hidden");
+}
+$("flashcard-deck-cancel").addEventListener("click",resetFlashcardDeckEditor);
+function renderFlashcardBuilder(){
+  const panel=$("flashcard-create-panel");
+  if(!activeFlashcardDeckId){panel.classList.add("hidden");panel.hidden=true;return}
+  panel.classList.remove("hidden");panel.hidden=false;
+  $("flashcard-create-heading").textContent=`Add cards to ${activeFlashcardDeckTitle}`;
+  $("flashcard-created-card-list").innerHTML=flashcardCards.length?`<h4>${flashcardCards.length} saved card${flashcardCards.length===1?"":"s"}</h4>`+flashcardCards.map((card,index)=>`
+    <article class="flashcard-created-card"><strong>${index+1}. ${esc(card.front)}</strong><p>${esc(card.back)}</p></article>`).join(""):'<p class="muted">No cards yet. Add your first question and answer above.</p>';
+}
 async function loadFlashcardDecks(){
   if(!currentUser||currentProfileRole==="guest")return;
   const {data,error}=await db.from("flashcard_decks").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
   if(error){message("flashcard-status",error.message,true);return}
-  $("flashcard-deck-list").innerHTML=(data||[]).length?(data||[]).map(deck=>`<article class="flashcard-deck"><div><h3>${esc(deck.title)}</h3><p>${esc(deck.description||"Custom medical flashcards")}</p></div><button class="button button-outline" type="button" data-open-deck="${esc(deck.id)}">Open deck</button></article>`).join(""):'<p class="muted">Create your first flashcard deck.</p>';
+  flashcardDecks=data||[];
+  $("flashcard-deck-list").innerHTML=flashcardDecks.length?flashcardDecks.map(deck=>`
+    <article class="flashcard-deck">
+      <div><span class="tag">${esc(deck.subject||"Other")}</span><h3>${esc(deck.title)}</h3><p>${esc(deck.description||"Custom medical flashcards")}</p></div>
+      <div class="flashcard-deck-actions">
+        <button class="button button-primary" type="button" data-study-deck="${esc(deck.id)}">Study</button>
+        <button class="button button-outline" type="button" data-edit-deck="${esc(deck.id)}">Edit</button>
+        <button class="button button-light" type="button" data-delete-deck="${esc(deck.id)}">Delete</button>
+      </div>
+    </article>`).join(""):'<p class="muted">No saved decks yet. Create a deck for 5 Gems to get started.</p>';
 }
 $("flashcard-deck-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest")return;
-  const row={user_id:currentUser.id,title:$("flashcard-deck-title").value.trim(),description:$("flashcard-deck-description").value.trim()||null};
-  const {data,error}=await db.from("flashcard_decks").insert(row).select("id").single();
+  const id=$("flashcard-deck-id").value,title=$("flashcard-deck-title").value.trim(),
+    subject=$("flashcard-deck-subject").value,description=$("flashcard-deck-description").value.trim()||null;
+  if(id){
+    const {error}=await db.from("flashcard_decks").update({title,subject,description}).eq("id",id);
+    if(error){message("flashcard-status",error.message,true);return}
+    activeFlashcardDeckTitle=title;message("flashcard-status","Deck updated.");resetFlashcardDeckEditor();
+    await loadFlashcardDecks();renderFlashcardBuilder();return;
+  }
+  const submit=$("flashcard-deck-submit");submit.disabled=true;
+  let result;
+  try{
+    result=await db.rpc("create_flashcard_deck",{
+      p_title:title,p_subject:subject,p_description:description
+    });
+  }catch(error){message("flashcard-status","Could not create deck: "+error.message,true);return}
+  finally{submit.disabled=false}
+  const {data,error}=result;
   if(error){message("flashcard-status",error.message,true);return}
-  event.target.reset();activeFlashcardDeckId=data.id;message("flashcard-status","Deck created.");await loadFlashcardDecks();await openFlashcardDeck(data.id);
+  if(!data||typeof data.deck_id!=="string"||!data.deck_id){message("flashcard-status","The server did not confirm deck creation.",true);return}
+  activeFlashcardDeckId=data.deck_id;activeFlashcardDeckTitle=title;flashcardCards=[];
+  syncGemBalance(data.gems,Math.max(0,currentProfileGems-FLASHCARD_DECK_GEM_COST));
+  resetFlashcardDeckEditor();message("flashcard-status","Deck created for 5 Gems. Adding cards is free.");
+  await loadFlashcardDecks();renderFlashcardBuilder();
 });
 async function openFlashcardDeck(deckId){
-  activeFlashcardDeckId=deckId;flashcardIndex=0;
-  const {data,error}=await db.from("flashcards").select("*").eq("deck_id",deckId).order("created_at");
-  if(error){message("flashcard-status",error.message,true);return}
-  flashcardCards=data||[];
-  const studio=$("flashcard-studio");studio.classList.remove("hidden");
+  if(!currentUser||currentProfileRole==="guest")return;
+  const deck=flashcardDecks.find(item=>String(item.id)===String(deckId));
+  if(!deck){message("flashcard-status","That deck is no longer available. Refresh your deck list and try again.",true);return}
+  if($("flashcard-deck-id").value)resetFlashcardDeckEditor();
+  activeFlashcardDeckId=deck.id;activeFlashcardDeckTitle=deck.title;flashcardIndex=0;
+  if(!await loadFlashcardCards(deckId))return;
+  setFlashcardView("my");
+  const studio=$("flashcard-study-studio");studio.classList.remove("hidden");
   renderFlashcardStudio();
 }
 function renderFlashcardStudio(){
-  const studio=$("flashcard-studio");
+  const studio=$("flashcard-study-studio");
   if(!flashcardCards.length){
-    studio.innerHTML=`<h3>Add a flashcard</h3><form id="flashcard-add-form" class="flashcard-add-form"><label>Front<input id="flashcard-front" maxlength="500" required></label><label>Back<textarea id="flashcard-back" maxlength="1000" required></textarea></label><label>Hint (optional)<input id="flashcard-hint" maxlength="180"></label><label>Image URL (optional)<input id="flashcard-image" type="url"></label><button class="button button-primary" type="submit">Add card</button></form>`;
-  }else{
-    const card=flashcardCards[Math.min(flashcardIndex,flashcardCards.length-1)];
-    studio.innerHTML=`<div class="flashcard-progress">${flashcardIndex+1} / ${flashcardCards.length}</div><button id="flashcard-flip" class="flashcard-3d" type="button"><span class="flashcard-face flashcard-front-face">${esc(card.front)}${card.hint?`<small>Hint: ${esc(card.hint)}</small>`:""}</span><span class="flashcard-face flashcard-back-face">${card.image_url?`<img src="${esc(card.image_url)}" alt="">`:""}${esc(card.back)}</span></button><div class="flashcard-grading"><button class="button button-light" type="button" data-grade="again">Again</button><button class="button button-outline" type="button" data-grade="hard">Hard</button><button class="button button-primary" type="button" data-grade="good">Good</button><button class="button button-light" type="button" data-grade="easy">Easy</button></div><form id="flashcard-add-form" class="flashcard-add-form"><label>Front<input id="flashcard-front" maxlength="500" required></label><label>Back<textarea id="flashcard-back" maxlength="1000" required></textarea></label><button class="button button-outline" type="submit">Add another card</button></form>`;
+    studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards>Add cards · Free</button></div><p class="muted">This deck has no cards yet. Add questions from Create flashcards.</p>`;
+    return;
   }
+  flashcardIndex=((flashcardIndex%flashcardCards.length)+flashcardCards.length)%flashcardCards.length;
+  const card=flashcardCards[flashcardIndex];
+  studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards>Add cards · Free</button></div>
+    <div class="flashcard-navigation"><button class="button button-outline" type="button" data-card-prev ${flashcardCards.length<2?"disabled":""}>Previous</button><span class="flashcard-progress">Card ${flashcardIndex+1} of ${flashcardCards.length}</span><button class="button button-outline" type="button" data-card-next ${flashcardCards.length<2?"disabled":""}>Next</button></div>
+    <button id="flashcard-flip" class="flashcard-3d" type="button" aria-label="Flip flashcard to view the answer" aria-pressed="false">
+      <span class="flashcard-face flashcard-front-face">${esc(card.front)}${card.hint?`<small>Hint: ${esc(card.hint)}</small>`:""}</span>
+      <span class="flashcard-face flashcard-back-face">${card.image_url?`<img src="${esc(card.image_url)}" alt="">`:""}${esc(card.back)}</span>
+    </button>
+    <div class="flashcard-grading"><button class="button button-light" type="button" data-grade="again">Again</button><button class="button button-outline" type="button" data-grade="hard">Hard</button><button class="button button-primary" type="button" data-grade="good">Good</button><button class="button button-light" type="button" data-grade="easy">Easy</button></div>`;
 }
 $("study-schedule-grid").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-schedule-edit]");
+  if(edit){
+    const row=studySchedules.find(item=>String(item.id)===edit.dataset.scheduleEdit);if(!row)return;
+    $("study-schedule-id").value=row.id;$("schedule-subject").value=row.subject;$("schedule-day").value=String(row.day_of_week);
+    $("schedule-start").value=String(row.start_time).slice(0,5);$("schedule-end").value=String(row.end_time).slice(0,5);
+    $("schedule-color").value=/^#[0-9a-f]{6}$/i.test(row.color||"")?row.color:"#087f8c";
+    $("schedule-notifications").checked=row.notification_enabled;$("study-schedule-submit").textContent="Save changes";
+    $("study-schedule-cancel").classList.remove("hidden");setScheduleView("create");return;
+  }
   const del=event.target.closest("[data-schedule-delete]");
-  if(del){const {error}=await db.from("study_schedules").delete().eq("id",del.dataset.scheduleDelete);if(!error)await loadStudySchedules();return}
+  if(del){
+    const row=studySchedules.find(item=>String(item.id)===del.dataset.scheduleDelete);
+    if(!row||!confirm(`Delete the ${plannerDayNames[Number(row.day_of_week)]} study block for ${row.subject}?`))return;
+    const {error}=await db.from("study_schedules").delete().eq("id",del.dataset.scheduleDelete);
+    if(error){message("study-schedule-status",error.message,true);return}
+    message("study-schedule-status","Study block deleted.");await loadStudySchedules();return;
+  }
 });
 $("study-schedule-grid").addEventListener("change",async event=>{
   const toggle=event.target.closest("[data-schedule-complete]");
-  if(toggle)await db.from("study_schedules").update({completed:toggle.checked}).eq("id",toggle.dataset.scheduleComplete);
+  if(!toggle)return;
+  const {error}=await db.from("study_schedules").update({completed:toggle.checked}).eq("id",toggle.dataset.scheduleComplete);
+  if(error){toggle.checked=!toggle.checked;message("study-schedule-status",error.message,true);return}
+  const row=studySchedules.find(item=>String(item.id)===toggle.dataset.scheduleComplete);
+  if(row)row.completed=toggle.checked;
+  toggle.closest("tr")?.classList.toggle("is-complete",toggle.checked);
 });
-$("flashcard-deck-list").addEventListener("click",event=>{
-  const button=event.target.closest("[data-open-deck]");
-  if(button)void openFlashcardDeck(button.dataset.openDeck);
+$("flashcard-deck-list").addEventListener("click",async event=>{
+  const study=event.target.closest("[data-study-deck]");
+  if(study){await openFlashcardDeck(study.dataset.studyDeck);return}
+  const edit=event.target.closest("[data-edit-deck]");
+  if(edit){
+    const deck=flashcardDecks.find(item=>String(item.id)===edit.dataset.editDeck);if(!deck)return;
+    $("flashcard-deck-id").value=deck.id;$("flashcard-deck-title").value=deck.title;
+    $("flashcard-deck-subject").value=deck.subject||"Other";$("flashcard-deck-description").value=deck.description||"";
+    $("flashcard-deck-submit").textContent="Save deck";$("flashcard-deck-cancel").classList.remove("hidden");
+    activeFlashcardDeckId=deck.id;activeFlashcardDeckTitle=deck.title;
+    if(await loadFlashcardCards(deck.id)){renderFlashcardBuilder();setFlashcardView("create")}
+    return;
+  }
+  const del=event.target.closest("[data-delete-deck]");
+  if(del){
+    const deck=flashcardDecks.find(item=>String(item.id)===del.dataset.deleteDeck);
+    if(!deck||!confirm(`Delete the "${deck.title}" deck and all its cards?`))return;
+    const {error}=await db.from("flashcard_decks").delete().eq("id",deck.id);
+    if(error){message("flashcard-status",error.message,true);return}
+    if(String(activeFlashcardDeckId)===String(deck.id)){
+      activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardCards=[];
+      $("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;
+      $("flashcard-study-studio").classList.add("hidden");
+    }
+    if($("flashcard-deck-id").value===String(deck.id))resetFlashcardDeckEditor();
+    message("flashcard-status","Deck deleted.");await loadFlashcardDecks();
+  }
 });
-$("flashcard-studio").addEventListener("submit",async event=>{
-  if(event.target.id!=="flashcard-add-form")return;
+$("flashcard-add-form").addEventListener("submit",async event=>{
   event.preventDefault();
+  if(!currentUser||currentProfileRole==="guest"||!activeFlashcardDeckId)return;
   const row={deck_id:activeFlashcardDeckId,front:$("flashcard-front").value.trim(),back:$("flashcard-back").value.trim(),
-    hint:$("flashcard-hint")?.value.trim()||null,image_url:$("flashcard-image")?.value.trim()||null};
-  if(!row.deck_id)return;
-  const {error}=await db.from("flashcards").insert(row);
+    hint:$("flashcard-hint").value.trim()||null,image_url:$("flashcard-image").value.trim()||null};
+  const submit=$("flashcard-add-submit");submit.disabled=true;
+  let result;
+  try{result=await db.from("flashcards").insert(row)}
+  catch(error){message("flashcard-status","Could not add card: "+error.message,true);return}
+  finally{submit.disabled=false}
+  const {error}=result;
   if(error){message("flashcard-status",error.message,true);return}
-  message("flashcard-status","Card added.");await openFlashcardDeck(activeFlashcardDeckId);
+  event.target.reset();
+  if(!await loadFlashcardCards(activeFlashcardDeckId))return;
+  renderFlashcardBuilder();message("flashcard-status","Card added for free.");
 });
-$("flashcard-studio").addEventListener("click",event=>{
+$("flashcard-study-studio").addEventListener("click",async event=>{
   const flip=event.target.closest("#flashcard-flip");
-  if(flip){flip.classList.toggle("is-flipped");return}
+  if(flip){flip.classList.toggle("is-flipped");flip.setAttribute("aria-pressed",String(flip.classList.contains("is-flipped")));return}
+  const add=event.target.closest("[data-add-cards]");
+  if(add){
+    resetFlashcardDeckEditor();renderFlashcardBuilder();setFlashcardView("create");
+    $("flashcard-front").focus();return;
+  }
+  if(!flashcardCards.length)return;
+  if(event.target.closest("[data-card-prev]")){flashcardIndex=(flashcardIndex-1+flashcardCards.length)%flashcardCards.length;renderFlashcardStudio();return}
+  if(event.target.closest("[data-card-next]")){flashcardIndex=(flashcardIndex+1)%flashcardCards.length;renderFlashcardStudio();return}
   const grade=event.target.closest("[data-grade]");
-  if(!grade||!flashcardCards.length)return;
-  const card=flashcardCards[Math.min(flashcardIndex,flashcardCards.length-1)];
-  const step={again:1,hard:2,good:4,easy:7}[grade.dataset.grade]||1;
-  flashcardIndex=(flashcardIndex+1)%flashcardCards.length;
-  db.from("flashcards").update({ease:Math.max(130,step===1?130:250+step*20),interval_days:step,next_review_at:new Date(Date.now()+step*86400000).toISOString()}).eq("id",card.id).then();
-  renderFlashcardStudio();
+  if(!grade)return;
+  const card=flashcardCards[flashcardIndex],step={again:1,hard:2,good:4,easy:7}[grade.dataset.grade];
+  if(!step)return;
+  grade.disabled=true;
+  const {error}=await db.from("flashcards").update({
+    ease:Math.max(130,step===1?130:250+step*20),
+    interval_days:step,next_review_at:new Date(Date.now()+step*86400000).toISOString()
+  }).eq("id",card.id);
+  if(error){message("flashcard-status",error.message,true);grade.disabled=false;return}
+  await recordStudyActivity("flashcard_review","flashcard-status",card.id);
+  flashcardIndex=(flashcardIndex+1)%flashcardCards.length;renderFlashcardStudio();
 });
+document.querySelectorAll("[data-flashcard-view]").forEach(button=>button.addEventListener("click",()=>{
+  setFlashcardView(button.dataset.flashcardView);
+  if(button.dataset.flashcardView==="my")void loadFlashcardDecks();
+}));
 document.querySelectorAll("[data-planner-tab]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll("[data-planner-tab]").forEach(tab=>tab.classList.toggle("active",tab===button));
   const schedule=button.dataset.plannerTab==="schedule";
@@ -3574,17 +4566,34 @@ async function init(){
     signedOut();message("auth-message","Could not connect. Your session may have expired; check your network connection and try again.",true);
     showNetworkNotice();
   }
-  setInterval(()=>{
-    if(!currentUser)return;
-    if(!$("page-progress").classList.contains("hidden"))void renderLeaderboard();
-    if(!$("page-home").classList.contains("hidden"))void renderHomeLeaderboard();
-  },30000);
-  if(db&&currentProfileRole!=="guest"){
-    db.channel("medstudy-profile-leaderboard")
-      .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles"},()=>{
-        if(!$("page-progress").classList.contains("hidden"))void renderLeaderboard();
-        if(!$("page-home").classList.contains("hidden"))void renderHomeLeaderboard();
-      }).subscribe();
-  }
+  setupLeaderboardRealtime();
+}
+function refreshVisibleLeaderboards(){
+  if(!currentUser||currentProfileRole==="guest")return;
+  leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
+  publicProfileVisuals.clear();
+  if(leaderboardRefreshTimer)clearTimeout(leaderboardRefreshTimer);
+  leaderboardRefreshTimer=setTimeout(()=>{
+    leaderboardRefreshTimer=null;
+    if(!$("page-progress").classList.contains("hidden")&&featureEnabled("leaderboards"))void renderLeaderboard();
+    if(!$("page-home").classList.contains("hidden")&&featureEnabled("leaderboards"))void renderHomeLeaderboard();
+  },150);
+}
+function setupLeaderboardRealtime(){
+  if(!db)return;
+  const startFallback=()=>{
+    if(leaderboardFallbackTimer)return;
+    console.warn("Leaderboard Realtime is unavailable; using a 30-second refresh fallback.");
+    leaderboardFallbackTimer=setInterval(refreshVisibleLeaderboards,30000);
+  };
+  db.channel("metros-leaderboard-updates")
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"leaderboard_revision"},refreshVisibleLeaderboards)
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED"){
+        if(leaderboardFallbackTimer){clearInterval(leaderboardFallbackTimer);leaderboardFallbackTimer=null}
+      }else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){
+        startFallback();
+      }
+    });
 }
 init();

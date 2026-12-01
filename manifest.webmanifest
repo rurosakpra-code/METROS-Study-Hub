@@ -1,12 +1,12 @@
 {
-  "name": "MedStudy Hub",
-  "short_name": "MedStudy Hub",
+  "name": "METROS Study Hub",
+  "short_name": "METROS",
   "description": "Medical study timetable, exams, quizzes and progress.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f8fa",
-  "theme_color": "#087f8c",
+  "theme_color": "#f5f8fa",
   "icons": [
     {
       "src": "icon-192.png",
@@ -18,7 +18,19 @@
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
