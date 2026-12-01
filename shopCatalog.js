@@ -40,7 +40,7 @@ function shopPalette(values, accent, dark = false, themeStyle = "single") {
     ?buttonColor
     :`linear-gradient(110deg,${buttonColor},${darkenHexColor(buttonColor,.12)})`;
   return {
-    paper, surface, raised, ink, muted, line, accent,
+    paper, surface, raised, ink, muted, line, soft, accent,
     accentStrong: buttonColor, accentText: "#ffffff",
     softer: paper, border: line, notice: soft, noticeBorder: line,
     noticeText: ink,pageBackground,surfaceBackground,buttonBackground,

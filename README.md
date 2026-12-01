@@ -109,6 +109,8 @@ Migration 09 caps admin announcements at seven days in the database. The app als
 
 Migration 10 enables the Gem Shop boosters and quiz hints. The 300-Gem Streak Freeze automatically covers one missed day between check-ins (more than one missed day still breaks the streak); the 200-Gem Double XP token is manually activated for 48 hours and doubles Hub-awarded XP; and each 75-Gem Hint Pass reveals one admin-authored clue for an unlocked quiz. Admins can add or edit a clue in the quiz form. Booster purchases, inventory, XP multipliers and hint redemption are enforced in Supabase; refresh the app after applying the migration.
 
+Sound effects do not require audio uploads: achievement claims play a built-in Web Audio chime, and streak check-ins use a generated fallback. Admins can optionally replace the streak sound by uploading an MP3 or WAV in **Admin dashboard → Sound & Media Settings**. Browser autoplay settings may block automatic playback.
+
 ## METROS brand assets
 
 The website and installed PWA use METROS Study Hub / METROS naming. The source logo is `Metros Logo.png` in the project root; its 512 × 512 artwork is applied to the favicon, home-page brand mark and app icons.

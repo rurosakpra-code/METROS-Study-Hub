@@ -1716,22 +1716,22 @@ $("achievement-completed-list").addEventListener("click",async event=>{
   const button=event.target.closest("[data-claim-achievement]");
   if(!button||!currentUser||button.disabled)return;
   button.disabled=true;
-  const achievementId=button.dataset.claimAchievement;
+  const card=button.closest(".achievement");
   const {data,error}=await db.rpc("claim_achievement",{p_achievement_id:button.dataset.claimAchievement});
   if(error){message("achievement-status",error.message,true);button.disabled=false;return}
   playAchievementRewardSound();
-  animateAchievementReward(button.closest(".achievement"));
+  animateAchievementReward(card);
   const claimResult=data&&typeof data==="object"&&!Array.isArray(data)&&Number.isFinite(Number(data.gems))?data:null;
   syncGemBalance(claimResult?claimResult.gems:data,currentProfileGems);
   if(claimResult){
     currentProfileXp=Number(claimResult.xp)||0;
+    currentProfileLevel=Number(claimResult.level)||currentProfileLevel;
     renderProfileProgression();
   }
-  await loadGemsProfile();
-  await renderAchievements();
-  const claimedCard=[...$("achievement-completed-list").querySelectorAll("[data-achievement-card]")]
-    .find(card=>card.dataset.achievementCard===achievementId);
-  animateAchievementReward(claimedCard);
+  const claimedStatus=document.createElement("span");
+  claimedStatus.className="status-pill status-published";
+  claimedStatus.textContent="Reward claimed";
+  button.replaceWith(claimedStatus);
   message("achievement-status",claimResult
     ?`Achievement claimed: +${Number(claimResult.gems_awarded)||0} Gems and +${Number(claimResult.xp_awarded)||0} XP. You are Level ${currentProfileLevel} · ${levelTitleFor(currentProfileLevel)}.`
     :"Achievement Gems claimed. Apply the XP progression migration to enable XP rewards.");
