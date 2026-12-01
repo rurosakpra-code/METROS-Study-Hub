@@ -1152,6 +1152,10 @@ body.theme-dark .shop-avatar-preview{
 @media(max-width:600px){
   .shop-theme-style-filters{flex-wrap:nowrap}
   .textbook-resource-group>summary{padding:11px}
+  #profile-tab-shop{grid-template-columns:minmax(0,1fr);min-width:0}
+  #profile-tab-shop>.gems-shop-panel{width:100%;min-width:0;padding:18px}
+  #profile-tab-shop .gems-shop-grid{grid-template-columns:minmax(0,1fr);min-width:0}
+  #profile-tab-shop .shop-item{min-width:0}
 }
 .shop-item-booster .shop-actions{display:grid;gap:9px}
 .booster-inventory,.booster-status{display:block;margin:0;color:var(--muted);font-size:12px;line-height:1.5}
