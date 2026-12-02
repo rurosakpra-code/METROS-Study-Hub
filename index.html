@@ -62,6 +62,7 @@
   </div>
   <aside id="settings-drawer" class="settings-drawer" data-member-only role="dialog" aria-modal="true" aria-labelledby="settings-heading" aria-hidden="true">
     <div class="drawer-heading settings-heading"><div><p class="eyebrow">PERSONALIZE YOUR HUB</p><h2 id="settings-heading">Settings</h2></div><button id="settings-close" class="icon-button drawer-close" type="button" aria-label="Close settings">×</button></div>
+    <div class="settings-content">
     <form id="settings-form" class="settings-form">
       <div class="settings-sections">
         <details class="settings-section" open><summary>Account &amp; General</summary>
@@ -122,6 +123,16 @@
       </div>
       <div class="settings-footer"><p id="settings-message" class="message" role="status"></p><button class="button button-primary full-width" type="submit">Save settings</button></div>
     </form>
+    <details class="settings-section settings-feedback-section"><summary>Help &amp; feedback</summary>
+      <p class="field-help">Report a problem or suggest an improvement. Your account is attached so an administrator can follow up; do not include passwords or identifiable patient information.</p>
+      <form id="student-feedback-form" class="student-feedback-form">
+        <label for="student-feedback-category">Feedback type<select id="student-feedback-category" required><option value="suggestion">Suggestion</option><option value="bug">Something is not working</option><option value="content">Study content issue</option><option value="other">Other</option></select></label>
+        <label for="student-feedback-message">Your feedback<textarea id="student-feedback-message" rows="4" minlength="10" maxlength="1500" required placeholder="Tell us what happened or what would make the hub better."></textarea></label>
+        <div class="button-row"><button id="student-feedback-submit" class="button button-primary" type="submit">Send feedback</button></div>
+        <p id="student-feedback-status" class="message" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+    </div>
   </aside>
 </header>
 <button id="drawer-backdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-hidden="true"></button>
@@ -143,13 +154,19 @@
       <button class="button button-primary full-width" type="submit">Update password</button>
       <p id="password-update-message" class="message" role="status"></p>
     </form>
-    <p class="fine-print">Use an account created for this study hub. Do not reuse an important password. Admins can see your email, sign-ins, pages visited and active time; the site does not record what you type or your chat messages.</p>
+    <p class="fine-print">Use an account created for this study hub. Do not reuse an important password. Admins can see your email, sign-ins, pages visited and active time. Activity logging does not collect typed content or chat messages; feedback you choose to submit is stored with your account and visible to admins.</p>
   </div>
 </section>
 
 <section id="app-view" class="hidden">
 <section id="page-home" class="page">
-  <div class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p id="home-intro">Choose a course, practise with a quiz, then review your progress.</p></div><div class="banner-mark"><img src="icon-192.png" alt="METROS+ logo"></div></div>
+  <div class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p id="home-intro">Choose a course, practise with a quiz, then review your progress.</p><button id="onboarding-open" class="button button-outline" type="button" hidden>Getting started guide</button></div><div class="banner-mark"><img src="icon-192.png" alt="METROS+ logo"></div></div>
+  <section id="onboarding-panel" class="panel onboarding-panel hidden" hidden aria-labelledby="onboarding-heading">
+    <div class="onboarding-heading"><div><p class="eyebrow">YOUR FIRST STEPS</p><h2 id="onboarding-heading">Getting started</h2><p id="onboarding-summary" class="muted"></p></div><button id="onboarding-dismiss" class="button button-outline" type="button">Hide guide</button></div>
+    <div class="onboarding-progress" aria-hidden="true"><span id="onboarding-progress-bar"></span></div>
+    <ol id="onboarding-steps" class="onboarding-steps"></ol>
+    <p id="onboarding-status" class="message" role="status" aria-live="polite"></p>
+  </section>
   <section class="home-profile panel" data-home-section="profile" data-member-only aria-label="Your study profile">
     <div class="home-profile-identity"><span id="home-profile-avatar" class="home-profile-avatar" aria-hidden="true"><span class="avatar-initials">S</span><img class="avatar-image hidden" alt=""></span><div><p class="eyebrow">YOUR STUDY PROFILE</p><h2 id="home-display-name">Student</h2><p id="home-class-name">Class / year not set</p></div></div>
     <div class="home-rank"><span>Leaderboard rank</span><strong id="home-leaderboard-rank">—</strong><small id="home-leaderboard-label">Overall verified scores</small></div>
@@ -163,6 +180,15 @@
     </form>
     <p id="study-task-status" class="message" role="status" aria-live="polite"></p>
     <ul id="study-task-list" class="study-task-list" aria-label="Your study tasks"></ul>
+  </section>
+  <section class="panel exam-study-plan" data-home-section="tasks" data-member-only aria-labelledby="exam-study-plan-heading">
+    <div><p class="eyebrow">PLAN TOWARD YOUR NEXT EXAM</p><h2 id="exam-study-plan-heading">Build an exam study plan</h2><p class="muted">Create dated study tasks from an administrator-set exam and your weekly study time. Tasks are saved on this device.</p></div>
+    <form id="exam-study-plan-form" class="exam-study-plan-form">
+      <label for="exam-study-plan-exam">Upcoming exam<select id="exam-study-plan-exam" required><option value="">Loading scheduled exams…</option></select></label>
+      <label for="exam-study-plan-hours">Study hours per week<input id="exam-study-plan-hours" type="number" min="0.5" max="20" step="0.5" value="5" required></label>
+      <button id="exam-study-plan-submit" class="button button-primary" type="submit">Generate study tasks</button>
+    </form>
+    <p id="exam-study-plan-status" class="message" role="status" aria-live="polite"></p>
   </section>
   <section class="panel focus-mode-card" data-home-section="focus" data-member-only aria-labelledby="focus-mode-heading"><div><p class="eyebrow">A QUIET STUDY SESSION</p><h2 id="focus-mode-heading">Focus mode</h2><p>Hide distractions while you work through a timed study session.</p></div><button id="focus-mode-open" class="button button-primary" type="button">Start a focus session</button></section>
   <section class="panel recent-items-panel" data-home-section="recent" data-member-only aria-labelledby="recent-items-heading"><div class="leaderboard-heading"><div><h2 id="recent-items-heading">Pick up where you left off</h2><p class="muted">Reopen recently visited Google Forms and study resources. Google Forms answer drafts depend on the form owner's settings.</p></div></div><div id="recent-items-list" class="recent-items-list"><p class="muted">Your recent items will appear here as you study.</p></div><p id="recent-items-status" class="message" role="status" aria-live="polite"></p></section>
@@ -189,6 +215,11 @@
 
 <section id="page-classes" class="page hidden" data-member-only>
   <div class="page-heading"><div><p class="eyebrow">YOUR WEEK, AT A GLANCE</p><h1>Classes &amp; exams</h1><p>See today's lectures, class times and upcoming exam countdowns.</p></div></div>
+  <section id="daily-question-panel" class="panel daily-question-panel" aria-labelledby="daily-question-heading">
+    <div><p class="eyebrow">A QUICK DAILY CHALLENGE</p><h2 id="daily-question-heading">Question of the Day</h2><p id="daily-question-section-date" class="muted">One new question each UTC day.</p><p class="field-help">One submission per account. Your answer is saved to show your result; administrators see aggregate response counts.</p></div>
+    <p id="daily-question-section-status" class="field-help" role="status" aria-live="polite"></p>
+    <button id="daily-question-open" class="button button-primary" type="button">Open today's question</button>
+  </section>
   <section id="student-timetable-panel" class="panel timetable-panel"><div class="leaderboard-heading"><div><h2>Lecture timetable</h2><p id="timetable-date" class="muted"></p></div>
       <div id="class-notification-controls" class="class-notification-controls"><button id="enable-class-phone-notifications" class="button button-outline" type="button">Enable phone class alerts</button><p id="class-notification-status" class="field-help" role="status"></p></div>
     </div>
@@ -215,6 +246,7 @@
     <label class="check-label quiz-favorites-toggle" data-member-only><input id="quiz-favorites-only" type="checkbox"> Show favorites only</label>
   </div>
   <p id="quiz-results-status" class="field-help" role="status" aria-live="polite"></p>
+  <p id="quiz-metadata-warning" class="field-help hidden" role="status" aria-live="polite"></p>
   <p id="quiz-preference-status" class="message" role="status" aria-live="polite"></p>
   <div id="quiz-list" class="card-grid"></div>
 </section>
@@ -240,6 +272,15 @@
     <div class="leaderboard-heading"><div><p class="eyebrow">PERSONALIZED REVIEW</p><h2 id="course-focus-heading">What to focus on next</h2><p id="course-focus-summary" class="muted">Course recommendations will appear after you record a quiz result.</p></div></div>
     <div id="course-focus-list" class="course-focus-list"></div>
     <div id="course-focus-actions" class="button-row course-focus-actions hidden"></div>
+  </section>
+  <section id="exam-readiness-panel" class="panel exam-readiness-panel" data-member-only aria-labelledby="exam-readiness-heading">
+    <div class="leaderboard-heading"><div><p class="eyebrow">A STUDY INDICATOR, NOT A GUARANTEE</p><h2 id="exam-readiness-heading">Exam readiness estimate</h2><p class="muted">Compares your latest five course quiz scores with a 70% benchmark. It is not a prediction of exam results.</p></div></div>
+    <div id="exam-readiness-list" class="exam-readiness-list" aria-live="polite"><p class="muted">Loading upcoming exams…</p></div>
+  </section>
+  <section id="topic-analytics-panel" class="panel topic-analytics-panel" data-member-only aria-labelledby="topic-analytics-heading">
+    <div class="leaderboard-heading"><div><p class="eyebrow">QUESTION-LEVEL PERFORMANCE</p><h2 id="topic-analytics-heading">Results by topic</h2><p class="muted">Based on points awarded for tagged questions in your recorded results. Untagged questions are not included.</p></div></div>
+    <p id="topic-analytics-status" class="message" role="status" aria-live="polite"></p>
+    <div id="topic-analytics-list" class="topic-analytics-list"><p class="muted">Loading topic results…</p></div>
   </section>
   <div id="score-entry-panel" class="panel"><h2>Record a practice score</h2><p class="muted">Use this for personal tracking when a quiz is not connected to automatic score import.</p>
     <form id="score-form" class="score-form"><label>Course<select id="score-course" required></select></label><label>Quiz title<input id="score-title" required maxlength="140" placeholder="e.g. Cell Biology Test 1"></label>
@@ -465,7 +506,7 @@
   <div class="panel danger-panel" data-member-only><h2>Delete my account</h2><p>Deleting your account permanently removes your profile and quiz history. This action cannot be undone.</p><button class="button button-danger" id="delete-account">Permanently delete my account</button></div>
 </section>
 
-<section id="page-admin" class="page hidden"><div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Admin dashboard</h1><p>Use the sections below to manage schedules, study content, announcements and site features.</p></div></div>
+<section id="page-admin" class="page hidden"><div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Admin dashboard</h1><p>Choose a tab to manage users, schedules, study content, announcements and site features. Overview remains collapsible.</p></div></div>
   <div class="notice">Admin access is controlled by Supabase. Only accounts explicitly added to the admin_users table can manage content.</div>
   <details class="admin-section" open><summary>Overview</summary><div id="admin-stats" class="stats-grid"></div></details>
   <details class="admin-section" open><summary>Users and website activity</summary>
@@ -516,6 +557,29 @@
       </section>
     </div>
   </details>
+  <details class="admin-section" open><summary>Question of the Day</summary>
+    <section class="panel admin-daily-question-panel">
+      <h2 id="admin-daily-question-heading">Schedule a daily question</h2>
+      <p class="muted">Create one single-answer multiple-choice question for a UTC date. Students can answer once; the correct answer and explanation appear only after submission.</p>
+      <form id="admin-daily-question-form" class="admin-daily-question-form">
+        <input id="admin-daily-question-id" type="hidden">
+        <label>Date<input id="admin-daily-question-date" type="date" required></label>
+        <label>Course<select id="admin-daily-question-course" required></select></label>
+        <label class="daily-question-full-row">Question<textarea id="admin-daily-question-text" rows="3" maxlength="1000" required></textarea></label>
+        <div class="daily-question-options">
+          <label>Option A<input id="admin-daily-option-a" maxlength="300" required></label>
+          <label>Option B<input id="admin-daily-option-b" maxlength="300" required></label>
+          <label>Option C<input id="admin-daily-option-c" maxlength="300" required></label>
+          <label>Option D<input id="admin-daily-option-d" maxlength="300" required></label>
+        </div>
+        <label>Correct option<select id="admin-daily-correct-option" required><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
+        <label class="daily-question-full-row">Explanation shown after answering<textarea id="admin-daily-explanation" rows="3" maxlength="1500"></textarea></label>
+        <div class="button-row daily-question-full-row"><button class="button button-primary" type="submit">Save daily question</button><button id="admin-daily-question-cancel" class="button button-light" type="button">Clear</button></div>
+        <p id="admin-daily-question-message" class="message daily-question-full-row" role="status" aria-live="polite"></p>
+      </form>
+      <div id="admin-daily-question-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Scheduled questions have not been loaded yet.</p></div>
+    </section>
+  </details>
   <details class="admin-section" open><summary>Quizzes and study resources</summary>
     <div class="admin-grid">
       <form id="admin-quiz-form" class="panel"><h2 id="admin-quiz-heading">Add a quiz</h2><input id="admin-quiz-id" type="hidden">
@@ -526,6 +590,10 @@
         <label>Description<textarea id="admin-quiz-description" rows="3" maxlength="500"></textarea></label>
         <label>Hint Pass clue (optional)<textarea id="admin-quiz-hint" rows="3" maxlength="1000"></textarea><span class="field-help">Students with an unlocked quiz can reveal this clue by spending one Quiz Hint Pass. Keep questions and answers in Google Forms.</span></label>
         <label>Topics (comma separated)<input id="admin-quiz-topics" maxlength="300" placeholder="e.g. Cell biology, membranes"></label>
+        <label>Question-topic mappings (optional)<textarea id="admin-quiz-question-topics" rows="4" maxlength="100000" placeholder="Paste the exact question, then | then one quiz topic. One mapping per line."></textarea><span class="field-help">For accurate topic charts, map each question from the Google Form to one topic listed above. Format: exact question text | topic. Example: Which organelle produces ATP? | Cell biology. Only tagged questions with marked answer points appear in topic results.</span></label>
+        <div class="quiz-preview-fields"><label>Question count (optional)<input id="admin-quiz-question-count" type="number" min="1" max="5000" step="1" placeholder="e.g. 20"></label>
+        <label>Estimated time in minutes (optional)<input id="admin-quiz-estimated-minutes" type="number" min="1" max="600" step="1" placeholder="e.g. 30"></label></div>
+        <p class="field-help">These estimates appear in the student quiz preview. Leave blank if you do not know them.</p>
         <label>Difficulty<select id="admin-quiz-difficulty"><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
         <label>Google Forms responder URL<input id="admin-quiz-url" type="url" required placeholder="https://docs.google.com/forms/..."></label>
         <label>Google Form ID (for verified score import)<input id="admin-quiz-form-id" type="text" placeholder="Form ID from the form URL"></label>
@@ -554,6 +622,11 @@
       <div class="panel admin-list-panel"><div class="leaderboard-heading"><div><h2>Manage quizzes</h2><p class="muted">Edit, publish/unpublish or delete quiz links.</p></div><button class="button button-outline" id="admin-refresh">Refresh lists ↻</button></div><div id="admin-quiz-list" class="admin-list"></div></div>
       <div class="panel admin-list-panel"><h2>Manage resources</h2><p class="muted">Edit, publish/unpublish or delete learning resources.</p><div id="admin-resource-list" class="admin-list"></div></div>
     </div>
+  </details>
+  <details class="admin-section"><summary>Student feedback</summary>
+    <section class="panel admin-feedback-panel"><div class="leaderboard-heading"><div><h2>Recent submissions</h2><p class="muted">Feedback is associated with the submitting account. Review it in the user directory if follow-up is needed.</p></div><button id="admin-feedback-refresh" class="button button-outline" type="button">Refresh feedback ↻</button></div>
+      <p id="admin-feedback-status" class="message" role="status" aria-live="polite"></p><div id="admin-feedback-list" class="admin-feedback-list" aria-live="polite"><p class="muted">Feedback has not been loaded yet.</p></div>
+    </section>
   </details>
   <details class="admin-section"><summary>Group announcements</summary>
     <section class="panel admin-notifications-panel" aria-labelledby="admin-notifications-heading">
@@ -603,6 +676,15 @@
   <section class="public-profile-dialog" role="dialog" aria-modal="true" aria-labelledby="public-profile-name">
     <button id="public-profile-close" class="icon-button" type="button" aria-label="Close public profile">×</button>
     <div id="public-profile-content"></div>
+  </section>
+</div>
+<div id="daily-question-modal" class="streak-modal daily-question-modal" aria-hidden="true">
+  <section class="streak-dialog daily-question-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-question-modal-heading">
+    <button id="daily-question-close" class="icon-button streak-modal-close" type="button" aria-label="Close Question of the Day">×</button>
+    <p class="eyebrow">A QUICK DAILY CHALLENGE</p><h2 id="daily-question-modal-heading">Question of the Day</h2>
+    <p id="daily-question-date" class="muted">One new question each UTC day.</p>
+    <div id="daily-question-content" aria-live="polite"><p class="muted">Loading today’s question…</p></div>
+    <p id="daily-question-status" class="message" role="status" aria-live="polite"></p>
   </section>
 </div>
 <div id="streak-modal" class="streak-modal" data-member-only aria-hidden="true">

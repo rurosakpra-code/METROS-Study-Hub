@@ -201,7 +201,7 @@ create index if not exists mb_exams_starts_at_idx on public.mb_exams(starts_at);
 
 create table if not exists public.feature_settings (
   key text primary key check (key in (
-    'classes','exams','group_chat','quizzes','resources','leaderboards',
+    'classes','exams','daily_question','group_chat','quizzes','resources','leaderboards',
     'practice_scores','announcements','schedule_reminders','phone_class_notifications','notifications_reset'
   )),
   enabled boolean not null default true,
@@ -209,12 +209,12 @@ create table if not exists public.feature_settings (
 );
 alter table public.feature_settings drop constraint if exists feature_settings_key_check;
 alter table public.feature_settings add constraint feature_settings_key_check check (key in (
-  'classes','exams','group_chat','quizzes','resources','leaderboards',
+  'classes','exams','daily_question','group_chat','quizzes','resources','leaderboards',
   'practice_scores','announcements','schedule_reminders','phone_class_notifications','notifications_reset'
 ));
 
 insert into public.feature_settings(key,enabled) values
-  ('classes',true),('exams',true),('group_chat',true),('quizzes',true),('resources',true),
+  ('classes',true),('exams',true),('daily_question',true),('group_chat',true),('quizzes',true),('resources',true),
   ('leaderboards',true),('practice_scores',true),('announcements',true),
   ('schedule_reminders',true),('phone_class_notifications',true)
 on conflict(key) do nothing;

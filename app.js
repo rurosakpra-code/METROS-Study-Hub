@@ -27,6 +27,7 @@ const RECENT_QUIZ_TTL = 2 * DAY_MILLISECONDS;
 const FEATURE_OPTIONS = [
   ["classes","Class timetable"],
   ["exams","MB exam schedule and countdowns"],
+  ["daily_question","Question of the Day"],
   ["group_chat","Study-group chat"],
   ["quizzes","Quiz centre"],
   ["resources","Study resources"],
@@ -62,6 +63,7 @@ const DEFAULT_USER_PREFERENCES={
   homeSections:{profile:true,tasks:true,focus:true,recent:true,leaderboard:true,courses:true,quickstart:true},focusDurationMinutes:25,weeklyQuizGoal:3,
   quietHours:false,quietStart:"22:00",quietEnd:"07:00",dailyPopupLimit:6,activityConsent:true,profileBannerPhoto:true
 };
+const DEFAULT_ONBOARDING_PROGRESS={quizzes:false,task:false,studyTools:false,resources:false,progress:false,enabled:false,dismissed:true};
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadingMessage = text => `<p class="muted loading-inline skeleton-loading" role="status" aria-live="polite"><span class="sr-only">${esc(text)}</span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line-short"></span></p>`;
@@ -98,11 +100,14 @@ function levelTitleFor(level){
   }
   return title;
 }
-let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
+let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],adminDailyQuestions=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,dailyQuestion=null,dailyQuestionCacheKey="",dailyQuestionLoadingKey="",dailyQuestionRequestId=0,adminQuestionTopicLoadId=0,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
 let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),profilePhotoUrlCache=new Map(),shopPreviewTimer=null,activeShopPreview=null,shopThemeStyle="all";
 let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
+let onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};
 let userBoosterStatus={},boosterStatusLoaded=false,boosterStatusUserId=null,boosterRefreshTimer=null,hintableQuizzes=[],revealedQuizHint=null,pendingBoosterActions=new Set();
 let dailyAchievementTimer=null;
+let dailyQuestionFeatureAvailable=false,dailyQuestionPopupPending=false;
+let quizPreviewMetadataUnavailable=false;
 let activeFocusSessionId=null,focusTimerStarting=false,focusSessionRequestGeneration=0;
 let leaderboardRefreshTimer=null,leaderboardFallbackTimer=null,leaderboardRenderGeneration=0,leaderboardHtmlCache=new Map();
 let activeQuizCategory="uncompleted";
@@ -126,10 +131,11 @@ function loadStudyTasks(){
     if(!Array.isArray(saved)||saved.length>50)throw new Error("Saved task data has an unexpected format.");
     studyTasks=saved.map(task=>{
       if(!task||typeof task.id!=="string"||typeof task.title!=="string"||typeof task.completed!=="boolean"||
+        (task.planId!==undefined&&typeof task.planId!=="string")||
         (task.dueDate!==null&&task.dueDate!==""&&!/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate))){
         throw new Error("A saved study task is invalid.");
       }
-      return {id:task.id,title:task.title,dueDate:task.dueDate||"",completed:task.completed};
+      return {id:task.id,title:task.title,dueDate:task.dueDate||"",completed:task.completed,...(task.planId?{planId:task.planId}:{})};
     });
   }catch(error){
     studyTasksAvailable=false;
@@ -137,6 +143,7 @@ function loadStudyTasks(){
     message("study-task-status","Saved study tasks could not be read. Clear this browser's site data only if you no longer need them.",true);
   }
   renderStudyTasks();
+  if(studyTasks.length)completeOnboardingStep("task");
 }
 function saveStudyTasks(nextTasks){
   const key=studyTasksKey();
@@ -175,7 +182,142 @@ function renderStudyTasks(){
       <button class="study-task-remove" type="button" data-study-task-remove="${esc(task.id)}" aria-label="Remove task: ${esc(task.title)}">Remove</button>
     </li>`;
   }).join(""):'<li class="study-task-empty muted">No study tasks yet. Add one small next step to get started.</li>';
+  renderExamStudyPlan();
 }
+function utcDateKey(date=new Date()){return date.toISOString().slice(0,10)}
+function renderDailyQuestion(){
+  const content=$("daily-question-content"),dateLabel=$("daily-question-date");
+  const sectionDate=$("daily-question-section-date"),sectionStatus=$("daily-question-section-status");
+  const openButton=$("daily-question-open");
+  if(!content||!dateLabel||!sectionDate||!sectionStatus||!openButton)return;
+  const enabled=dailyQuestionFeatureAvailable&&featureEnabled("daily_question");
+  if(!enabled){
+    const paused=dailyQuestionFeatureAvailable
+      ?"Question of the Day is paused by an administrator."
+      :"Question of the Day is unavailable until its admin setting is configured.";
+    openButton.disabled=true;openButton.textContent="Question of the Day paused";
+    sectionStatus.textContent=paused;dateLabel.textContent=paused;
+    content.innerHTML=`<p class="muted">${esc(paused)}</p>`;return;
+  }
+  if(!currentUser){
+    openButton.disabled=true;openButton.textContent="Sign in to continue";
+    sectionStatus.textContent="Sign in to see today’s question.";
+    content.innerHTML='<p class="muted">Sign in to see today’s question.</p>';return;
+  }
+  if(!dailyQuestion){
+    const date=`${formatDate(`${utcDateKey()}T12:00:00Z`,{dateStyle:"full",timeZone:"UTC"})} · UTC`;
+    openButton.disabled=true;openButton.textContent="No question scheduled";
+    sectionDate.textContent=date;sectionStatus.textContent="No question has been scheduled for today. Check back later.";
+    dateLabel.textContent=date;
+    content.innerHTML='<p class="muted">No question has been scheduled for today. Check back later.</p>';return;
+  }
+  const question=dailyQuestion,date=question.question_date;
+  const formattedDate=`${formatDate(`${date}T12:00:00Z`,{dateStyle:"full",timeZone:"UTC"})} · UTC`;
+  openButton.disabled=false;openButton.textContent=question.answered?"Review today's answer":"Open today's question";
+  sectionDate.textContent=formattedDate;
+  sectionStatus.textContent=question.answered?"You’ve answered today’s question.":"Today’s challenge is ready.";
+  dateLabel.textContent=formattedDate;
+  const optionKeys=["A","B","C","D"],options=question.options||{};
+  const optionList=optionKeys.map(key=>{
+    const correct=question.answered&&question.correct_option===key,selected=question.answered&&question.selected_option===key;
+    const classes=["daily-question-option",correct?"is-correct":"",selected&&!correct?"is-selected-incorrect":""].filter(Boolean).join(" ");
+    const label=question.answered
+      ?`<span class="${classes}"><strong>${key}.</strong> ${esc(options[key]||"")}${correct?'<span class="daily-question-answer-label">Correct answer</span>':selected?'<span class="daily-question-answer-label">Your answer</span>':""}</span>`
+      :`<label class="${classes}"><input type="radio" name="daily-question-choice" value="${key}" required><span><strong>${key}.</strong> ${esc(options[key]||"")}</span></label>`;
+    return label;
+  }).join("");
+  const feedback=question.answered
+    ?`<div class="daily-question-feedback ${question.is_correct?"is-correct":"is-incorrect"}"><strong>${question.is_correct?"Correct!":"Not quite."}</strong>${question.explanation?`<p>${esc(question.explanation)}</p>`:""}</div>`
+    :"";
+  content.innerHTML=`<span class="tag">${esc(question.course)}</span><h3>${esc(question.question)}</h3>${question.answered
+    ?`<div class="daily-question-options-list">${optionList}</div>${feedback}`
+    :`<form id="daily-question-answer-form"><fieldset><legend>Choose one answer</legend><div class="daily-question-options-list">${optionList}</div></fieldset><button class="button button-primary" type="submit">Submit answer</button></form>`}`;
+}
+function dailyQuestionPopupKey(){return currentUser?`medstudy:daily-question-popup:${currentUser.id}:${utcDateKey()}`:""}
+function openDailyQuestionPopup(automatic=false){
+  if(!currentUser||!dailyQuestion||!dailyQuestionFeatureAvailable||!featureEnabled("daily_question"))return;
+  const modal=$("daily-question-modal");if(!modal)return;
+  if(automatic){
+    if(streakCheckPending||$("streak-modal").classList.contains("is-open")){dailyQuestionPopupPending=true;return}
+    const key=dailyQuestionPopupKey();
+    try{
+      if(localStorage.getItem(key)===utcDateKey()){dailyQuestionPopupPending=false;return}
+      localStorage.setItem(key,utcDateKey());
+    }catch(error){console.warn("Could not save the Question of the Day popup state.",error);return}
+  }else{
+    try{localStorage.setItem(dailyQuestionPopupKey(),utcDateKey())}
+    catch(error){console.warn("Could not save the Question of the Day popup state.",error)}
+  }
+  dailyQuestionPopupPending=false;
+  modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  $("daily-question-close").focus();
+}
+function closeDailyQuestionPopup(){
+  const modal=$("daily-question-modal");if(!modal)return;
+  modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  if(!document.querySelector(".streak-modal.is-open,.focus-modal.is-open"))document.body.classList.remove("dialog-open");
+}
+function maybeOpenDailyQuestionPopup(){
+  if(dailyQuestionPopupPending&&!streakCheckPending&&!$("streak-modal").classList.contains("is-open"))openDailyQuestionPopup(true);
+}
+async function loadDailyQuestion(force=false){
+  if(!currentUser)return;
+  if(!dailyQuestionFeatureAvailable||!featureEnabled("daily_question")){
+    dailyQuestion=null;dailyQuestionCacheKey="";renderDailyQuestion();return;
+  }
+  const date=utcDateKey(),key=`${currentUser.id}:${date}`;
+  if(!force&&dailyQuestionCacheKey===key){renderDailyQuestion();dailyQuestionPopupPending=!!dailyQuestion;maybeOpenDailyQuestionPopup();return}
+  if(dailyQuestionLoadingKey===key)return;
+  const requestId=++dailyQuestionRequestId,userId=currentUser.id;
+  dailyQuestionLoadingKey=key;
+  const {data,error}=await db.rpc("get_daily_question",{p_question_date:date});
+  if(requestId!==dailyQuestionRequestId||currentUser?.id!==userId)return;
+  dailyQuestionLoadingKey="";
+  if(error){
+    dailyQuestionCacheKey="";dailyQuestion=null;
+    console.error("Could not load the Question of the Day.",error);
+    message("daily-question-status",`Could not load today’s question: ${error.message}`,true);
+    $("daily-question-date").textContent=`${formatDate(`${date}T12:00:00Z`,{dateStyle:"full",timeZone:"UTC"})} · UTC`;
+    $("daily-question-content").innerHTML='<p class="muted">Today’s question could not be loaded.</p><button class="button button-outline" type="button" data-daily-question-retry>Try again</button>';
+    $("daily-question-section-date").textContent=$("daily-question-date").textContent;
+    $("daily-question-open").disabled=false;$("daily-question-open").textContent="Try loading today's question";
+    $("daily-question-section-status").textContent="Today’s question could not be loaded. Use the button to retry.";
+    return;
+  }
+  dailyQuestion=data||null;dailyQuestionCacheKey=key;
+  message("daily-question-status","");
+  renderDailyQuestion();
+  dailyQuestionPopupPending=!!dailyQuestion;
+  maybeOpenDailyQuestionPopup();
+}
+$("daily-question-modal").addEventListener("submit",async event=>{
+  const form=event.target.closest("#daily-question-answer-form");
+  if(!form||!dailyQuestion||dailyQuestion.answered)return;
+  event.preventDefault();
+  const selected=new FormData(form).get("daily-question-choice");
+  if(typeof selected!=="string")return;
+  const button=form.querySelector('[type="submit"]');button.disabled=true;
+  const {error}=await db.rpc("submit_daily_question_answer",{
+    p_question_date:dailyQuestion.question_date,p_selected_option:selected
+  });
+  if(error){
+    button.disabled=false;
+    console.error("Could not submit the Question of the Day answer.",error);
+    message("daily-question-status",`Your answer could not be submitted: ${error.message}`,true);return;
+  }
+  await loadDailyQuestion(true);
+});
+$("daily-question-modal").addEventListener("click",event=>{
+  if(event.target===$("daily-question-modal"))closeDailyQuestionPopup();
+  if(event.target.closest("#daily-question-close"))closeDailyQuestionPopup();
+  if(event.target.closest("[data-daily-question-retry]"))void loadDailyQuestion(true);
+});
+$("daily-question-open").addEventListener("click",()=>{
+  void loadDailyQuestion().then(()=>openDailyQuestionPopup(),error=>{
+    console.error("Could not open the Question of the Day.",error);
+    message("daily-question-status",`Could not open today’s question: ${error.message}`,true);
+  });
+});
 function localDateKeyInZone(timeZone=userPreferences.timeZone){
   const parts=new Intl.DateTimeFormat("en-CA",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,part.value]));
@@ -246,6 +388,73 @@ async function savePersonalPreferences(updates,statusId,successText){
     return false;
   }
 }
+function onboardingProgressKey(){return currentUser?"medstudy:onboarding:"+currentUser.id:null}
+function loadOnboardingProgress(){
+  const key=onboardingProgressKey();
+  if(!key)return {...DEFAULT_ONBOARDING_PROGRESS};
+  try{
+    const saved=JSON.parse(localStorage.getItem(key)||"{}");
+    if(!saved||typeof saved!=="object"||Array.isArray(saved))throw new Error("Saved onboarding progress has an unexpected format.");
+    return Object.fromEntries(Object.keys(DEFAULT_ONBOARDING_PROGRESS).map(step=>[step,saved[step]===true]));
+  }catch(error){
+    console.error("Could not load onboarding progress.",error);
+    message("onboarding-status","Your getting-started checklist could not be loaded from this browser.",true);
+    return {...DEFAULT_ONBOARDING_PROGRESS};
+  }
+}
+function renderOnboardingChecklist(){
+  const panel=$("onboarding-panel"),list=$("onboarding-steps");
+  if(!panel||!list)return;
+  const toggle=$("onboarding-open");
+  if(!currentUser){panel.classList.add("hidden");panel.hidden=true;toggle.classList.add("hidden");toggle.hidden=true;return}
+  toggle.classList.remove("hidden");toggle.hidden=false;
+  const steps=[
+    {id:"quizzes",title:"Explore the quiz centre",description:"Browse quizzes and see their topics and unlock details.",page:"quizzes",available:featureEnabled("quizzes")},
+    {id:"task",title:"Add a study task",description:"Write down one small next step for your studies.",page:"task",available:currentProfileRole!=="guest"&&studyTasksAvailable},
+    {id:"studyTools",title:"Explore Study Tools",description:"Set a weekly quiz goal and find your revision tools.",page:"study-tools",available:currentProfileRole==="member"||currentProfileRole==="admin"},
+    {id:"resources",title:"Browse study resources",description:"Find notes, textbooks and videos for your courses.",page:"resources",available:currentProfileRole!=="guest"&&featureEnabled("resources")},
+    {id:"progress",title:"Review your progress",description:"See your quiz results and study history.",page:"progress",available:currentProfileRole==="guest"||featureEnabled("leaderboards")||featureEnabled("practice_scores")}
+  ].filter(step=>step.available&&(step.id!=="task"||userPreferences.homeSections.tasks!==false));
+  const completeCount=steps.filter(step=>onboardingProgress[step.id]).length;
+  const guideEnabled=onboardingProgress.enabled===true&&steps.length>0;
+  panel.classList.toggle("hidden",!guideEnabled);panel.hidden=!guideEnabled;
+  toggle.textContent=`Getting started: ${guideEnabled?"On":"Off"}`;
+  toggle.setAttribute("aria-expanded",String(guideEnabled));
+  $("onboarding-dismiss").textContent="Turn off guide";
+  $("onboarding-summary").textContent=completeCount===steps.length
+    ?"You're all set. You can reopen this guide any time."
+    :`${completeCount} of ${steps.length} steps complete. Progress is saved on this browser for your account.`;
+  $("onboarding-progress-bar").style.width=`${steps.length?Math.round(100*completeCount/steps.length):0}%`;
+  list.innerHTML=steps.map(step=>{
+    const complete=onboardingProgress[step.id]===true;
+    return `<li class="onboarding-step${complete?" is-complete":""}"><span class="onboarding-step-check" aria-hidden="true">${complete?"✓":""}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.description)}</p></div><button class="button button-outline" type="button" ${complete?"disabled":""} ${step.page==="task"?'data-onboarding-task':'data-onboarding-page="'+esc(step.page)+'"'}>${complete?"Done":step.page==="task"?"Add task":"Open"}</button></li>`;
+  }).join("");
+}
+function saveOnboardingProgress(updates){
+  if(!onboardingProgressKey())return;
+  onboardingProgress={...onboardingProgress,...updates};
+  try{localStorage.setItem(onboardingProgressKey(),JSON.stringify(onboardingProgress))}
+  catch(error){
+    console.error("Could not save onboarding progress.",error);
+    message("onboarding-status","Checklist progress could not be saved on this browser.",true);
+  }
+  renderOnboardingChecklist();
+}
+function completeOnboardingStep(step){
+  if(!currentUser||onboardingProgress[step]===true)return;
+  saveOnboardingProgress({[step]:true});
+}
+$("onboarding-dismiss").addEventListener("click",()=>saveOnboardingProgress({enabled:false,dismissed:true}));
+$("onboarding-open").addEventListener("click",()=>{
+  const enabled=onboardingProgress.enabled!==true;
+  saveOnboardingProgress({enabled,dismissed:!enabled});
+});
+$("onboarding-steps").addEventListener("click",event=>{
+  const taskButton=event.target.closest("[data-onboarding-task]");
+  if(taskButton){showPage("home");$("study-task-title").focus();return}
+  const pageButton=event.target.closest("[data-onboarding-page]");
+  if(pageButton)showPage(pageButton.dataset.onboardingPage);
+});
 function selectedLocale(){
   return userPreferences.language==="system"?(navigator.language||"en-GB"):userPreferences.language;
 }
@@ -268,6 +477,7 @@ function applyUserPreferences(){
   body.dataset.colorVision=userPreferences.colorVision;
   renderHomeSectionOptions();
   applyHomeSectionPreferences();
+  renderOnboardingChecklist();
   if($("focus-duration"))$("focus-duration").value=String(userPreferences.focusDurationMinutes);
   renderNotifications();
   applyShopPreviewOrEquipped();
@@ -494,7 +704,7 @@ function pruneExpiredAnnouncements(now=Date.now()){
   notifications=active;
   return true;
 }
-function featureEnabled(key){return featureSettings[key]!==false}
+function featureEnabled(key){return key==="daily_question"&&!dailyQuestionFeatureAvailable?false:featureSettings[key]!==false}
 function allNotifications(){
   pruneExpiredCalendarNotices();
   pruneExpiredAnnouncements();
@@ -608,8 +818,10 @@ function addCalendarNotice(id,title,body,expiresAt){
 function closeStreakCelebration(){
   const modal=$("streak-modal");if(!modal)return;
   modal.querySelector("[data-streak-mascot]")?.classList.remove("is-celebrating");
-  modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("dialog-open");
+  modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  if(!document.querySelector(".streak-modal.is-open,.focus-modal.is-open"))document.body.classList.remove("dialog-open");
   flushQueuedLiveNotices();
+  maybeOpenDailyQuestionPopup();
 }
 function updateStreakMascots(days,selection=userPreferences.streakMascot){
   const stages=STREAK_MASCOTS.filter(item=>Number.isFinite(item.days));
@@ -792,7 +1004,7 @@ async function loadStudyStreak(){
       :"Cloud sync failed: "+error.message;
     studyStreak={current:local.current,longest:local.longest,lastActiveDate:local.lastActiveDate,freezeUsed:false,syncStatus:`This streak is stored on this browser only. ${syncMessage}`};
     renderStudyStreak();showStreakCelebration(local.shouldShow,local.streakReset);
-  }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices()}}
+  }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices();maybeOpenDailyQuestionPopup()}}
 }
 function loadSentPhoneAlertIds(){
   try{const saved=JSON.parse(localStorage.getItem(sentClassPhoneAlertsKey())||"[]");return new Set(Array.isArray(saved)?saved.map(String):[])}
@@ -880,7 +1092,7 @@ function getLastPage(){
   }catch(error){console.warn("Could not restore the last visited page.",error);return "home"}
 }
 function courseSelects(){
-  ["quiz-course-filter","resource-course-filter","score-course","admin-quiz-course","admin-resource-course","admin-class-course","admin-exam-course","favorite-subject"].forEach(id=>{
+  ["quiz-course-filter","resource-course-filter","score-course","admin-quiz-course","admin-resource-course","admin-class-course","admin-exam-course","admin-daily-question-course","favorite-subject"].forEach(id=>{
     const el=$(id);if(!el)return;const all=["quiz-course-filter","resource-course-filter"].includes(id);
     const optional=id==="favorite-subject";
     el.innerHTML=(all?'<option value="all">All courses</option>':"")+(optional?'<option value="">Select a subject</option>':"")+COURSES.map(c=>`<option>${esc(c)}</option>`).join("");
@@ -1353,21 +1565,36 @@ async function loadFeatureSettings(){
   const {data,error}=await db.from("feature_settings").select("key,enabled");
   if(error){
     console.error("Could not load feature settings.",error);
+    dailyQuestionFeatureAvailable=false;featureSettings.daily_question=false;
     if(isAdmin){
       renderAdminFeatureSettings();
       $("admin-feature-settings").querySelectorAll("[data-feature-switch]").forEach(toggle=>toggle.disabled=true);
       message("admin-feature-settings-message","Feature settings could not be loaded. Run the latest schema.sql: "+error.message,true);
     }
-    applyFeatureSettings();return false;
+    applyFeatureSettings();renderOnboardingChecklist();return false;
   }
   FEATURE_OPTIONS.forEach(([key])=>featureSettings[key]=true);
   (data||[]).forEach(item=>{if(Object.prototype.hasOwnProperty.call(featureSettings,item.key))featureSettings[item.key]=!!item.enabled});
-  renderAdminFeatureSettings();applyFeatureSettings();return true;
+  dailyQuestionFeatureAvailable=(data||[]).some(item=>item.key==="daily_question");
+  if(!dailyQuestionFeatureAvailable)featureSettings.daily_question=false;
+  renderAdminFeatureSettings();applyFeatureSettings();renderOnboardingChecklist();
+  if(isAdmin&&!dailyQuestionFeatureAvailable){
+    const toggle=$("admin-feature-settings").querySelector('[data-feature-switch="daily_question"]');
+    if(toggle)toggle.disabled=true;
+    message("admin-feature-settings-message","Question of the Day toggle is unavailable. Apply migration 14 to enable it.",true);
+  }
+  if(currentUser&&currentProfileRole!=="guest"&&featureEnabled("daily_question")){
+    void loadDailyQuestion().catch(loadError=>{
+      console.error("Could not initialize the Question of the Day.",loadError);
+      message("daily-question-status",`Could not load today’s question: ${loadError.message}`,true);
+    });
+  }
+  return true;
 }
 function renderAdminFeatureSettings(){
   const box=$("admin-feature-settings");if(!box)return;
   if(!isAdmin){box.textContent="";return}
-  box.innerHTML=FEATURE_OPTIONS.map(([key,label])=>`<label class="feature-switch"><span><strong>${esc(label)}</strong><small>${key==="phone_class_notifications"?"Available only when users allow device notifications.":key==="group_chat"?"Chat history is automatically purged after 7 days.":"Controls this activity for signed-in students."}</small></span><input type="checkbox" data-feature-switch="${esc(key)}" ${featureEnabled(key)?"checked":""} aria-label="Enable ${esc(label)}"></label>`).join("");
+  box.innerHTML=FEATURE_OPTIONS.map(([key,label])=>`<label class="feature-switch"><span><strong>${esc(label)}</strong><small>${key==="daily_question"&&!dailyQuestionFeatureAvailable?"Apply migration 14 to enable this setting.":key==="phone_class_notifications"?"Available only when users allow device notifications.":key==="group_chat"?"Chat history is automatically purged after 7 days.":"Controls this activity for signed-in students."}</small></span><input type="checkbox" data-feature-switch="${esc(key)}" ${featureEnabled(key)?"checked":""} ${key==="daily_question"&&!dailyQuestionFeatureAvailable?"disabled":""} aria-label="Enable ${esc(label)}"></label>`).join("");
 }
 function applyFeatureSettings(){
   document.querySelectorAll("[data-feature-nav]").forEach(button=>{
@@ -1391,11 +1618,13 @@ function applyFeatureSettings(){
   $("class-notification-controls").classList.toggle("hidden",!featureEnabled("phone_class_notifications"));
   updateClassNotificationControls();
   if(!featureEnabled("group_chat"))closeGroupChat();
+  renderDailyQuestion();
   const activePage=document.querySelector(".page:not(.hidden)");
   if(activePage&&((activePage.id==="page-quizzes"&&!featureEnabled("quizzes"))||
     (activePage.id==="page-resources"&&!featureEnabled("resources"))||
     (activePage.id==="page-progress"&&currentProfileRole!=="guest"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))||
     (activePage.id==="page-classes"&&!classesOn&&!examsOn)))showPage("home");
+  renderOnboardingChecklist();
   renderNotifications();
 }
 async function loadNotifications(){
@@ -1589,6 +1818,16 @@ $("admin-feature-settings").addEventListener("change",async event=>{
     const {error}=await db.from("feature_settings").update({enabled,updated_at:new Date().toISOString()}).eq("key",key);
     if(error)throw error;
     featureSettings[key]=enabled;applyFeatureSettings();
+    if(key==="daily_question"){
+      if(!enabled){
+        dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionPopupPending=false;closeDailyQuestionPopup();renderDailyQuestion();
+      }else{
+        void loadDailyQuestion(true).catch(error=>{
+          console.error("Could not load the Question of the Day after enabling it.",error);
+          message("daily-question-status",`Could not load today’s question: ${error.message}`,true);
+        });
+      }
+    }
     message("admin-feature-settings-message",`${FEATURE_OPTIONS.find(item=>item[0]===key)?.[1]||"Feature"} ${enabled?"enabled":"disabled"}.`);
   }catch(error){toggle.checked=!enabled;message("admin-feature-settings-message","Could not save setting: "+error.message,true)}
   finally{toggle.disabled=false}
@@ -1907,6 +2146,7 @@ function showPage(page,skipDataLoad=false){
   closeNavigation();closeSettings();
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage=$("page-"+page);targetPage.classList.remove("hidden");targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");
+  if(currentUser&&["quizzes","study-tools","resources","progress"].includes(page))completeOnboardingStep(page==="study-tools"?"studyTools":page);
   if(page==="progress"){
     const guest=currentProfileRole==="guest";
     $("progress-intro").textContent=guest
@@ -1924,6 +2164,11 @@ function showPage(page,skipDataLoad=false){
   });
   if(page==="progress"){if(!skipDataLoad){if(currentProfileRole!=="guest")void syncActivityResetMarker();loadAttempts()}if(currentProfileRole!=="guest"&&featureEnabled("leaderboards"))renderLeaderboard()}
   if(page==="achievements"&&!skipDataLoad)void renderAchievements();
+  if(page==="classes")void loadDailyQuestion().catch(error=>{
+    console.error("Could not load the Question of the Day.",error);
+    message("daily-question-status",`Could not load today’s question: ${error.message}`,true);
+  });
+  if(page==="home")renderExamStudyPlan();
   if(page==="home"&&currentProfileRole!=="guest"&&featureEnabled("leaderboards")&&!skipDataLoad)renderHomeLeaderboard();
   if(page==="resources"){
     if(!skipDataLoad)renderResources();
@@ -1953,8 +2198,8 @@ function signedOut(){
   $("admin-user-count").textContent="";$("admin-user-message").textContent="";
   $("admin-user-activity").classList.add("hidden");$("admin-user-activity-content").textContent="";
   if(currentUser)clearSessionStartedAt(currentUser.id);
-  queuedLiveNotices=[];streakCheckPending=false;studyTasks=[];studyTasksAvailable=true;studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();renderStudyTasks();
-  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
+  queuedLiveNotices=[];streakCheckPending=false;dailyQuestionPopupPending=false;dailyQuestionFeatureAvailable=false;studyTasks=[];studyTasksAvailable=true;adminDailyQuestions=[];dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionLoadingKey="";dailyQuestionRequestId++;message("daily-question-status","");closeDailyQuestionPopup();renderDailyQuestion();studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();renderStudyTasks();
+  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";featureSettings.daily_question=false;unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
   currentProfileXp=0;renderProfileProgression();
   groupChatMessages=[];groupChatPresence=[];chatAudioUrlCache.clear();
   document.body.classList.remove("guest-mode");
@@ -1996,10 +2241,12 @@ async function signedIn(user){
     signedOut();message("auth-message","Could not verify account access. Check your connection and try again.",true);return;
   }
   userPreferences=loadUserPreferences();
+  onboardingProgress=loadOnboardingProgress();
   if(currentProfileRole==="guest")userPreferences={...DEFAULT_USER_PREFERENCES,quizFavorites:userPreferences.quizFavorites};
-  applyUserPreferences();fillSettingsForm();applyGuestMode();
+  applyUserPreferences();fillSettingsForm();applyGuestMode();renderOnboardingChecklist();
   if(currentProfileRole==="guest"){studyTasks=[];renderStudyTasks()}
   else loadStudyTasks();
+  renderOnboardingChecklist();
   startSessionExpiryTimer(user.id);
   if(user.user_metadata?.requires_password_setup){
     $("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");
@@ -2071,6 +2318,8 @@ function renderBulkQuizRows(){
     <label>Quiz title<input class="bulk-course-input" data-field="title" maxlength="140" required disabled></label>
     <label>Google Forms responder URL<input class="bulk-course-input" data-field="url" type="url" placeholder="https://docs.google.com/forms/..." required disabled></label>
     <label>Topics (optional)<input class="bulk-course-input" data-field="topics" maxlength="300" placeholder="Cell biology, membranes" disabled></label>
+    <label>Question count (optional)<input class="bulk-course-input" data-field="question-count" type="number" min="1" max="5000" step="1" disabled></label>
+    <label>Estimated minutes (optional)<input class="bulk-course-input" data-field="estimated-minutes" type="number" min="1" max="600" step="1" disabled></label>
     <label>Google Form ID (optional)<input class="bulk-course-input" data-field="form-id" disabled></label></fieldset>`).join("");
   document.querySelectorAll(".bulk-course-toggle").forEach(toggle=>toggle.addEventListener("change",()=>{
     toggle.closest(".bulk-quiz-course").querySelectorAll(".bulk-course-input").forEach(input=>{input.disabled=!toggle.checked});
@@ -2078,13 +2327,28 @@ function renderBulkQuizRows(){
 }
 renderBulkQuizRows();
 async function loadContent(){
-  const quizRequest=db.from("quizzes")
-    .select("id,course,title,description,topics,difficulty,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at")
+  const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at";
+  const quizRequest=db.from("quizzes").select(quizSelect)
     .eq("is_published",true).order("created_at",{ascending:false});
   const resourceRequest=currentProfileRole==="guest"
     ?Promise.resolve({data:[],error:null})
     :db.from("resources").select("*").eq("is_published",true).order("created_at",{ascending:false});
-  const [q,r]=await Promise.all([quizRequest,resourceRequest]);
+  let [q,r]=await Promise.all([quizRequest,resourceRequest]);
+  quizPreviewMetadataUnavailable=false;
+  if(q.error&&missingQuizPreviewColumn(q.error)){
+    const fallbackSelect=quizSelect.replace(",question_count,estimated_minutes","");
+    const fallback=await db.from("quizzes").select(fallbackSelect)
+      .eq("is_published",true).order("created_at",{ascending:false});
+    if(!fallback.error){
+      q=fallback;quizPreviewMetadataUnavailable=true;
+      console.warn("Quiz preview metadata is unavailable; showing published quizzes without estimates. Apply migration 12.");
+    }else q=fallback;
+  }
+  const warning=$("quiz-metadata-warning");
+  warning.classList.toggle("hidden",!quizPreviewMetadataUnavailable);
+  warning.textContent=quizPreviewMetadataUnavailable
+    ?"Published quizzes are shown without question-count or time estimates because migration 12 is missing. Apply supabase/migrations/12_quiz_previews_student_feedback.sql to restore those previews."
+    :"";
   if(q.error){console.error("Could not load available quizzes.",q.error);message("quiz-results-status","Quizzes could not be loaded: "+q.error.message,true);quizzes=[]}
   else quizzes=q.data||[];
   if(r.error){console.error("Could not load study resources.",r.error);resources=[]}
@@ -2092,6 +2356,10 @@ async function loadContent(){
   renderQuizzes();
   if(currentProfileRole!=="guest")renderResources();
   renderRecentItems();renderCourses();
+}
+function missingQuizPreviewColumn(error){
+  if(error?.code!=="42703"&&!/does not exist|could not find.*column|schema cache/i.test(String(error?.message||"")))return false;
+  return /question_count|estimated_minutes/i.test(`${error?.message||""} ${error?.details||""} ${error?.hint||""}`);
 }
 function recordRecentItem(kind,id){
   if(!currentUser||currentProfileRole==="guest"||!["quiz","resource"].includes(kind)||!/^\d+$/.test(String(id)))return;
@@ -2180,12 +2448,12 @@ async function loadClassAndExamData(){
     const detail=error.code==="PGRST205"
       ?"Run the latest schema.sql in Supabase to enable classes and exams."
       :"Could not load the timetable: "+error.message;
-    scheduleLoadError=detail;renderTimetable();renderExams();
+    scheduleLoadError=detail;renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();
     return false;
   }
   scheduleDataLoaded=true;scheduleLoadError=null;classSessions=classes.data||[];mbExams=exams.data||[];
   if(!document.querySelector(".day-tab[aria-selected='true']"))activeTimetableDay=weekdayIndex();
-  renderTimetable();renderExams();
+  renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();
   return true;
 }
 function classStatus(session,date=new Date()){
@@ -2234,6 +2502,60 @@ function renderExams(){
     <div class="exam-details"><span class="tag">${esc(exam.course)} • ${esc(exam.exam_type)}</span><h3>${esc(exam.exam_name)}</h3>
       <p>Starts ${esc(formatDateTime(exam.starts_at))}</p><p>Ends ${esc(formatDateTime(exam.ends_at))}</p></div>
   </article>`).join(""):'<p class="muted">No upcoming exams have been scheduled.</p>';
+}
+function renderExamStudyPlan(){
+  const select=$("exam-study-plan-exam"),submit=$("exam-study-plan-submit");
+  if(!select||!submit)return;
+  const selected=select.value,now=Date.now();
+  const upcoming=mbExams.filter(exam=>Number.isFinite(Date.parse(exam.starts_at))&&Date.parse(exam.starts_at)>now)
+    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  if(!currentUser||currentProfileRole==="guest"){
+    select.innerHTML='<option value="">Sign in as a member to create a plan</option>';
+  }else if(!scheduleDataLoaded){
+    select.innerHTML=`<option value="">${esc(scheduleLoadError||"Exam schedule unavailable")}</option>`;
+  }else if(!upcoming.length){
+    select.innerHTML='<option value="">No upcoming exams scheduled</option>';
+  }else{
+    select.innerHTML='<option value="">Choose an exam</option>'+upcoming.map(exam=>`<option value="${esc(exam.id)}">${esc(exam.course)} · ${esc(exam.exam_name)} · ${esc(formatDateTime(exam.starts_at))}</option>`).join("");
+    if(upcoming.some(exam=>String(exam.id)===selected))select.value=selected;
+  }
+  select.disabled=!studyTasksAvailable||!upcoming.length||!currentUser||currentProfileRole==="guest";
+  submit.disabled=select.disabled;
+}
+function generateExamStudyTasks(examId,hoursPerWeek){
+  if(!studyTasksAvailable){message("exam-study-plan-status","Study tasks are unavailable because saved task data could not be read.",true);return}
+  const exam=mbExams.find(item=>String(item.id)===String(examId));
+  if(!exam){message("exam-study-plan-status","Choose an upcoming exam from the list.",true);return}
+  if(!Number.isFinite(hoursPerWeek)||hoursPerWeek<0.5||hoursPerWeek>20){
+    message("exam-study-plan-status","Enter between 0.5 and 20 study hours per week.",true);return;
+  }
+  const today=new Date();today.setHours(0,0,0,0);
+  const examDay=new Date(exam.starts_at);examDay.setHours(0,0,0,0);
+  const daysUntil=Math.ceil((examDay-today)/DAY_MILLISECONDS);
+  if(daysUntil<1){message("exam-study-plan-status","This exam is today or has started; choose another upcoming exam.",true);return}
+  const planId=`exam:${exam.id}`;
+  if(studyTasks.some(task=>task.planId===planId)){
+    message("exam-study-plan-status","Study tasks for this exam are already in your list. Complete or remove them before generating the next week.",true);return;
+  }
+  const daysToSchedule=Math.min(7,daysUntil);
+  const sessionCount=Math.min(20,Math.max(1,Math.min(Math.ceil(hoursPerWeek),daysToSchedule*3)));
+  if(studyTasks.length+sessionCount>50){
+    message("exam-study-plan-status",`This plan needs ${sessionCount} tasks, but your list can hold 50. Remove some tasks and try again.`,true);return;
+  }
+  const sessionMinutes=Math.max(15,Math.round((hoursPerWeek*60)/sessionCount));
+  const generated=[];
+  for(let index=0;index<sessionCount;index++){
+    const offset=Math.min(daysToSchedule-1,Math.floor(index*daysToSchedule/sessionCount));
+    const due=new Date(today);due.setDate(due.getDate()+offset);
+    generated.push({
+      id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}-${index}`,
+      title:`${exam.course}: ${exam.exam_name} · ${sessionMinutes} min`,
+      dueDate:localDateKey(due),completed:false,planId
+    });
+  }
+  if(saveStudyTasks([...studyTasks,...generated])){
+    message("exam-study-plan-status",`${generated.length} task${generated.length===1?"":"s"} created for the next ${daysToSchedule} day${daysToSchedule===1?"":"s"} at ${hoursPerWeek} hours per week. Complete or remove them before generating the next week.`);
+  }
 }
 function startScheduleNotifications(){
   if(currentProfileRole==="guest")return;
@@ -2399,9 +2721,13 @@ function renderQuizzes(){
       :`${completed?'<button class="button button-outline" type="button" data-quiz-progress>Review scores &amp; answers</button>':""}<button class="button button-primary" type="button" data-open-quiz="${esc(quiz.id)}">${completed?"Retake quiz":"Open Google Form ↗"}</button>`;
     const latest=quizAttempts[0],resultSummary=latest?`<p class="quiz-completion-summary">Latest result: ${Number(latest.score)} / ${Number(latest.total_marks)} (${(100*Number(latest.score)/Number(latest.total_marks)).toFixed(1)}%) · ${quizAttempts.length} attempt${quizAttempts.length===1?"":"s"}</p>`:"";
     const typeLabel=quiz.is_mock_exam?"Mock examination":"Practice quiz";
+    const quizQuestionCount=Number(quiz.question_count),quizEstimatedMinutes=Number(quiz.estimated_minutes);
+    const quizQuestionLabel=Number.isInteger(quizQuestionCount)&&quizQuestionCount>0?`${quizQuestionCount}`:"Not set";
+    const quizTimeLabel=Number.isInteger(quizEstimatedMinutes)&&quizEstimatedMinutes>0?`${quizEstimatedMinutes} min`:"Not set";
     const unlockPreview=!completed?`<section class="quiz-unlock-preview" aria-label="Quiz access details">
       <strong>${locked?"What you'll unlock":"Quiz access"}</strong>
       <p>Access to <b>${esc(quiz.title)}</b> in Google Forms, with your attempts tracked in Results &amp; Progress.</p>
+      <div class="quiz-preview-facts"><span><strong>Questions</strong>${quizQuestionLabel}</span><span><strong>Estimated time</strong>${quizTimeLabel}</span></div>
       <span class="quiz-unlock-requirements-heading">${locked?"Before you unlock":"Status"}</span>
       <ul>${(locked?requirements:["Available now — ready to open"]).map(requirement=>`<li>${esc(requirement)}</li>`).join("")}</ul>
     </section>`:"";
@@ -2411,6 +2737,37 @@ function renderQuizzes(){
 function parseQuizTopics(value){
   return [...new Map(String(value||"").split(",").map(topic=>topic.trim().slice(0,40)).filter(Boolean)
     .map(topic=>[topic.toLocaleLowerCase(),topic])).values()].slice(0,12);
+}
+function parseQuizQuestionTopicMappings(value,topics){
+  const allowedTopics=new Map(topics.map(topic=>[topic.toLocaleLowerCase(),topic]));
+  const seen=new Set(),mappings=[];
+  for(const [index,line] of String(value||"").split(/\r?\n/).entries()){
+    const text=line.trim();if(!text)continue;
+    const separator=text.lastIndexOf("|");
+    if(separator<1||separator===text.length-1)throw new Error(`Mapping line ${index+1} must use: exact question text | topic.`);
+    const questionText=text.slice(0,separator).trim(),topicText=text.slice(separator+1).trim();
+    if(questionText.length>1000)throw new Error(`Question on mapping line ${index+1} exceeds 1000 characters.`);
+    const topic=allowedTopics.get(topicText.toLocaleLowerCase());
+    if(!topic)throw new Error(`Topic on mapping line ${index+1} must match one of the quiz topics above.`);
+    const normalized=questionText.toLocaleLowerCase();
+    if(seen.has(normalized))throw new Error(`Question on mapping line ${index+1} is mapped more than once.`);
+    seen.add(normalized);mappings.push({question_text:questionText,topic});
+  }
+  if(mappings.length>500)throw new Error("A quiz can have at most 500 question-topic mappings.");
+  return mappings;
+}
+async function loadAdminQuestionTopics(quizId){
+  const requestId=++adminQuestionTopicLoadId;
+  const quizKey=String(quizId);
+  $("admin-quiz-question-topics").value="";
+  const {data,error}=await db.rpc("admin_list_quiz_question_topics",{p_quiz_id:Number(quizId)});
+  if(requestId!==adminQuestionTopicLoadId||$("admin-quiz-id").value!==quizKey)return;
+  if(error){
+    console.error("Could not load question-topic mappings.",error);
+    message("admin-quiz-message",`Question-topic mappings could not be loaded: ${error.message}`,true);return;
+  }
+  $("admin-quiz-question-topics").value=(Array.isArray(data)?data:[])
+    .map(item=>`${String(item.question_text||"").replace(/\r?\n/g," ")} | ${item.topic||""}`).join("\n");
 }
 ["quiz-course-filter","quiz-topic-filter","quiz-difficulty-filter","quiz-favorites-only"].forEach(id=>$(id).addEventListener("change",renderQuizzes));
 $("quiz-search").addEventListener("input",renderQuizzes);
@@ -2623,7 +2980,27 @@ $("study-task-form").addEventListener("submit",event=>{
   if(studyTasks.length>=50){message("study-task-status","You can keep up to 50 study tasks. Remove or clear completed tasks to add another.",true);return}
   const dueDate=$("study-task-due-date").value;
   const nextTasks=[...studyTasks,{id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,title,dueDate,completed:false}];
-  if(saveStudyTasks(nextTasks)){$("study-task-form").reset();$("study-task-title").focus()}
+  if(saveStudyTasks(nextTasks)){completeOnboardingStep("task");$("study-task-form").reset();$("study-task-title").focus()}
+});
+$("exam-study-plan-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  generateExamStudyTasks($("exam-study-plan-exam").value,Number($("exam-study-plan-hours").value));
+});
+$("student-feedback-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!currentUser){message("student-feedback-status","Sign in before sending feedback.",true);return}
+  const submit=$("student-feedback-submit"),category=$("student-feedback-category").value,feedback=$("student-feedback-message").value.trim();
+  if(feedback.length<10||feedback.length>1500){message("student-feedback-status","Feedback must be between 10 and 1,500 characters.",true);return}
+  submit.disabled=true;submit.setAttribute("aria-busy","true");
+  try{
+    const {error}=await db.from("student_feedback").insert({user_id:currentUser.id,category,message:feedback});
+    if(error)throw error;
+    $("student-feedback-form").reset();
+    message("student-feedback-status","Thanks — your feedback was sent to the study hub administrators.");
+  }catch(error){
+    console.error("Could not submit student feedback.",error);
+    message("student-feedback-status",`Could not send feedback: ${error.message}`,true);
+  }finally{submit.disabled=false;submit.removeAttribute("aria-busy")}
 });
 $("study-task-list").addEventListener("change",event=>{
   const checkbox=event.target.closest("[data-study-task-toggle]");
@@ -2669,6 +3046,8 @@ $("score-form").addEventListener("submit",async e=>{
 async function loadAttempts(){
   if(!currentUser)return;const {data,error}=await db.from("quiz_attempts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
   if(error){console.error(error);return}attempts=data||[];renderPersonalStats();renderQuizzes();
+  if(currentProfileRole==="guest"){$("topic-analytics-list").innerHTML='<p class="muted">Topic analytics are available to member accounts.</p>';message("topic-analytics-status","")}
+  else void loadTopicAnalytics();
   try{await syncUnlockedAchievements()}
   catch(syncError){console.warn("Could not sync achievement progress.",syncError)}
 }
@@ -2694,7 +3073,7 @@ function renderPersonalStats(){
       :'<span class="muted">Not provided</span>';
     return `<tr><td>${esc(formatDate(a.created_at))}</td><td>${esc(a.course)}</td><td>${esc(a.quiz_title)}</td><td>${Number(a.score)} / ${Number(a.total_marks)} (${(100*Number(a.score)/Number(a.total_marks)).toFixed(1)}%)</td><td><span class="status-pill ${a.is_verified?"status-published":"status-draft"}">${a.is_verified?"Verified":"Private / unverified"}</span></td><td>${review}</td></tr>`;
   }).join(""):'<tr><td colspan="6">No results recorded yet.</td></tr>';
-  renderStudyStreak();renderChart();renderAchievements();renderWeeklyQuizGoal();renderCourseFocus();
+  renderStudyStreak();renderChart();renderAchievements();renderWeeklyQuizGoal();renderCourseFocus();renderExamReadiness();
 }
 function quizAnswerResult(item){
   if(!String(item.answer??"").trim())return {label:"Unanswered",kind:"unanswered"};
@@ -2754,6 +3133,49 @@ function renderCourseFocus(){
   list.innerHTML=courseStats.map(item=>`<div class="course-focus-row"><div><strong>${esc(item.course)}</strong><span>${item.average.toFixed(1)}% average · ${item.count} result${item.count===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(item.course)} average score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.average.toFixed(1)}"><span style="width:${Math.max(0,Math.min(100,item.average))}%"></span></div></div>`).join("");
   actions.innerHTML=`${featureEnabled("quizzes")?`<button class="button button-primary" type="button" data-focus-quizzes="${esc(focus.course)}">Practice ${esc(focus.course)} quizzes</button>`:""}${featureEnabled("resources")?`<button class="button button-outline" type="button" data-focus-resources="${esc(focus.course)}">Review ${esc(focus.course)} resources</button>`:""}`;
   actions.classList.toggle("hidden",!actions.childElementCount);
+}
+function renderExamReadiness(){
+  const list=$("exam-readiness-list");if(!list)return;
+  if(currentProfileRole==="guest"){list.innerHTML='<p class="muted">Exam readiness estimates are available to member accounts.</p>';return}
+  if(!scheduleDataLoaded){list.innerHTML=`<p class="muted">${esc(scheduleLoadError||"Upcoming exams could not be loaded.")}</p>`;return}
+  const upcoming=mbExams.filter(exam=>Number.isFinite(Date.parse(exam.ends_at))&&Date.parse(exam.ends_at)>=Date.now())
+    .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)).slice(0,5);
+  if(!upcoming.length){list.innerHTML='<p class="muted">No upcoming administrator-set exams to compare yet.</p>';return}
+  list.innerHTML=upcoming.map(exam=>{
+    const recent=attempts.filter(attempt=>attempt.course===exam.course&&Number(attempt.total_marks)>0&&Number.isFinite(Date.parse(attempt.created_at)))
+      .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,5);
+    if(!recent.length)return `<article class="exam-readiness-item"><div><span class="tag">${esc(exam.course)}</span><h3>${esc(exam.exam_name)}</h3><p>${esc(formatDateTime(exam.starts_at))} · ${esc(examCountdown(exam.starts_at))}</p></div><p class="muted">No quiz results for this course yet.</p></article>`;
+    const average=recent.reduce((sum,attempt)=>sum+100*Number(attempt.score)/Number(attempt.total_marks),0)/recent.length;
+    const status=average>=70?"At or above the 70% benchmark":"Below the 70% benchmark";
+    return `<article class="exam-readiness-item"><div><span class="tag">${esc(exam.course)}</span><h3>${esc(exam.exam_name)}</h3><p>${esc(formatDateTime(exam.starts_at))} · ${esc(examCountdown(exam.starts_at))}</p></div><div class="exam-readiness-score"><strong>${average.toFixed(1)}%</strong><span>${status} · ${recent.length} recent result${recent.length===1?"":"s"}</span><div class="course-focus-track" role="progressbar" aria-label="${esc(exam.course)} recent quiz average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${average.toFixed(1)}"><span style="width:${Math.max(0,Math.min(100,average))}%"></span></div></div></article>`;
+  }).join("");
+}
+async function loadTopicAnalytics(){
+  if(!currentUser||currentProfileRole==="guest")return;
+  const userId=currentUser.id;
+  const {data,error}=await db.rpc("get_my_topic_scores");
+  if(currentUser?.id!==userId)return;
+  if(error){
+    console.error("Could not load topic analytics.",error);
+    $("topic-analytics-list").innerHTML='<p class="muted">Topic results are unavailable.</p>';
+    message("topic-analytics-status",`Could not load topic results: ${error.message}. Apply migration 13 to enable question-level topic analytics.`,true);return;
+  }
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){
+    $("topic-analytics-list").innerHTML='<p class="muted">No tagged question results yet. Ask an administrator to map quiz questions to topics, then complete a quiz with marked answers.</p>';
+    message("topic-analytics-status","Only scored, tagged questions are included.");return;
+  }
+  const byCourse=new Map();
+  rows.forEach(row=>{
+    if(!byCourse.has(row.course))byCourse.set(row.course,[]);
+    byCourse.get(row.course).push(row);
+  });
+  $("topic-analytics-list").innerHTML=[...byCourse.entries()].map(([course,topics])=>`
+    <section class="topic-analytics-course"><h3>${esc(course)}</h3>${topics.sort((a,b)=>Number(a.average)-Number(b.average)).map(row=>{
+      const score=Math.max(0,Math.min(100,Number(row.average)||0));
+      return `<div class="topic-analytics-row"><div><strong>${esc(row.topic)}</strong><span>${score.toFixed(1)}% · ${Number(row.questions_answered)||0} question${Number(row.questions_answered)===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(course)} ${esc(row.topic)} average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score.toFixed(1)}"><span style="width:${score}%"></span></div></div>`;
+    }).join("")}</section>`).join("");
+  message("topic-analytics-status","Averages are weighted by points possible across your tagged, marked questions.");
 }
 function csvCell(value){
   const text=String(value??""),safe=/^[\t\r\n ]*[=+\-@]/.test(text)?`'${text}`:text;
@@ -3988,13 +4410,202 @@ $("admin-user-list").addEventListener("click",event=>{
 $("admin-user-activity-close").addEventListener("click",()=>$("admin-user-activity").classList.add("hidden"));
 async function loadAdmin(){
   if(!isAdmin)return;
+  restoreAdminTab();
   const {data,error}=await db.rpc("get_admin_summary");
   if(error){$("admin-stats").textContent="Could not load admin statistics: "+error.message;return}
   if(!("group_average" in data)){$("admin-stats").textContent="Could not load the group average. Run the latest schema.sql in the Supabase SQL Editor.";return}
   const groupAverage=data.group_average==null?"—":`${Number(data.group_average).toFixed(1)}%`;
   $("admin-stats").innerHTML=`<div class="stat"><strong>${data.quiz_count}</strong><span>Quizzes</span></div><div class="stat"><strong>${data.resource_count}</strong><span>Resources</span></div><div class="stat"><strong>${data.attempt_count}</strong><span>Recorded attempts</span></div><div class="stat"><strong>${data.student_count}</strong><span>Registered students</span></div><div class="stat"><strong>${groupAverage}</strong><span>Verified group average</span></div>`;
-  await Promise.all([loadAdminLists(),loadAdminSchedules(),loadAdminUsers(),loadAchievementAdmin()]);
+  await Promise.all([loadAdminLists(),loadAdminSchedules(),loadAdminUsers(),loadAchievementAdmin(),loadAdminFeedback(),loadAdminDailyQuestions()]);
 }
+let activeAdminTab="overview";
+function adminTabStorageKey(){return currentUser?`medstudy:admin-tab:${currentUser.id}`:""}
+function activateAdminTab(tabId,{focus=false,persist=false}={}){
+  const tabs=[...document.querySelectorAll("[data-admin-tab]")];
+  const panels=[...document.querySelectorAll("[data-admin-panel]")];
+  if(!tabs.some(tab=>tab.dataset.adminTab===tabId))return false;
+  activeAdminTab=tabId;
+  tabs.forEach(tab=>{
+    const active=tab.dataset.adminTab===tabId;
+    tab.setAttribute("aria-selected",String(active));tab.tabIndex=active?0:-1;
+    if(active&&focus)tab.focus();
+  });
+  panels.forEach(panel=>{
+    const active=panel.dataset.adminPanel===tabId;
+    panel.hidden=!active;panel.classList.toggle("hidden",!active);
+  });
+  if(persist){
+    const key=adminTabStorageKey();
+    if(key)try{localStorage.setItem(key,tabId)}catch(error){console.warn("Could not save the selected admin tab.",error)}
+  }
+  return true;
+}
+function restoreAdminTab(){
+  const key=adminTabStorageKey();
+  if(!key)return;
+  try{
+    const saved=localStorage.getItem(key);
+    if(saved)activateAdminTab(saved);
+  }catch(error){console.warn("Could not restore the selected admin tab.",error)}
+}
+function initializeAdminTabs(){
+  const page=$("page-admin");
+  if(!page)return;
+  const sections=[...page.querySelectorAll(":scope > details.admin-section")];
+  if(!sections.length)return;
+  const nav=document.createElement("div");
+  nav.className="admin-tabs";nav.setAttribute("role","tablist");nav.setAttribute("aria-label","Admin dashboard sections");
+  const content=document.createElement("div");content.className="admin-tab-panels";
+  page.insertBefore(nav,sections[0]);page.insertBefore(content,sections[0]);
+  sections.forEach((section,index)=>{
+    const summary=section.querySelector(":scope > summary");
+    const title=summary?.textContent.trim()||`Section ${index+1}`;
+    const tabId=title.toLocaleLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||`section-${index+1}`;
+    const tab=document.createElement("button");
+    tab.type="button";tab.className="admin-tab";tab.id=`admin-tab-${tabId}`;
+    tab.dataset.adminTab=tabId;tab.setAttribute("role","tab");tab.setAttribute("aria-controls",`admin-panel-${tabId}`);
+    tab.textContent=title;nav.append(tab);
+    const panel=document.createElement("section");
+    panel.className="admin-tab-panel";panel.id=`admin-panel-${tabId}`;
+    panel.dataset.adminPanel=tabId;panel.setAttribute("role","tabpanel");panel.setAttribute("aria-labelledby",tab.id);
+    panel.hidden=index!==0;panel.classList.toggle("hidden",index!==0);
+    if(index===0){
+      section.open=true;section.parentElement.insertBefore(panel,section);panel.append(section);
+    }else{
+      const heading=document.createElement("h2");heading.className="admin-tab-section-heading";heading.textContent=title;
+      const body=document.createElement("div");body.className="admin-tab-section-content";
+      [...section.childNodes].forEach(node=>{if(node!==summary)body.append(node)});
+      const sectionPanel=document.createElement("section");
+      sectionPanel.className="admin-section admin-tab-section";
+      sectionPanel.append(heading,body);panel.append(sectionPanel);
+      section.parentElement.replaceChild(panel,section);
+    }
+    content.append(panel);
+  });
+  nav.addEventListener("click",event=>{
+    const tab=event.target.closest("[data-admin-tab]");
+    if(tab)activateAdminTab(tab.dataset.adminTab,{persist:true});
+  });
+  nav.addEventListener("keydown",event=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+    const tabs=[...nav.querySelectorAll("[data-admin-tab]")],index=tabs.indexOf(document.activeElement);
+    if(index<0)return;
+    event.preventDefault();
+    const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:
+      (index+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+    activateAdminTab(tabs[next].dataset.adminTab,{focus:true,persist:true});
+  });
+  activateAdminTab("overview");
+}
+async function loadAdminFeedback(){
+  if(!isAdmin)return;
+  const list=$("admin-feedback-list");
+  list.innerHTML=loadingMessage("Loading student feedback…");
+  const {data,error}=await db.from("student_feedback")
+    .select("id,user_id,category,message,created_at")
+    .order("created_at",{ascending:false}).limit(50);
+  if(error){
+    console.error("Could not load student feedback.",error);
+    list.textContent="Student feedback could not be loaded.";
+    const migrationMissing=(error.code==="PGRST205"||error.code==="42P01")&&/student_feedback/i.test(error.message||"");
+    message("admin-feedback-status",migrationMissing
+      ?"Could not load feedback because public.student_feedback is missing. Apply supabase/migrations/12_quiz_previews_student_feedback.sql, then refresh feedback."
+      :`Could not load feedback: ${error.message}`,true);
+    return;
+  }
+  message("admin-feedback-status",data.length?`${data.length} recent submission${data.length===1?"":"s"} shown.`:"No feedback submissions yet.");
+  const categories={suggestion:"Suggestion",bug:"Problem report",content:"Content issue",other:"Other"};
+  list.innerHTML=data.map(item=>`<article class="admin-feedback-item"><div class="admin-feedback-meta"><strong>${esc(categories[item.category]||"Feedback")}</strong><time datetime="${esc(item.created_at)}">${esc(formatDateTime(item.created_at))}</time></div><p>${esc(item.message)}</p><small>Account ID: ${esc(item.user_id)}</small></article>`).join("");
+}
+$("admin-feedback-refresh").addEventListener("click",()=>void loadAdminFeedback());
+function clearAdminDailyQuestionForm(){
+  $("admin-daily-question-form").reset();
+  $("admin-daily-question-id").value="";
+  $("admin-daily-question-date").disabled=false;
+  $("admin-daily-question-date").min=utcDateKey();
+  $("admin-daily-question-date").value=utcDateKey();
+  $("admin-daily-question-heading").textContent="Schedule a daily question";
+}
+async function loadAdminDailyQuestions(){
+  if(!isAdmin)return;
+  const list=$("admin-daily-question-list");
+  list.innerHTML=loadingMessage("Loading scheduled questions…");
+  const {data,error}=await db.rpc("admin_list_daily_questions");
+  if(error){
+    console.error("Could not load scheduled daily questions.",error);
+    list.innerHTML='<p class="muted">Scheduled questions could not be loaded.</p>';
+    message("admin-daily-question-message",`Could not load scheduled questions: ${error.message}`,true);return;
+  }
+  const rows=Array.isArray(data)?data:[];
+  adminDailyQuestions=rows;
+  if(!rows.length){list.innerHTML='<p class="muted">No daily questions have been scheduled.</p>';return}
+  const today=utcDateKey();
+  list.innerHTML=rows.map(row=>{
+    const past=row.question_date<today,hasResponses=Number(row.response_count)>0;
+    const options=["A","B","C","D"].map(key=>`<li><strong>${key}.</strong> ${esc(row.options?.[key]||"")}${row.correct_option===key?' <span class="status-pill status-published">Correct</span>':""}</li>`).join("");
+    const actions=past||hasResponses
+      ?`<span class="field-help">${past?"Past question":`${Number(row.response_count)} response${Number(row.response_count)===1?"":"s"} · locked`}</span>`
+      :`<button class="button button-outline" type="button" data-edit-daily-question="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question="${esc(row.id)}">Delete</button>`;
+    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span><time>${esc(formatDate(`${row.question_date}T12:00:00Z`,{dateStyle:"medium",timeZone:"UTC"}))} UTC</time></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><small>${Number(row.response_count)||0} response${Number(row.response_count)===1?"":"s"}</small></div><div class="admin-actions">${actions}</div></article>`;
+  }).join("");
+}
+clearAdminDailyQuestionForm();
+ $("admin-daily-question-form").addEventListener("submit",async event=>{
+  event.preventDefault();if(!isAdmin)return;
+  const questionDate=$("admin-daily-question-date").value,options={
+    A:$("admin-daily-option-a").value.trim(),B:$("admin-daily-option-b").value.trim(),
+    C:$("admin-daily-option-c").value.trim(),D:$("admin-daily-option-d").value.trim()
+  };
+  const submit=$("admin-daily-question-form").querySelector('[type="submit"]');
+  submit.disabled=true;
+  try{
+    const {error}=await db.rpc("admin_save_daily_question",{
+      p_question_date:questionDate,p_course:$("admin-daily-question-course").value,
+      p_question:$("admin-daily-question-text").value.trim(),p_options:options,
+      p_correct_option:$("admin-daily-correct-option").value,
+      p_explanation:$("admin-daily-explanation").value.trim()
+    });
+    if(error){message("admin-daily-question-message",error.message,true);return}
+    message("admin-daily-question-message","Question of the Day saved.");
+    clearAdminDailyQuestionForm();await loadAdminDailyQuestions();
+    if(questionDate===utcDateKey())await loadDailyQuestion(true);
+  }catch(error){
+    console.error("Could not save the Question of the Day.",error);
+    message("admin-daily-question-message",`Could not save the question: ${error.message}`,true);
+  }finally{submit.disabled=false}
+});
+$("admin-daily-question-cancel").addEventListener("click",clearAdminDailyQuestionForm);
+$("admin-daily-question-list").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-edit-daily-question]"),remove=event.target.closest("[data-delete-daily-question]");
+  const questionId=edit?.dataset.editDailyQuestion||remove?.dataset.deleteDailyQuestion;
+  if(!questionId)return;
+  const row=adminDailyQuestions.find(item=>String(item.id)===String(questionId));
+  if(!row)return;
+  if(edit){
+    $("admin-daily-question-id").value=row.id;
+    $("admin-daily-question-date").value=row.question_date;
+    $("admin-daily-question-date").disabled=true;
+    $("admin-daily-question-course").value=row.course;
+    $("admin-daily-question-text").value=row.question;
+    $("admin-daily-option-a").value=row.options?.A||"";
+    $("admin-daily-option-b").value=row.options?.B||"";
+    $("admin-daily-option-c").value=row.options?.C||"";
+    $("admin-daily-option-d").value=row.options?.D||"";
+    $("admin-daily-correct-option").value=row.correct_option;
+    $("admin-daily-explanation").value=row.explanation||"";
+    $("admin-daily-question-heading").textContent="Edit scheduled question";
+    $("admin-daily-question-form").scrollIntoView({behavior:"smooth"});return;
+  }
+  if(!confirm("Delete this scheduled question?"))return;
+  remove.disabled=true;
+  const {error}=await db.rpc("admin_delete_daily_question",{p_question_id:Number(questionId)});
+  if(error){
+    remove.disabled=false;message("admin-daily-question-message",error.message,true);return;
+  }
+  message("admin-daily-question-message","Scheduled question deleted.");
+  await loadAdminDailyQuestions();
+  if(row.question_date===utcDateKey())await loadDailyQuestion(true);
+});
 async function loadAdminLists(){
   if(!isAdmin)return;
   const [q,r]=await Promise.all([db.rpc("admin_list_quizzes"),db.from("resources").select("*").order("created_at",{ascending:false})]);
@@ -4020,13 +4631,13 @@ async function loadAdminSchedules(){
   ]);
   if(classes.error||exams.error){
     const error=classes.error||exams.error;
-    scheduleDataLoaded=false;classSessions=[];mbExams=[];
-    scheduleLoadError=error.message;renderTimetable();renderExams();
+    scheduleDataLoaded=false;classSessions=[];mbExams=[];scheduleLoadError=error.message;
+    renderExamStudyPlan();renderExamReadiness();renderTimetable();renderExams();
     $("admin-class-list").textContent=$("admin-exam-list").textContent=error.message;
     return;
   }
   scheduleDataLoaded=true;scheduleLoadError=null;classSessions=classes.data||[];mbExams=exams.data||[];
-  renderTimetable();renderExams();
+  renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();
   $("admin-class-list").innerHTML=classSessions.length?classSessions.map(item=>`<article class="admin-item"><div><h3>${esc(item.title)}</h3><p>${esc(WEEKDAYS[Number(item.day_of_week)-1])} • ${esc(item.course)} • ${esc(formatTime(item.start_time))}–${esc(formatTime(item.end_time))} • ${esc(item.lecturer)}</p></div><div class="admin-actions"><button class="button button-outline" type="button" data-schedule-edit="class" data-id="${item.id}">Edit</button><button class="button button-light" type="button" data-schedule-delete="class" data-id="${item.id}">Delete</button></div></article>`).join(""):'<p class="muted">No classes have been added.</p>';
   $("admin-exam-list").innerHTML=mbExams.length?mbExams.map(item=>`<article class="admin-item"><div><h3>${esc(item.exam_name)} <span class="status-pill status-published">${esc(item.exam_type)}</span></h3><p>${esc(item.course)} • ${esc(formatDateTime(item.starts_at))} to ${esc(formatDateTime(item.ends_at))}</p></div><div class="admin-actions"><button class="button button-outline" type="button" data-schedule-edit="exam" data-id="${item.id}">Edit</button><button class="button button-light" type="button" data-schedule-delete="exam" data-id="${item.id}">Delete</button></div></article>`).join(""):'<p class="muted">No exams have been added.</p>';
 }
@@ -4078,21 +4689,41 @@ $("admin-quiz-form").onsubmit=async e=>{
   const isMockExam=$("admin-quiz-type").value==="mock_exam",scheduledValue=$("admin-quiz-scheduled-at").value;
   const scheduledAt=scheduledValue?new Date(scheduledValue):null;
   if(scheduledAt&&!Number.isFinite(scheduledAt.getTime())){message("admin-quiz-message","Enter a valid mock-exam availability date and time.",true);return}
-  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics:parseQuizTopics($("admin-quiz-topics").value),difficulty:$("admin-quiz-difficulty").value,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked,is_mock_exam:isMockExam,scheduled_at:scheduledAt?scheduledAt.toISOString():null};
-  let quizId=id?Number(id):null,res;
+  const topics=parseQuizTopics($("admin-quiz-topics").value);
+  let questionMappings;
+  try{questionMappings=parseQuizQuestionTopicMappings($("admin-quiz-question-topics").value,topics)}
+  catch(error){message("admin-quiz-message",error.message,true);return}
+  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics,difficulty:$("admin-quiz-difficulty").value,question_count:$("admin-quiz-question-count").value?Number($("admin-quiz-question-count").value):null,estimated_minutes:$("admin-quiz-estimated-minutes").value?Number($("admin-quiz-estimated-minutes").value):null,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked,is_mock_exam:isMockExam,scheduled_at:scheduledAt?scheduledAt.toISOString():null};
+  let quizId=id?Number(id):null,res,previewFieldsSaved=true;
   if(quizId)res=await db.from("quizzes").update(row).eq("id",quizId);
   else{
     res=await db.from("quizzes").insert(row).select("id").single();
     quizId=Number(res.data?.id)||null;
   }
+  if(res.error&&missingQuizPreviewColumn(res.error)){
+    const {question_count,estimated_minutes,...rowWithoutPreviewFields}=row;
+    previewFieldsSaved=false;
+    if(quizId)res=await db.from("quizzes").update(rowWithoutPreviewFields).eq("id",quizId);
+    else{
+      res=await db.from("quizzes").insert(rowWithoutPreviewFields).select("id").single();
+      quizId=Number(res.data?.id)||null;
+    }
+  }
   if(res.error){message("admin-quiz-message",res.error.message,true);return}
   if(!quizId){message("admin-quiz-message","Quiz saved, but its ID could not be confirmed; the hint was not saved.",true);return}
+  const topicResult=await db.rpc("admin_save_quiz_question_topics",{p_quiz_id:quizId,p_mappings:questionMappings});
+  if(topicResult.error){
+    message("admin-quiz-message",`Quiz saved, but question-topic mappings could not be saved: ${topicResult.error.message}`,true);
+    await loadAdminLists();await loadContent();return;
+  }
   const hintResult=await db.rpc("admin_save_quiz_hint",{p_quiz_id:quizId,p_hint:$("admin-quiz-hint").value});
   if(hintResult.error){
     message("admin-quiz-message",`Quiz saved, but its Hint Pass clue could not be saved: ${hintResult.error.message}`,true);
     await loadAdminLists();await loadContent();return;
   }
-  message("admin-quiz-message","Quiz and Hint Pass clue saved.");
+  message("admin-quiz-message",previewFieldsSaved
+    ?"Quiz and Hint Pass clue saved."
+    :"Quiz and Hint Pass clue saved. Question-count and time estimates were not saved because migration 12 is missing.");
   clearAdminForm("quiz");await loadAdminLists();await loadContent();
 };
 $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
@@ -4102,6 +4733,8 @@ $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
   const rows=selected.map(row=>({
     course:row.dataset.course,title:row.querySelector('[data-field="title"]').value.trim(),description:null,
     topics:parseQuizTopics(row.querySelector('[data-field="topics"]').value),
+    question_count:row.querySelector('[data-field="question-count"]').value?Number(row.querySelector('[data-field="question-count"]').value):null,
+    estimated_minutes:row.querySelector('[data-field="estimated-minutes"]').value?Number(row.querySelector('[data-field="estimated-minutes"]').value):null,
     difficulty:$("bulk-quiz-difficulty").value,google_form_url:row.querySelector('[data-field="url"]').value.trim(),
   google_form_id:row.querySelector('[data-field="form-id"]').value.trim()||null,is_published:$("bulk-quiz-published").checked,
   is_mock_exam:false,scheduled_at:null
@@ -4111,10 +4744,23 @@ $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
   const submit=$("admin-quiz-bulk-form").querySelector('[type="submit"]');
   submit.disabled=true;message("bulk-quiz-message",`Creating ${rows.length} quizzes…`);
   try{
-    const {error}=await db.from("quizzes").insert(rows);
-    if(error){message("bulk-quiz-message",error.message,true);return}
+    let result=await db.from("quizzes").insert(rows).select("id,course");
+    let previewFieldsSaved=true;
+    if(result.error&&missingQuizPreviewColumn(result.error)){
+      const rowsWithoutPreviewFields=rows.map(({question_count,estimated_minutes,...row})=>row);
+      result=await db.from("quizzes").insert(rowsWithoutPreviewFields).select("id,course");
+      previewFieldsSaved=false;
+    }
+    if(result.error){message("bulk-quiz-message",result.error.message,true);return}
+    if(!Array.isArray(result.data)||result.data.length!==rows.length){
+      console.error("Bulk quiz creation returned an unexpected number of inserted rows.",{expected:rows.length,created:result.data?.length});
+      message("bulk-quiz-message",`The database confirmed ${result.data?.length||0} of ${rows.length} quizzes. Refresh the lists before retrying to avoid duplicate entries.`,true);
+      await loadAdminLists();await loadContent();return;
+    }
     $("admin-quiz-bulk-form").reset();renderBulkQuizRows();
-    message("bulk-quiz-message",`${rows.length} quizzes created.`);
+    message("bulk-quiz-message",previewFieldsSaved
+      ?`${result.data.length} quizzes created and confirmed.`
+      :`${result.data.length} quizzes created and confirmed. Question-count and time estimates were not saved because migration 12 is missing.`);
     await loadAdminLists();await loadContent();
   }catch(error){message("bulk-quiz-message","Could not create quizzes: "+error.message,true)}
   finally{submit.disabled=false}
@@ -4277,7 +4923,7 @@ $("page-admin").addEventListener("click",async e=>{
   const edit=e.target.closest("[data-edit]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]");
   if(edit){
     const quiz=edit.dataset.edit==="quiz",row=(quiz?adminQuizzes:adminResources).find(x=>String(x.id)===edit.dataset.id);if(!row)return;
-    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-hint").value=row.hint||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-type").value=row.is_mock_exam?"mock_exam":"quiz";toggleAdminQuizSchedule();$("admin-quiz-scheduled-at").value=row.scheduled_at?asLocalDateTime(row.scheduled_at):"";$("admin-quiz-heading").textContent=row.is_mock_exam?"Edit course mock examination":"Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
+    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-hint").value=row.hint||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-question-topics").value="";void loadAdminQuestionTopics(row.id);$("admin-quiz-question-count").value=row.question_count||"";$("admin-quiz-estimated-minutes").value=row.estimated_minutes||"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-type").value=row.is_mock_exam?"mock_exam":"quiz";toggleAdminQuizSchedule();$("admin-quiz-scheduled-at").value=row.scheduled_at?asLocalDateTime(row.scheduled_at):"";$("admin-quiz-heading").textContent=row.is_mock_exam?"Edit course mock examination":"Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
     else{$("admin-resource-id").value=row.id;$("admin-resource-course").value=row.course;$("admin-resource-title").value=row.title;$("admin-resource-description").value=row.description||"";$("admin-resource-type").value=row.resource_type;$("admin-resource-url").value=row.resource_type==="textbook"?"":row.url||"";$("admin-resource-drive-url").value=row.resource_type==="textbook"?row.url||"":"";$("admin-resource-file-help").textContent=row.storage_path?`Current document: ${row.storage_path.split("/").pop()}. Leave empty to keep it, or select a replacement.`:"PDF, Word, PowerPoint or text documents up to 50 MB. Videos should be added as links.";$("admin-resource-published").checked=row.is_published;$("admin-resource-heading").textContent="Edit resource";$("admin-resource-form").scrollIntoView({behavior:"smooth"})}
   }
   if(toggle){const type=toggle.dataset.toggle,table=type==="quiz"?"quizzes":"resources",rows=type==="quiz"?adminQuizzes:adminResources,row=rows.find(x=>String(x.id)===toggle.dataset.id);if(!row)return;
@@ -4603,4 +5249,5 @@ function setupLeaderboardRealtime(){
       }
     });
 }
+initializeAdminTabs();
 init();
