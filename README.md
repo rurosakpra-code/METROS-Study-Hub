@@ -8,11 +8,17 @@
 - Email/password registration and login.
 - Five courses: Biochemistry, Histology, Physiology, Embryology and Gross Anatomy.
 - Google Forms quiz links.
+- Quiz previews show admin-entered question counts and estimated completion times when available.
+- A first-steps checklist with account-specific progress saved in the current browser.
+- A feedback form in Settings whose account-linked submissions are visible only to administrators.
 - Notes, textbook/reference and YouTube resource library, with textbooks grouped into collapsible course dropdowns.
 - Personal results history and course performance chart.
 - Quiz search and course/topic/difficulty filters, with per-account quiz favorites.
 - Course-level review recommendations, a weekly quiz target and CSV/printable progress reports.
 - Practice-score entry for private tracking.
+- Question of the Day in **Classes / exams**, with one admin-scheduled multiple-choice question per UTC date, a once-daily popup after the streak check-in, and an administrator on/off control.
+- Exam study plans generated from admin-set exam dates and the student's weekly study hours; generated tasks are saved on that browser.
+- Topic-level results based on individually tagged quiz questions, plus a transparent exam-readiness indicator using each course's latest five quiz scores against a 70% benchmark.
 - Permanent and rotating daily achievements, difficulty levels, progress tracking, and Gem/XP rewards.
 - A member-only Study Tools page with separate timetable creation and weekly-view sections, plus categorized flashcard decks and guided review.
 - Quiz unlocks cost 10 Gems; creating a flashcard deck costs 5 Gems, while adding cards is free.
@@ -35,9 +41,10 @@
 - A personal study task list on Home with due dates, completion tracking and clear-completed controls. Tasks are saved locally in the current browser for each signed-in account; they do not sync across devices.
 - An in-app notification centre for group announcements.
 - Expanded floating home-page group chat with a larger window, up to 300 recent messages, online and typing indicators, and private voice notes (up to 60 seconds / 5 MB) that expire after seven days.
-- Admin dashboard organized into collapsible management sections.
+- Admin dashboard organized into persistent tabs; Overview is the only collapsible section.
+- The Getting started guide is off by default and can be toggled on or off from Home.
 - Admin user directory for email invitations, bans/restores, protected account deletion and recent activity timelines.
-- Admin activity view for sign-ins, pages visited and approximate visible active time; typed content and chat messages are not collected.
+- Admin activity view for sign-ins, pages visited and approximate visible active time; activity logging does not collect keystrokes or chat messages. Feedback submitted through the dedicated form is account-linked and visible to administrators.
 - Users can permanently reset their own activity, active-time totals, streak and quiz results; admins can reset those records for all users with a typed confirmation. Profiles, accounts and course content are kept.
 - Admins can clear shared announcements and request clearing saved class/exam reminders for all users; browser-local reminders are removed the next time each user's notification centre syncs.
 - Admin switches for classes, exams, chat, quizzes, resources, leaderboards, manual scores, announcements and schedule/phone alerts.
@@ -99,6 +106,13 @@ Apply `schema.sql` first if it has not already been applied. Then back up the da
 9. `supabase/migrations/09_notification_expiration.sql` — Notification expiration rules.
 10. `supabase/migrations/10_functional_boosters_quiz_hints.sql` — Gem boosters and quiz hints.
 11. `supabase/migrations/11_activity_log_achievements_page.sql` — Allow activity logging on the Achievements page.
+12. `supabase/migrations/12_quiz_previews_student_feedback.sql` — Quiz preview estimates and administrator-only student feedback.
+13. `supabase/migrations/13_study_plans_daily_questions_topic_analytics.sql` — Admin-scheduled daily questions, private answer keys, per-question topic mappings and student-only topic analytics.
+14. `supabase/migrations/14_daily_question_feature_toggle.sql` — Adds the administrator-controlled Question of the Day setting.
+
+Apply migrations 12, 13 and 14 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
+
+Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. When enabled, the question popup appears at most once per signed-in account per UTC day, after the streak check-in; students can still open it from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
 
 Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
 
@@ -373,7 +387,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 
 - **One website, one backend:** Admin and student pages are parts of the same website and use the same Supabase project.
 - **Admin access:** The admin list is stored in `admin_users`; the browser only displays the admin tab after Supabase confirms membership. Database write policies independently enforce admin-only quiz/resource management.
-- **Admin activity:** Administrators can see users' email addresses, sign-in times, pages visited and approximate time while the site is visible. The activity log does not collect keystrokes, form contents or chat messages. Users are informed about this on the sign-in page; browser timing and page-close events are best-effort, not a tamper-proof audit trail.
+- **Admin activity and feedback:** Administrators can see users' email addresses, sign-in times, pages visited and approximate time while the site is visible. Activity logging does not collect keystrokes, general form contents or chat messages. Feedback a user chooses to submit is stored with that account and visible to administrators; deleting the account removes its feedback submissions. Users are informed about this on the sign-in page; browser timing and page-close events are best-effort, not a tamper-proof audit trail.
 - **Student data:** Students can read their own profile and their own attempt records. The leaderboard views expose only opted-in display names and verified academic statistics, not email addresses.
 - **Uploaded documents:** The `study-documents` bucket is private. Admins can upload/manage files, while authenticated students can download documents only when linked to a published resource.
 - **Leaderboard opt-in:** New profiles default to opted out. Students must choose to show their display name and verified statistics.
