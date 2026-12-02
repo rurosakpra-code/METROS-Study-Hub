@@ -2372,7 +2372,7 @@ function renderQuizzes(){
   });
   const categoryNames={"uncompleted":"locked or uncompleted quizzes","completed":"completed quizzes","mock-exams":"mock examinations"};
   $("quiz-category-description").textContent={
-    "uncompleted":"Available practice quizzes you have not completed yet. Some may require Gems or a prerequisite.",
+    "uncompleted":"Browse quizzes you have not completed. Locked quizzes show their contents, Gem cost, and prerequisites before you unlock.",
     "completed":"Review your recorded scores and answer reviews, or retake a completed quiz.",
     "mock-exams":"Comprehensive, course-based mock examinations published by your administrator."
   }[activeQuizCategory];
@@ -2389,16 +2389,23 @@ function renderQuizzes(){
     const completedAccess=completed&&(guest||alreadyUnlocked);
     const locked=!completedAccess&&(levelLocked||prerequisiteLocked||gemLocked);
     const requirements=[
-      levelLocked?`Level ${requiredLevel} required`:"",
-      prerequisiteLocked?"Complete prerequisite quiz":"",
-      gemLocked?`${gemCost} gems required`:""
+      currentProfileRole==="guest"?"Sign in with a member account to unlock":"",
+      levelLocked?`Reach Level ${requiredLevel} (you are Level ${currentProfileLevel})`:"",
+      prerequisiteLocked?`Complete "${prerequisiteQuiz?.title||"the prerequisite quiz"}" first`:"",
+      gemLocked?`Spend ${gemCost} Gems to unlock`:""
     ].filter(Boolean);
     const action=locked
       ?`<button class="button button-outline" type="button" data-unlock-quiz="${esc(quiz.id)}" ${currentProfileRole==="guest"||gemCost===0?"disabled":""}>${currentProfileRole==="guest"?"Member access required":gemCost?`Unlock for ${gemCost} Gems`:"Locked"}</button>`
       :`${completed?'<button class="button button-outline" type="button" data-quiz-progress>Review scores &amp; answers</button>':""}<button class="button button-primary" type="button" data-open-quiz="${esc(quiz.id)}">${completed?"Retake quiz":"Open Google Form ↗"}</button>`;
     const latest=quizAttempts[0],resultSummary=latest?`<p class="quiz-completion-summary">Latest result: ${Number(latest.score)} / ${Number(latest.total_marks)} (${(100*Number(latest.score)/Number(latest.total_marks)).toFixed(1)}%) · ${quizAttempts.length} attempt${quizAttempts.length===1?"":"s"}</p>`:"";
     const typeLabel=quiz.is_mock_exam?"Mock examination":"Practice quiz";
-    return `<article class="content-card quiz-gated-card ${locked?"is-locked":""} ${completed?"is-completed":""}"><span class="tag">${esc(quiz.course)} • ${esc(typeLabel)}${!quiz.is_mock_exam?` • ${esc(quiz.difficulty||"Practice")}`:""}</span><h3>${esc(quiz.title)}</h3><p>${esc(quiz.description||"Open the quiz to begin.")}</p>${resultSummary}${topics.length?`<div class="quiz-topic-tags">${topics.map(item=>`<span class="quiz-topic-tag">${esc(item)}</span>`).join("")}</div>`:""}${locked?`<div class="quiz-lock-overlay" role="status"><span aria-hidden="true">🔒</span><strong>Locked</strong><small>${requirements.map(esc).join(" • ")}</small></div>`:""}<div class="quiz-card-actions">${action}${!guest&&activeQuizCategory!=="completed"?`<button class="button button-outline quiz-favorite-button" type="button" data-favorite-quiz="${esc(quiz.id)}" aria-pressed="${favorite}" aria-label="${favorite?"Remove from":"Add to"} favorites: ${esc(quiz.title)}">${favorite?"★ Saved":"☆ Save"}</button>`:""}</div></article>`;
+    const unlockPreview=!completed?`<section class="quiz-unlock-preview" aria-label="Quiz access details">
+      <strong>${locked?"What you'll unlock":"Quiz access"}</strong>
+      <p>Access to <b>${esc(quiz.title)}</b> in Google Forms, with your attempts tracked in Results &amp; Progress.</p>
+      <span class="quiz-unlock-requirements-heading">${locked?"Before you unlock":"Status"}</span>
+      <ul>${(locked?requirements:["Available now — ready to open"]).map(requirement=>`<li>${esc(requirement)}</li>`).join("")}</ul>
+    </section>`:"";
+    return `<article class="content-card quiz-gated-card ${locked?"is-locked":""} ${completed?"is-completed":""}"><span class="tag">${esc(quiz.course)} • ${esc(typeLabel)}${!quiz.is_mock_exam?` • ${esc(quiz.difficulty||"Practice")}`:""}</span><h3>${esc(quiz.title)}</h3><p>${esc(quiz.description||"Open the quiz to begin.")}</p>${resultSummary}${topics.length?`<div class="quiz-topic-tags">${topics.map(item=>`<span class="quiz-topic-tag">${esc(item)}</span>`).join("")}</div>`:""}${unlockPreview}${locked?`<div class="quiz-lock-overlay" role="status"><span aria-hidden="true">🔒</span><strong>Locked</strong><small>${requirements.map(esc).join(" • ")}</small></div>`:""}<div class="quiz-card-actions">${action}${!guest&&activeQuizCategory!=="completed"?`<button class="button button-outline quiz-favorite-button" type="button" data-favorite-quiz="${esc(quiz.id)}" aria-pressed="${favorite}" aria-label="${favorite?"Remove from":"Add to"} favorites: ${esc(quiz.title)}">${favorite?"★ Saved":"☆ Save"}</button>`:""}</div></article>`;
   }).join(""):'<p class="panel">No quizzes match these filters. Try changing your search or filters.</p>';
 }
 function parseQuizTopics(value){
