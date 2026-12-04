@@ -11,6 +11,7 @@ const QUIZ_UNLOCK_GEM_COST = 10;
 const FLASHCARD_DECK_GEM_COST = 5;
 const DEFAULT_THEME_COLOR = "#087f8c";
 const LEADERBOARD_CACHE_TTL = 20_000;
+const PUBLIC_PROFILE_VISUAL_CACHE_TTL = 60_000;
 const PROFILE_PHOTO_BUCKET = "profile-photos";
 const PROFILE_PHOTO_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 const PROFILE_PHOTO_MAX_BYTES = 512 * 1024;
@@ -1253,6 +1254,14 @@ function setProfileIdentity(name){
 function profilePhotoKey(userId=currentUser?.id){
   return userId?`medstudy:profile-photo:${userId}`:null;
 }
+function invalidatePublicProfileVisuals(userId){
+  publicProfileVisuals.delete(userId);
+  leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
+  if(currentProfileRole!=="guest"&&currentUser){
+    if(!$("page-progress").classList.contains("hidden"))void renderLeaderboard(true);
+    if(!$("page-home").classList.contains("hidden"))void renderHomeLeaderboard();
+  }
+}
 function profilePhotoObjectPath(userId,storedUrl){
   if(!userId||typeof storedUrl!=="string"||!storedUrl)return null;
   let path=storedUrl.split("?")[0];
@@ -1414,6 +1423,7 @@ async function selectPresetAvatar(presetId){
   currentProfileGemSettings.equipped_items=equipped;
   currentProfileVisuals.equipped_items=equipped;
   currentProfileVisuals.avatar_url=null;
+  invalidatePublicProfileVisuals(currentUser.id);
   setProfilePhoto(null);
   document.querySelectorAll(".profile-avatar-option").forEach(button=>{const selected=button.dataset.presetAvatar===presetId;button.classList.toggle("is-selected",selected);button.setAttribute("aria-checked",String(selected))});
   message("profile-avatar-message",`${preset.label} avatar selected.`);
@@ -2900,6 +2910,7 @@ async function openPublicProfile(userId,rank){
   try{data.avatar_url=await signedProfilePhotoUrl(data.id,data.avatar_url)}
   catch(photoError){console.warn("Could not sign the public profile photo.",photoError);data.avatar_url=null}
   if(currentProfileRole==="guest")return;
+  data.visualsLoadedAt=Date.now();
   publicProfileVisuals.set(userId,data);
   const title=avatarTitle(data);
   const avatar=avatarMarkup(data.display_name,userId,"public-profile-avatar",data);
@@ -4295,7 +4306,7 @@ async function buyOrEquipShopItem(itemId){
   currentProfileGemSettings.equipped_items=equipped;
   currentProfileVisuals.equipped_items=equipped;
   if(item.slot==="avatar")selectedPresetAvatar=equipped.avatar||"";
-  publicProfileVisuals.delete(currentUser.id);
+  invalidatePublicProfileVisuals(currentUser.id);
   if(item.category==="themes"){
     applyCurrentShopTheme();
   }
@@ -4650,7 +4661,7 @@ $("profile-picture").addEventListener("change",async event=>{
     selectedPresetAvatar="";
     currentProfileGemSettings.equipped_items=equipped;
     currentProfileVisuals={avatar_url:photo,equipped_items:equipped};
-    publicProfileVisuals.delete(userId);
+    invalidatePublicProfileVisuals(userId);
     renderPresetAvatars();
     setProfilePhoto(photo);
     message("profile-photo-message","Profile picture uploaded successfully.");
@@ -4687,7 +4698,7 @@ $("remove-profile-picture").addEventListener("click",async()=>{
     if(profileError)throw profileError;
     profilePhotoUrlCache.delete(`${currentUser.id}/avatar.webp`);
     localStorage.removeItem(key);
-    currentProfileVisuals.avatar_url=null;publicProfileVisuals.delete(currentUser.id);
+    currentProfileVisuals.avatar_url=null;invalidatePublicProfileVisuals(currentUser.id);
     setProfilePhoto(null);
     renderPresetAvatars();
     message("profile-photo-message","Profile picture removed.");
@@ -4718,7 +4729,7 @@ $("profile-form").addEventListener("submit",async e=>{
     :profileAcademicFieldsAvailable?"Profile saved.":"Profile saved. Run the latest schema.sql to sync medical school and specialty details.";
   message("profile-message",error?error.message:successMessage,!!error);if(!error){
     if(!guest)$("settings-leaderboard-opt-in").checked=$("leaderboard-opt-in").checked;
-    setProfileIdentity(name);$("home-display-name").textContent=name;renderCurrentAvatar();publicProfileVisuals.delete(currentUser.id);
+    setProfileIdentity(name);$("home-display-name").textContent=name;renderCurrentAvatar();invalidatePublicProfileVisuals(currentUser.id);
     renderProfileOverview();
     $("home-class-name").textContent=$("class-name").value.trim()||"Class / year not set";
     if(!guest){renderLeaderboard();renderHomeLeaderboard()}
@@ -4922,10 +4933,12 @@ function leaderboardProgress(profile){
 }
 async function hydratePublicProfileVisuals(rows){
   if(currentProfileRole==="guest")return;
+  const now=Date.now();
   const ids=[...new Set(rows.map(row=>row.user_id).filter(id=>{
     if(!id)return false;
     const profile=publicProfileVisuals.get(id);
     if(!profile)return true;
+    if(!Number.isFinite(profile.visualsLoadedAt)||now-profile.visualsLoadedAt>=PUBLIC_PROFILE_VISUAL_CACHE_TTL)return true;
     const photo=profile.avatar_storage_path&&profilePhotoUrlCache.get(profile.avatar_storage_path);
     return !!profile.avatar_storage_path&&(!photo||photo.expiresAt<=Date.now()+30000);
   }))];
@@ -4939,7 +4952,10 @@ async function hydratePublicProfileVisuals(rows){
       profile.avatar_storage_path=profilePhotoObjectPath(profile.id,profile.avatar_url);
       try{profile.avatar_url=await signedProfilePhotoUrl(profile.id,profile.avatar_url)}
       catch(error){console.warn("Could not sign a member profile photo.",error);profile.avatar_url=null}
-      if(currentProfileRole!=="guest")publicProfileVisuals.set(profile.id,profile);
+      if(currentProfileRole!=="guest"){
+        profile.visualsLoadedAt=Date.now();
+        publicProfileVisuals.set(profile.id,profile);
+      }
     }));
   }catch(error){console.warn("Could not load leaderboard profile visuals.",error)}
 }
