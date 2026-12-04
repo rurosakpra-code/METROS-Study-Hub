@@ -9,6 +9,66 @@ const THEME_STYLE_BY_ID={
   "golden-stethoscope":"mixed"
 };
 
+const THEME_DESIGN_PROFILES={
+  "surgical-teal":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1rem",
+    borderStyle:"solid",shadowGlow:"0 0 0 1px rgba(8,127,140,.18)",
+    bgPattern:"radial-gradient(circle at 1px 1px, rgba(8,127,140,.08) 1px, transparent 1.4px)",
+    motionStyle:"snappy",motionEase:"cubic-bezier(.2,.7,.25,1)"
+  },
+  "sunset-rounds":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1.25rem",
+    borderStyle:"solid",shadowGlow:"0 0 28px rgba(235,154,120,.2)",
+    bgPattern:"radial-gradient(ellipse at 10% 12%, rgba(235,154,120,.16), transparent 42%), radial-gradient(ellipse at 90% 88%, rgba(184,90,62,.1), transparent 38%)",
+    motionStyle:"spring",motionEase:"cubic-bezier(.22,1.35,.42,1)"
+  },
+  "bioluminescent-ocean":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1.1rem",
+    borderStyle:"solid",shadowGlow:"0 0 30px rgba(53,219,232,.24)",
+    bgPattern:"radial-gradient(circle at 18% 24%, rgba(53,219,232,.16) 0 1px, transparent 2px), radial-gradient(circle at 74% 66%, rgba(53,219,232,.1) 0 2px, transparent 3px)",
+    motionStyle:"ambient",motionEase:"cubic-bezier(.2,.7,.25,1)"
+  },
+  "winter-wonder-ward":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1.2rem",
+    borderStyle:"solid",shadowGlow:"0 0 26px rgba(111,194,228,.22)",
+    bgPattern:"radial-gradient(circle at 16% 20%, rgba(255,255,255,.55) 0 1px, transparent 2px), radial-gradient(circle at 78% 68%, rgba(111,194,228,.2) 0 2px, transparent 3px)",
+    motionStyle:"ambient",motionEase:"cubic-bezier(.2,.7,.25,1)"
+  },
+  "spring-sakura-festival":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1.3rem",
+    borderStyle:"solid",shadowGlow:"0 0 26px rgba(232,133,173,.2)",
+    bgPattern:"radial-gradient(ellipse at 18% 12%, rgba(232,133,173,.18), transparent 38%), radial-gradient(ellipse at 82% 78%, rgba(255,208,223,.22), transparent 40%)",
+    motionStyle:"spring",motionEase:"cubic-bezier(.22,1.35,.42,1)"
+  },
+  "new-year-fireworks":{
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",radiusCard:"1.15rem",
+    borderStyle:"double",shadowGlow:"0 0 30px rgba(238,193,90,.2)",
+    bgPattern:"radial-gradient(circle at 18% 18%, rgba(238,193,90,.24) 0 1px, transparent 2px), radial-gradient(circle at 82% 38%, rgba(139,118,255,.2) 0 2px, transparent 3px)",
+    motionStyle:"spring",motionEase:"cubic-bezier(.22,1.35,.42,1)"
+  }
+};
+
+function themeDesignTokens(id,themeStyle,symbol){
+  const defaultProfiles={
+    single:{radiusCard:"1rem",borderStyle:"solid",motionStyle:"snappy",
+      bgPattern:"radial-gradient(circle at 1px 1px, rgba(23,43,58,.045) 1px, transparent 1.4px)"},
+    gradient:{radiusCard:"1.2rem",borderStyle:"solid",motionStyle:"spring",
+      bgPattern:"radial-gradient(ellipse at 12% 8%, rgba(255,255,255,.3), transparent 44%), linear-gradient(135deg, transparent 48%, rgba(255,255,255,.12) 49%, transparent 52%)"},
+    mixed:{radiusCard:"1rem",borderStyle:"double",motionStyle:"snappy",
+      bgPattern:"linear-gradient(135deg, rgba(255,255,255,.12) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.12) 75%, transparent 75%)"},
+    special:{radiusCard:"1.25rem",borderStyle:"solid",motionStyle:"ambient",
+      bgPattern:"radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.18), transparent 58%), radial-gradient(circle at 1px 1px, rgba(23,43,58,.035) 1px, transparent 1.4px)"}
+  };
+  const defaults=defaultProfiles[themeStyle]||defaultProfiles.single;
+  return {
+    fontDisplay:"Manrope, sans-serif",fontBody:"DM Sans, sans-serif",
+    radiusCard:defaults.radiusCard,borderStyle:defaults.borderStyle,
+    shadowGlow:"0 0 24px rgba(8,127,140,.16)",bgPattern:defaults.bgPattern,
+    motionStyle:defaults.motionStyle,motionEase:"cubic-bezier(.2,.7,.25,1)",
+    mascot:symbol||"✦",...(THEME_DESIGN_PROFILES[id]||{})
+  };
+}
+
 function darkenHexColor(hex,amount=.2) {
   const channels=[1,3,5].map(index=>parseInt(hex.slice(index,index+2),16));
   return "#"+channels.map(channel=>Math.round(channel*(1-amount)).toString(16).padStart(2,"0")).join("");
@@ -51,6 +111,7 @@ function shopPalette(values, accent, dark = false, themeStyle = "single") {
 function themeItem(id, name, price, rarity, symbol, description, lightAccent, darkAccent, light, dark, themeStyle=THEME_STYLE_BY_ID[id]||"single") {
   return {
     id, category: "themes", themeStyle, rarity, name, price, symbol, description,
+    designTokens:themeDesignTokens(id,themeStyle,symbol),
     colors: { light: lightAccent, dark: darkAccent },
     palette: {
       light: shopPalette(light, lightAccent, false, themeStyle),
@@ -90,12 +151,12 @@ const CREATIVE_THEME_SEEDS=[
   ["porcelain-observatory","Porcelain Observatory",110,"Starter","🏺","Cool porcelain surfaces with a precise cobalt signal.","single","#285aa5","#82b8f5","#e5e9f2","#172338","#c7d3e8","#263c5a"],
   ["pomegranate-ward","Pomegranate Ward",135,"Starter","🍎","A deep pomegranate canvas warmed by soft rosewood panels.","single","#a83d51","#f08a9c","#f0d7dc","#321923","#e6bdc5","#502633"],
   ["saffron-archive","Saffron Archive",155,"Starter","📚","A bookish saffron paper palette with roasted amber accents.","single","#9b6315","#efbd65","#f1dfb8","#352813","#e8c982","#4a351b"],
-  ["glacier-ward","Glacier Ward",175,"Starter","🧊","Glacial blue-green surfaces with clean alpine contrast.","single","#197b86","#6ed5d8","#d2eceb","#102c34","#b5ddda","#1b434b"],
+  ["glacier-ward","Glacier Ward",175,"Starter","❄️","Glacial blue-green surfaces with clean alpine contrast.","single","#197b86","#6ed5d8","#d2eceb","#102c34","#b5ddda","#1b434b"],
   ["midnight-inkwell","Midnight Inkwell",195,"Starter","🖋️","Ink-dark study panels and a bright fountain-pen blue.","single","#4057bd","#a5afff","#e0e3f7","#151a31","#c6cced","#24294a"],
   ["cobalt-corridor","Cobalt Corridor",220,"Rare","🔷","A saturated cobalt atmosphere inspired by tiled hospital halls.","single","#1f57a4","#79aef2","#cfddf1","#12233d","#b8cee9","#1b3555"],
   ["rosewater-rx","Rosewater Rx",245,"Rare","🧴","Muted rosewater surfaces with a confident berry-red accent.","single","#a13c68","#ec8db3","#f1dce5","#321926","#e5bfd1","#4b2639"],
   ["fern-and-folio","Fern & Folio",270,"Rare","🌱","Fern-green reading surfaces with a quiet herbal secondary tone.","single","#39734c","#84c99b","#d8e8d5","#14281b","#bdd9b8","#203d2a"],
-  ["plum-suture","Plum Suture",295,"Rare","🪡","A plum-toned theatre palette with a lilac instrument glint.","single","#713b8d","#c28ce2","#e4d7ec","#271832","#d1b8df","#382146"],
+  ["plum-suture","Plum Suture",295,"Rare","🧵","A plum-toned theatre palette with a lilac instrument glint.","single","#713b8d","#c28ce2","#e4d7ec","#271832","#d1b8df","#382146"],
   ["copper-circuit","Copper Circuit",320,"Rare","🟤","Burnished copper and charcoal for a tactile engineering feel.","single","#985127","#e4a46f","#ead8c7","#2f1e17","#d9bea4","#45291b"],
   ["alpine-mint","Alpine Mint",345,"Rare","🏔️","Alpine frost paired with clear mountain-mint highlights.","single","#277d70","#72cdb4","#d4ebe4","#112c29","#b8ddd1","#1a4038"],
   ["vermilion-studio","Vermilion Studio",370,"Epic","🎨","Painterly vermilion over warm studio-paper surfaces.","single","#b33e2d","#f18c6f","#f0d8c8","#351b18","#e7b9a2","#51251f"],
@@ -108,37 +169,37 @@ const CREATIVE_THEME_SEEDS=[
   ["copper-sunset","Copper Sunset",540,"Epic","🌆","A copper horizon blends into dusk plum and warm parchment.","gradient","#9a4f38","#e79a76","#edd4c4","#311b1a","#dec3c8","#4a2730"],
   ["mosslight-canopy","Mosslight Canopy",580,"Epic","🌳","Forest greens brighten into soft moss and sunlit leaf tones.","gradient","#47733a","#9fd477","#d9e7c7","#172619","#c9ddaa","#2a4024"],
   ["stardust-violet","Stardust Violet",620,"Legendary","✨","A cosmic violet gradient dotted with cool silver-blue panels.","gradient","#7049ac","#c2a0ff","#e1d8f1","#21172f","#cbd3eb","#33304e"],
-  ["glacier-coral","Glacier Coral",660,"Legendary","🪸","Glacier blue and coral pink drift together without competing.","gradient","#187488","#64c8dc","#d0e7eb","#10252d","#f0c3c4","#472b34"],
+  ["glacier-coral","Glacier Coral",660,"Legendary","🐠","Glacier blue and coral pink drift together without competing.","gradient","#187488","#64c8dc","#d0e7eb","#10252d","#f0c3c4","#472b34"],
   ["desert-supermoon","Desert Supermoon",700,"Legendary","🌕","Sandstone, moonlit mauve and a bold amber horizon.","gradient","#95601c","#edbd69","#ead7bc","#302415","#ddc8d8","#413049"],
   ["neon-reef","Neon Reef",750,"Legendary","🐠","Reef-green gradients glow against a dark tropical-water base.","gradient","#087e78","#43dfc2","#cceae2","#0b2025","#b4e1d7","#17413e"],
 
   ["cobalt-coral","Cobalt & Coral",390,"Epic","🔹","Confident cobalt and lively coral share balanced card surfaces.","mixed","#2859b7","#ff947e","#d6e0f3","#172239","#f0c5ba","#442b32"],
-  ["rosewood-cyan","Rosewood & Cyan",420,"Epic","🪵","Rosewood warmth meets crisp cyan for a modern clinical contrast.","mixed","#9b4055","#6ad6e1","#efdde0","#301a22","#c5e3e3","#193b43"],
+  ["rosewood-cyan","Rosewood & Cyan",420,"Epic","🌳","Rosewood warmth meets crisp cyan for a modern clinical contrast.","mixed","#9b4055","#6ad6e1","#efdde0","#301a22","#c5e3e3","#193b43"],
   ["lemon-lilac","Lemon & Lilac",450,"Epic","🍋","Citron yellow details offset soft violet and lavender panels.","mixed","#777621","#b6a0ef","#ecebc8","#242318","#d8c9ec","#332b43"],
-  ["pine-berry","Pine & Berry",480,"Epic","🫐","Evergreen structure paired with berry-toned highlights.","mixed","#2f704a","#df83aa","#d8e8d9","#14251b","#e5c4d2","#3e2633"],
+  ["pine-berry","Pine & Berry",480,"Epic","🍇","Evergreen structure paired with berry-toned highlights.","mixed","#2f704a","#df83aa","#d8e8d9","#14251b","#e5c4d2","#3e2633"],
   ["blue-hour-copper","Blue Hour & Copper",510,"Epic","🌃","A dusky blue framework with fine copper-orange details.","mixed","#315a9c","#e2a06b","#d8e1ef","#172239","#e8cfb4","#3c2b21"],
   ["tangerine-teal","Tangerine & Teal",550,"Epic","🍊","Bright tangerine and deep teal bring an editorial energy.","mixed","#b84e24","#4ec5ae","#f0d9c9","#311e19","#bde2da","#153934"],
-  ["lilac-citron","Lilac & Citron",590,"Epic","🪻","Soft lilac panes punctuated by sharp citron-green accents.","mixed","#7556a5","#a4c852","#e3dcef","#211a2d","#d8e2b9","#2c3822"],
+  ["lilac-citron","Lilac & Citron",590,"Epic","💜","Soft lilac panes punctuated by sharp citron-green accents.","mixed","#7556a5","#a4c852","#e3dcef","#211a2d","#d8e2b9","#2c3822"],
   ["ruby-and-jade","Ruby & Jade",630,"Legendary","💎","Jewel-like ruby and jade surfaces meet in a polished palette.","mixed","#a52f4b","#55ad7d","#f0d9dd","#321720","#b9ddc9","#1b3a2a"],
   ["ink-and-apricot","Ink & Apricot",670,"Legendary","🖊️","Near-black ink surfaces lit with warm apricot highlights.","mixed","#384e84","#e99a69","#dde2ef","#151b2a","#eed0ba","#422a21"],
-  ["cloudberry-cobalt","Cloudberry & Cobalt",710,"Legendary","🫐","Nordic berry blush meets a clear, cool cobalt structure.","mixed","#385da6","#d67793","#d9e1f1","#172138","#e8c7d0","#40242e"],
-  ["mauve-and-mint","Mauve & Mint",760,"Legendary","🪷","Muted mauve and fresh mint create a gentle dual-tone workspace.","mixed","#80527b","#64b99c","#e7dce8","#2a1c2a","#c6e0d4","#1b3b32"],
+  ["cloudberry-cobalt","Cloudberry & Cobalt",710,"Legendary","🍇","Nordic berry blush meets a clear, cool cobalt structure.","mixed","#385da6","#d67793","#d9e1f1","#172138","#e8c7d0","#40242e"],
+  ["mauve-and-mint","Mauve & Mint",760,"Legendary","🌸","Muted mauve and fresh mint create a gentle dual-tone workspace.","mixed","#80527b","#64b99c","#e7dce8","#2a1c2a","#c6e0d4","#1b3b32"],
 
   ["atlas-of-stars","Atlas of Stars",780,"Legendary","🗺️","A celestial chart in layered navy, antique gold and starlight.","special","#6d58b7","#c7b4ff","#e3e1f0","#121827","#ead9a9","#302a42"],
   ["prism-ward","Prism Ward",820,"Legendary","🔮","Prismatic color bands refract through a calm clinical canvas.","special","#604cb6","#c09fff","#dedcf2","#181626","#c4e8e8","#243943"],
-  ["hologram-greenhouse","Hologram Greenhouse",860,"Legendary","🪴","Translucent botanical greens with an iridescent violet sheen.","special","#367d65","#a0e9c4","#d9ebdf","#10251e","#ddc9ec","#30213b"],
+  ["hologram-greenhouse","Hologram Greenhouse",860,"Legendary","🌿","Translucent botanical greens with an iridescent violet sheen.","special","#367d65","#a0e9c4","#d9ebdf","#10251e","#ddc9ec","#30213b"],
   ["quartz-cathedral","Quartz Cathedral",900,"Legendary","💠","Mineral lilac and pale quartz evoke a quiet vaulted archive.","special","#6857a0","#b9a8ef","#e3deea","#211d2b","#d5c9e4","#33293d"],
   ["nebula-pharmacy","Nebula Pharmacy",940,"Legendary","🪐","A deep-space gradient with rare magenta and cyan glimmers.","special","#8550a8","#dc8fff","#e6d9ed","#191322","#c3e6e8","#203a46"],
   ["celestial-terracotta","Celestial Terracotta",980,"Legendary","🏺","Terracotta warmth framed by a midnight sky and pale star maps.","special","#a74e34","#f0a27d","#eed7cb","#2f1b1a","#d6c6df","#29253c"],
   ["aurora-vellum","Aurora Vellum",1020,"Legendary","📜","Archival vellum catches ribbons of emerald and northern-light blue.","special","#3e7772","#7de1ca","#e8dfc7","#172421","#c8ddd0","#1e3c3b"],
-  ["coral-constellation","Coral Constellation",1060,"Legendary","🪸","Coral reefs and star maps merge in an expressive night palette.","special","#a8475a","#f091a3","#f0d9dc","#2d1820","#d9c6e5","#24263b"],
-  ["goldleaf-xray","Goldleaf X-Ray",1100,"Legendary","🩻","Radiographic blue meets delicate antique-gold detailing.","special","#315c9f","#edc96d","#d6e0f0","#142039","#e9d8a7","#302a1d"],
-  ["deepsea-levitation","Deepsea Levitation",1150,"Legendary","🫧","Floating cyan light and ink-blue depth create a surreal ocean lab.","special","#147f92","#70e2ed","#d1e8ed","#0e1e2b","#b9e6e8","#163747"],
-  ["chromatic-anatomy","Chromatic Anatomy",1200,"Legendary","🫀","Anatomy-inspired jewel hues layered into a vivid special edition.","special","#9a3e68","#e7a1d4","#eddce7","#291726","#d2e8de","#1b3a30"]
+  ["coral-constellation","Coral Constellation",1060,"Legendary","🐠","Coral reefs and star maps merge in an expressive night palette.","special","#a8475a","#f091a3","#f0d9dc","#2d1820","#d9c6e5","#24263b"],
+  ["goldleaf-xray","Goldleaf X-Ray",1100,"Legendary","🔬","Radiographic blue meets delicate antique-gold detailing.","special","#315c9f","#edc96d","#d6e0f0","#142039","#e9d8a7","#302a1d"],
+  ["deepsea-levitation","Deepsea Levitation",1150,"Legendary","🌊","Floating cyan light and ink-blue depth create a surreal ocean lab.","special","#147f92","#70e2ed","#d1e8ed","#0e1e2b","#b9e6e8","#163747"],
+  ["chromatic-anatomy","Chromatic Anatomy",1200,"Legendary","❤️","Anatomy-inspired jewel hues layered into a vivid special edition.","special","#9a3e68","#e7a1d4","#eddce7","#291726","#d2e8de","#1b3a30"]
 ];
 
 window.SHOP_CATALOG = [
-  themeItem("surgical-teal", "Surgical Scrubs Teal", 50, "Starter", "🩺", "A calm, clean theatre-inspired workspace.", "#087f8c", "#52b8b0",
+  themeItem("surgical-teal", "Surgical Scrubs Teal", 50, "Starter", "💉", "A calm, clean theatre-inspired workspace.", "#087f8c", "#52b8b0",
     ["#eef7f4","#ffffff","#f7fbfa","#15352f","#5b716a","#d5e6df","#dff3ed"],
     ["#101b19","#172823","#20342e","#effaf4","#afc3b9","#345047","#1d3a33"]),
   themeItem("clinical-sky", "Clinical Sky Blue", 60, "Starter", "☁️", "Bright blue surfaces with a clear, airy feel.", "#2385c5", "#77b9e8",
@@ -147,7 +208,7 @@ window.SHOP_CATALOG = [
   themeItem("matcha-lounge", "Matcha Study Lounge", 70, "Starter", "🌿", "Soft botanical greens for long revision sessions.", "#668b4b", "#a4c785",
     ["#f3f7ef","#ffffff","#f8fbf5","#293a21","#6d7d63","#dce7d2","#e8f1df"],
     ["#151b12","#202b1b","#2b3925","#f3f8ee","#bdc9b3","#46553c","#263522"]),
-  themeItem("lavender-ward", "Lavender Ward", 80, "Starter", "🪻", "A gentle violet study space with cool lavender panels.", "#8068bd", "#b6a4df",
+  themeItem("lavender-ward", "Lavender Ward", 80, "Starter", "💜", "A gentle violet study space with cool lavender panels.", "#8068bd", "#b6a4df",
     ["#f5f2fb","#ffffff","#faf8fd","#302744","#746b86","#e2dcef","#eee8f8"],
     ["#191520","#261f32","#342b43","#f6f1fc","#c4b8d2","#51445f","#30263f"]),
   themeItem("warm-parchment", "Warm Parchment", 90, "Starter", "📜", "Warm paper, ink and soft amber accents.", "#a36a32", "#dda66f",
@@ -201,16 +262,16 @@ window.SHOP_CATALOG = [
   themeItem("azure-neuro", "Azure Neuro", 120, "Starter", "🧠", "A vivid cobalt study canvas with bright blue surfaces.", "#1d5bc4", "#79aaff",
     ["#dceafe","#edf4ff","#cddfff","#132d56","#435b80","#a8c0eb","#bcd3fa"],
     ["#0c1933","#132544","#1b3156","#edf4ff","#b7c8e3","#344f79","#223c67"]),
-  themeItem("cranberry-rounds", "Cranberry Rounds", 140, "Starter", "🩺", "Rich cranberry accents and visibly rose-tinted light surfaces.", "#b9314a", "#f17891",
+  themeItem("cranberry-rounds", "Cranberry Rounds", 140, "Starter", "💉", "Rich cranberry accents and visibly rose-tinted light surfaces.", "#b9314a", "#f17891",
     ["#ffe0e4","#fff0f2","#ffd0d8","#4b1820","#80515b","#ebb1bc","#f6bdc6"],
     ["#241116","#341921","#4a222d","#fff1f4","#d3b2b9","#69404d","#502532"]),
   themeItem("citrus-lab", "Citrus Lab", 160, "Starter", "🍋", "A bright citrus palette for energetic daytime revision.", "#878316", "#d9d96c",
     ["#f5f4c9","#fbf9df","#ecebaf","#3c3b0d","#6c6d31","#d5d599","#e7e7a0"],
     ["#1c1c0c","#2a2a12","#3b3b19","#f8f6dd","#c9c798","#57572c","#393916"]),
-  themeItem("arctic-blueprint", "Arctic Blueprint", 180, "Rare", "🩻", "Cool cyan-blue panels with a strong clinical-blue accent.", "#167c9a", "#62cbe3",
+  themeItem("arctic-blueprint", "Arctic Blueprint", 180, "Rare", "❄️", "Cool cyan-blue panels with a strong clinical-blue accent.", "#167c9a", "#62cbe3",
     ["#d5f1f8","#eaf9fc","#c6e8f2","#103747","#457282","#9ccbd8","#a9dce8"],
     ["#0b1c22","#132d37","#1b3d49","#eaf8fc","#aac4cb","#34545e","#1e515f"]),
-  themeItem("orchid-atrium", "Orchid Atrium", 200, "Rare", "🪻", "Deep orchid surfaces pair with soft plum and lilac accents.", "#8e3aaa", "#d394f1",
+  themeItem("orchid-atrium", "Orchid Atrium", 200, "Rare", "🌷", "Deep orchid surfaces pair with soft plum and lilac accents.", "#8e3aaa", "#d394f1",
     ["#f0ddfa","#f9edff","#e7c9f3","#42174d","#785482","#d4addf","#d9b2eb"],
     ["#1b1020","#2a1932","#392044","#faefff","#c9b2d1","#594168","#44214f"]),
   themeItem("tidal-glass", "Tidal Glass", 240, "Rare", "🌊", "A layered teal-to-mint gradient across the page and cards.", "#087f8c", "#60ddd1",
@@ -252,12 +313,21 @@ window.SHOP_CATALOG = [
   themeItem("marble-observatory", "Marble Observatory", 760, "Legendary", "🏛️", "A luminous mineral palette with layered stone-like gradients.", "#65599b", "#b4a1ef",
     ["#e6e1f1","#f4f0f8","#d2c9e3","#2d263e","#625b70","#b9b0c9","#e7d9bb"],
     ["#17151e","#252230","#342f40","#f5f1fa","#c2bbc9","#4d4658","#66563d"],"special"),
-  themeItem("botanical-glasshouse", "Botanical Glasshouse", 820, "Legendary", "🪴", "A vivid glasshouse palette with layered green botanical surfaces.", "#327d60", "#8bd4a8",
+  themeItem("botanical-glasshouse", "Botanical Glasshouse", 820, "Legendary", "🌿", "A vivid glasshouse palette with layered green botanical surfaces.", "#327d60", "#8bd4a8",
     ["#d8f1df","#eaf8ed","#c0e5ca","#173d2b","#4b7259","#9ec9aa","#b4e2bf"],
     ["#0c1d14","#152c1d","#203b2a","#edf8ef","#b4cbb9","#3a5b43","#28543a"],"special"),
   themeItem("holo-atlas", "Holo Atlas", 900, "Legendary", "🗺️", "An exclusive prismatic mix of violet, cyan and blue.", "#6057bd", "#a8a0ff",
     ["#e5e4ff","#f1f1ff","#d2dcff","#25244a","#5b5e82","#b6b7e5","#b9e8ef"],
     ["#131421","#202235","#2c3049","#f3f5ff","#b9bdd6","#454a68","#334f69"],"special"),
+  themeItem("winter-wonder-ward","Winter Wonder Ward",580,"Epic","🎄","Frosted clinic glass, snowflake patterns and a cool winter glow.","#387b9e","#78c7ed",
+    ["#e5f2f8","#f4fbff","#d7eaf3","#183342","#5b7785","#b8d5e0","#d9edf5"],
+    ["#101d27","#182b37","#223b48","#eefaff","#b0cad5","#3b5d6d","#1d3948"],"special"),
+  themeItem("spring-sakura-festival","Spring Sakura Festival",620,"Epic","🌸","Petal-pink glass, soft spring light and a playful blossom finish.","#a84f76","#ef9fc0",
+    ["#f7e5ec","#fff5f8","#efd3df","#432333","#806779","#dbb8ca","#f5dce7"],
+    ["#21151d","#30212b","#402b38","#fff2f8","#ceb9c5","#63495a","#482b3d"],"special"),
+  themeItem("new-year-fireworks","New Year Fireworks",720,"Legendary","🎆","Midnight-blue surfaces lit with celebratory gold and violet sparks.","#5961bd","#c1a8ff",
+    ["#e1e3f5","#f3f4fc","#d0d5ef","#242744","#5f6380","#b1b8df","#e9d9a6"],
+    ["#121523","#1d2336","#292f47","#f4f4fc","#b9bfd7","#414c6c","#443552"],"special"),
 
   ...CREATIVE_THEME_SEEDS.map(seededThemeItem),
 

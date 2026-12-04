@@ -10,6 +10,7 @@ create table if not exists public.profiles (
   full_name text,
   display_name text,
   leaderboard_opt_in boolean not null default false,
+  public_streak_opt_in boolean not null default false,
   theme_color text not null default '#087f8c' check (theme_color ~ '^#[0-9A-Fa-f]{6}$'),
   class_name text,
   medical_school text,
@@ -22,6 +23,7 @@ create table if not exists public.profiles (
 );
 alter table public.profiles add column if not exists display_name text;
 alter table public.profiles add column if not exists leaderboard_opt_in boolean not null default false;
+alter table public.profiles add column if not exists public_streak_opt_in boolean not null default false;
 alter table public.profiles add column if not exists theme_color text not null default '#087f8c' check (theme_color ~ '^#[0-9A-Fa-f]{6}$');
 alter table public.profiles add column if not exists class_name text;
 alter table public.profiles add column if not exists medical_school text;
@@ -160,6 +162,28 @@ create table if not exists public.user_study_streaks (
   current_streak integer not null default 0 check (current_streak>=0),
   longest_streak integer not null default 0 check (longest_streak>=current_streak),
   last_active_date date
+);
+
+create table if not exists public.user_birthday_preferences (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  birth_month smallint not null check (birth_month between 1 and 12),
+  birth_day smallint not null check (
+    birth_day between 1 and case
+      when birth_month=2 then 29
+      when birth_month in (4,6,9,11) then 30
+      else 31
+    end
+  ),
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.seasonal_celebration_views (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  event_id text not null check (event_id ~ '^[a-z0-9][a-z0-9_-]{0,79}$'),
+  event_year integer not null,
+  claimed_at timestamptz not null default now(),
+  primary key(user_id,event_id,event_year)
 );
 
 create table if not exists public.notifications (
@@ -305,6 +329,8 @@ alter table public.group_chat_messages enable row level security;
 alter table public.user_activity_log enable row level security;
 alter table public.user_activity_daily enable row level security;
 alter table public.user_study_streaks enable row level security;
+alter table public.user_birthday_preferences enable row level security;
+alter table public.seasonal_celebration_views enable row level security;
 
 create or replace function public.is_current_user_admin()
 returns boolean language sql stable security definer set search_path=public
@@ -361,57 +387,67 @@ end; $$;
 revoke all on function public.record_user_active_time(integer,text) from public;
 grant execute on function public.record_user_active_time(integer,text) to authenticated;
 
-create or replace function public.record_daily_study_streak(p_time_zone text default 'UTC')
-returns table(current_streak integer,longest_streak integer,last_active_date date,should_show boolean,streak_reset boolean)
-language plpgsql security definer set search_path=public
-as $$
-declare
-  current_user_id uuid:=auth.uid();
-  v_time_zone text:=coalesce(nullif(p_time_zone,''),'UTC');
-  v_today date;
-  v_current integer;
-  v_longest integer;
-  v_last_active date;
-  v_reset boolean:=false;
+-- Later migrations own upgraded versions of this RPC; preserve their return shape.
+do $schema$
 begin
-  if current_user_id is null then raise exception 'Sign-in required'; end if;
-  if not exists(select 1 from pg_catalog.pg_timezone_names where name=v_time_zone) then
-    raise exception 'Invalid time zone';
+  if to_regprocedure('public.record_daily_study_streak(text)') is null then
+    execute $create_function$
+      create function public.record_daily_study_streak(p_time_zone text default 'UTC')
+      returns table(current_streak integer,longest_streak integer,last_active_date date,should_show boolean,streak_reset boolean)
+      language plpgsql security definer set search_path=public
+      as $function$
+      declare
+        current_user_id uuid:=auth.uid();
+        v_time_zone text:=coalesce(nullif(p_time_zone,''),'UTC');
+        v_today date;
+        v_current integer;
+        v_longest integer;
+        v_last_active date;
+        v_reset boolean:=false;
+      begin
+        if current_user_id is null then raise exception 'Sign-in required'; end if;
+        if not exists(select 1 from pg_catalog.pg_timezone_names where name=v_time_zone) then
+          raise exception 'Invalid time zone';
+        end if;
+        v_today:=timezone(v_time_zone,now())::date;
+        perform pg_advisory_xact_lock(hashtext(current_user_id::text));
+
+        select streak.current_streak,streak.longest_streak,streak.last_active_date
+          into v_current,v_longest,v_last_active
+          from public.user_study_streaks streak
+          where streak.user_id=current_user_id
+          for update;
+
+        if found and v_last_active=v_today then
+          return query select v_current,v_longest,v_last_active,false,false;
+          return;
+        end if;
+
+        if not found then
+          v_current:=1;
+          v_longest:=1;
+        elsif v_last_active=v_today-1 then
+          v_current:=v_current+1;
+          v_longest:=greatest(v_longest,v_current);
+        else
+          v_reset:=v_current>0;
+          v_current:=1;
+          v_longest:=greatest(v_longest,v_current);
+        end if;
+
+        insert into public.user_study_streaks(user_id,current_streak,longest_streak,last_active_date)
+          values(current_user_id,v_current,v_longest,v_today)
+          on conflict(user_id) do update set
+            current_streak=excluded.current_streak,
+            longest_streak=excluded.longest_streak,
+            last_active_date=excluded.last_active_date;
+        return query select v_current,v_longest,v_today,true,v_reset;
+      end;
+      $function$;
+    $create_function$;
   end if;
-  v_today:=timezone(v_time_zone,now())::date;
-  perform pg_advisory_xact_lock(hashtext(current_user_id::text));
-
-  select streak.current_streak,streak.longest_streak,streak.last_active_date
-    into v_current,v_longest,v_last_active
-    from public.user_study_streaks streak
-    where streak.user_id=current_user_id
-    for update;
-
-  if found and v_last_active=v_today then
-    return query select v_current,v_longest,v_last_active,false,false;
-    return;
-  end if;
-
-  if not found then
-    v_current:=1;
-    v_longest:=1;
-  elsif v_last_active=v_today-1 then
-    v_current:=v_current+1;
-    v_longest:=greatest(v_longest,v_current);
-  else
-    v_reset:=v_current>0;
-    v_current:=1;
-    v_longest:=greatest(v_longest,v_current);
-  end if;
-
-  insert into public.user_study_streaks(user_id,current_streak,longest_streak,last_active_date)
-    values(current_user_id,v_current,v_longest,v_today)
-    on conflict(user_id) do update set
-      current_streak=excluded.current_streak,
-      longest_streak=excluded.longest_streak,
-      last_active_date=excluded.last_active_date;
-  return query select v_current,v_longest,v_today,true,v_reset;
-end; $$;
+end;
+$schema$;
 revoke all on function public.record_daily_study_streak(text) from public;
 grant execute on function public.record_daily_study_streak(text) to authenticated;
 
@@ -660,6 +696,13 @@ drop policy if exists "profile insert own" on public.profiles;
 create policy "profile insert own" on public.profiles for insert to authenticated with check (id=auth.uid());
 drop policy if exists "profile update own" on public.profiles;
 create policy "profile update own" on public.profiles for update to authenticated using (id=auth.uid()) with check (id=auth.uid());
+
+revoke all on public.user_birthday_preferences from public, anon, authenticated;
+grant select,insert,update,delete on public.user_birthday_preferences to authenticated;
+drop policy if exists "Users manage own birthday preference" on public.user_birthday_preferences;
+create policy "Users manage own birthday preference" on public.user_birthday_preferences
+  for all to authenticated using (user_id=auth.uid()) with check (user_id=auth.uid());
+revoke all on public.seasonal_celebration_views from public, anon, authenticated;
 
 drop policy if exists "admin read own membership" on public.admin_users;
 create policy "admin read own membership" on public.admin_users for select to authenticated using (user_id=auth.uid());

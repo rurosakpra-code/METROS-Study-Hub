@@ -100,13 +100,25 @@ function levelTitleFor(level){
   }
   return title;
 }
-let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],adminDailyQuestions=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,dailyQuestion=null,dailyQuestionCacheKey="",dailyQuestionLoadingKey="",dailyQuestionRequestId=0,adminQuestionTopicLoadId=0,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
-let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),profilePhotoUrlCache=new Map(),shopPreviewTimer=null,activeShopPreview=null,shopThemeStyle="all";
+let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,publicStreakSettingAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],adminDailyQuestions=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,dailyQuestion=null,dailyQuestionCacheKey="",dailyQuestionLoadingKey="",dailyQuestionRequestId=0,adminQuestionTopicLoadId=0,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
+let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),profilePhotoUrlCache=new Map(),shopPreviewTimer=null,activeShopPreview=null,shopThemeStyle="all",activeResourceTab="note",seasonalThemeSetting=null,seasonalThemeRefreshTimer=null,seasonalThemeSettingReady=false,seasonalCelebrationPending=false,seasonalReturnFocus=null,themeTransitionTimer=null;
+let seasonalCalendarSetting=null,birthdayPreference=null,birthdaySettingAvailable=true,seasonalCalendarFormDirty=false,seasonalPopupOpeningKey="",seasonalCelebrationShownKey="",seasonalCelebrationClaimedKey="";
 let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
 let onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};
+const SEASONAL_THEME_SETTING_KEY="seasonal_theme_override";
+const SEASONAL_CALENDAR_SETTING_KEY="seasonal_theme_calendar";
+const BUILTIN_SEASONAL_EVENTS=[
+  {id:"new-years-day",name:"New Year’s Day",month:1,day:1,theme_id:"new-year-fireworks"},
+  {id:"valentines",name:"Valentine’s Day",month:2,day:14,theme_id:"spring-sakura-festival"},
+  {id:"easter",name:"Easter",date:"easter",theme_id:"spring-sakura-festival"},
+  {id:"christmas",name:"Christmas",month:12,day:25,theme_id:"winter-wonder-ward"},
+  {id:"nigeria-independence",name:"Nigeria Independence Day",month:10,day:1,theme_id:"emerald-pharmacy"}
+];
+const THEME_STYLE_PROPERTIES=["--font-display","--font-body","--radius-card","--border-style","--shadow-glow","--bg-pattern","--motion-ease","--motion-duration"];
 let userBoosterStatus={},boosterStatusLoaded=false,boosterStatusUserId=null,boosterRefreshTimer=null,hintableQuizzes=[],revealedQuizHint=null,pendingBoosterActions=new Set();
 let dailyAchievementTimer=null;
-let dailyQuestionFeatureAvailable=false,dailyQuestionPopupPending=false;
+let dailyQuestionFeatureAvailable=false,dailyQuestionPopupPending=false,dailyQuestionPopupClaimKey="",dailyQuestionPopupClaimedKey="",dailyQuestionPopupManualKey="";
+let streakCelebrationPending=false,streakCelebrationPendingReset=false;
 let quizPreviewMetadataUnavailable=false;
 let activeFocusSessionId=null,focusTimerStarting=false,focusSessionRequestGeneration=0;
 let leaderboardRefreshTimer=null,leaderboardFallbackTimer=null,leaderboardRenderGeneration=0,leaderboardHtmlCache=new Map();
@@ -233,32 +245,80 @@ function renderDailyQuestion(){
     ?`<div class="daily-question-options-list">${optionList}</div>${feedback}`
     :`<form id="daily-question-answer-form"><fieldset><legend>Choose one answer</legend><div class="daily-question-options-list">${optionList}</div></fieldset><button class="button button-primary" type="submit">Submit answer</button></form>`}`;
 }
+function animateTabPanel(panel){
+  if(!panel)return;
+  panel.classList.remove("tab-panel-entering");
+  void panel.offsetWidth;
+  panel.classList.add("tab-panel-entering");
+  panel.addEventListener("animationend",()=>panel.classList.remove("tab-panel-entering"),{once:true});
+}
 function dailyQuestionPopupKey(){return currentUser?`medstudy:daily-question-popup:${currentUser.id}:${utcDateKey()}`:""}
-function openDailyQuestionPopup(automatic=false){
+function hasOpenPopup(){
+  return !!document.querySelector(".streak-modal.is-open,#public-profile-modal.is-open,#focus-modal.is-open,#seasonal-theme-modal.is-open,#settings-drawer[aria-hidden='false']");
+}
+function maybeOpenNextAutomaticPopup(){
+  if(!currentUser||!seasonalThemeSettingReady||streakCheckPending||hasOpenPopup())return;
+  if(seasonalPopupOpeningKey)return;
+  const celebration=activeSeasonalCelebration();
+  if(seasonalCelebrationPending&&celebration){void openSeasonalThemeCelebration(celebration);return}
+  if(streakCelebrationPending){
+    const wasReset=streakCelebrationPendingReset;
+    streakCelebrationPending=false;streakCelebrationPendingReset=false;
+    if(showStreakCelebration(true,wasReset))return;
+  }
+  if(dailyQuestionPopupPending)void openDailyQuestionPopup(true);
+}
+async function openDailyQuestionPopup(automatic=false){
   if(!currentUser||!dailyQuestion||!dailyQuestionFeatureAvailable||!featureEnabled("daily_question"))return;
   const modal=$("daily-question-modal");if(!modal)return;
-  if(automatic){
-    if(streakCheckPending||$("streak-modal").classList.contains("is-open")){dailyQuestionPopupPending=true;return}
-    const key=dailyQuestionPopupKey();
-    try{
-      if(localStorage.getItem(key)===utcDateKey()){dailyQuestionPopupPending=false;return}
-      localStorage.setItem(key,utcDateKey());
-    }catch(error){console.warn("Could not save the Question of the Day popup state.",error);return}
-  }else{
-    try{localStorage.setItem(dailyQuestionPopupKey(),utcDateKey())}
-    catch(error){console.warn("Could not save the Question of the Day popup state.",error)}
+  if(modal.classList.contains("is-open"))return;
+  const userId=currentUser.id,date=dailyQuestion.question_date,key=`${userId}:${date}`;
+  if(!automatic)dailyQuestionPopupManualKey=key;
+  if(!seasonalThemeSettingReady||streakCheckPending||hasOpenPopup()||seasonalPopupOpeningKey){
+    dailyQuestionPopupPending=true;maybeOpenNextAutomaticPopup();return;
   }
-  dailyQuestionPopupPending=false;
+  if(seasonalCelebrationPending&&activeSeasonalCelebration()){
+    dailyQuestionPopupPending=true;maybeOpenNextAutomaticPopup();return;
+  }
+  const manualRequest=dailyQuestionPopupManualKey===key;
+  let shouldShow=dailyQuestionPopupClaimedKey===key;
+  if(!shouldShow&&dailyQuestionPopupClaimKey===key)return;
+  if(!shouldShow){
+    dailyQuestionPopupClaimKey=key;
+    try{
+      const {data,error}=await db.rpc("claim_daily_question_popup",{p_question_date:date});
+      if(error)throw error;
+      shouldShow=data===true;
+    }catch(error){
+      console.error("Could not sync the Question of the Day popup state.",error);
+      message("daily-question-status",`Cross-device popup sync is unavailable: ${error.message}. Apply migration 16 to enable it.`,true);
+      try{
+        const localKey=`medstudy:daily-question-popup:${userId}:${date}`,alreadyShown=localStorage.getItem(localKey)===date;
+        if(!alreadyShown)localStorage.setItem(localKey,date);
+        shouldShow=manualRequest||!alreadyShown;
+      }catch(storageError){console.warn("Could not save the local Question of the Day popup state.",storageError);shouldShow=true}
+    }finally{
+      if(dailyQuestionPopupClaimKey===key)dailyQuestionPopupClaimKey="";
+    }
+    if(currentUser?.id!==userId||dailyQuestion?.question_date!==date)return;
+    if(shouldShow||manualRequest)dailyQuestionPopupClaimedKey=key;
+  }
+  if(automatic&&!shouldShow&&dailyQuestionPopupManualKey!==key){dailyQuestionPopupPending=false;return}
+  if(hasOpenPopup()){
+    dailyQuestionPopupPending=true;maybeOpenNextAutomaticPopup();return;
+  }
+  dailyQuestionPopupPending=false;dailyQuestionPopupManualKey="";
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
   $("daily-question-close").focus();
 }
 function closeDailyQuestionPopup(){
   const modal=$("daily-question-modal");if(!modal)return;
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
-  if(!document.querySelector(".streak-modal.is-open,.focus-modal.is-open"))document.body.classList.remove("dialog-open");
+  if(!document.querySelector(".streak-modal.is-open"))document.body.classList.remove("dialog-open");
+  maybeOpenNextAutomaticPopup();
 }
 function maybeOpenDailyQuestionPopup(){
-  if(dailyQuestionPopupPending&&!streakCheckPending&&!$("streak-modal").classList.contains("is-open"))openDailyQuestionPopup(true);
+  if(dailyQuestionPopupPending)maybeOpenNextAutomaticPopup();
 }
 async function loadDailyQuestion(force=false){
   if(!currentUser)return;
@@ -424,7 +484,7 @@ function renderOnboardingChecklist(){
   $("onboarding-summary").textContent=completeCount===steps.length
     ?"You're all set. You can reopen this guide any time."
     :`${completeCount} of ${steps.length} steps complete. Progress is saved on this browser for your account.`;
-  $("onboarding-progress-bar").style.width=`${steps.length?Math.round(100*completeCount/steps.length):0}%`;
+  $("onboarding-progress-bar").style.setProperty("--progress",String(steps.length?completeCount/steps.length:0));
   list.innerHTML=steps.map(step=>{
     const complete=onboardingProgress[step.id]===true;
     return `<li class="onboarding-step${complete?" is-complete":""}"><span class="onboarding-step-check" aria-hidden="true">${complete?"✓":""}</span><div><strong>${esc(step.title)}</strong><p>${esc(step.description)}</p></div><button class="button button-outline" type="button" ${complete?"disabled":""} ${step.page==="task"?'data-onboarding-task':'data-onboarding-page="'+esc(step.page)+'"'}>${complete?"Done":step.page==="task"?"Add task":"Open"}</button></li>`;
@@ -478,7 +538,9 @@ function applyUserPreferences(){
   renderHomeSectionOptions();
   applyHomeSectionPreferences();
   renderOnboardingChecklist();
-  if($("focus-duration"))$("focus-duration").value=String(userPreferences.focusDurationMinutes);
+  if($("focus-duration-hours")&&$("focus-duration-minutes")){
+    setDurationParts(userPreferences.focusDurationMinutes,$("focus-duration-hours"),$("focus-duration-minutes"));
+  }
   renderNotifications();
   applyShopPreviewOrEquipped();
   updateStreakMascots(studyStreak.current);
@@ -518,6 +580,64 @@ function fillSettingsForm(){
   $("settings-color-vision").value=userPreferences.colorVision;
   $("settings-device-name").textContent=`This browser · ${navigator.userAgentData?.platform||navigator.platform||"device"}`;
 }
+function renderBirthdayPreference(){
+  const enabled=$("settings-birthday-enabled"),month=$("settings-birthday-month"),day=$("settings-birthday-day");
+  if(!enabled||!month||!day)return;
+  const canEdit=currentProfileRole!=="guest";
+  enabled.checked=canEdit&&!!birthdayPreference?.enabled;
+  month.value=birthdayPreference?.month?String(birthdayPreference.month):"";
+  day.value=birthdayPreference?.day?String(birthdayPreference.day):"";
+  updateBirthdayFieldState();
+  const retry=$("settings-birthday-retry");
+  if(retry){retry.hidden=currentProfileRole==="guest"||birthdaySettingAvailable;retry.classList.toggle("hidden",retry.hidden)}
+  if(birthdaySettingAvailable)$("settings-birthday-help").textContent="Only month and day are stored privately; no birth year is collected. The celebration is shown only to you. February 29 birthdays celebrate on February 28 in non-leap years.";
+}
+async function loadBirthdayPreference(userId){
+  if(currentProfileRole==="guest")return;
+  try{
+    const {data,error}=await db.from("user_birthday_preferences")
+      .select("birth_month,birth_day,enabled").eq("user_id",userId).maybeSingle();
+    if(currentUser?.id!==userId)return;
+    if(error){
+      birthdaySettingAvailable=false;
+      const missingTable=error.code==="42P01"||error.code==="PGRST205"||/does not exist|schema cache/i.test(error.message||"");
+      $("settings-birthday-help").textContent=missingTable
+        ?"Birthday storage is not available to the app yet. Confirm migration 18 completed, then retry; if it was just applied, reload the study hub."
+        :`Birthday settings could not be loaded: ${error.message}`;
+      console.error("Could not load private birthday settings.",error);
+    }else{
+      birthdaySettingAvailable=true;
+      birthdayPreference=data?{
+        month:Number(data.birth_month),day:Number(data.birth_day),enabled:!!data.enabled
+      }:null;
+    }
+  }catch(error){
+    if(currentUser?.id!==userId)return;
+    birthdaySettingAvailable=false;
+    $("settings-birthday-help").textContent=`Birthday settings could not be loaded: ${error.message}`;
+    console.error("Could not load private birthday settings.",error);
+  }
+  renderBirthdayPreference();
+}
+$("settings-birthday-retry").addEventListener("click",async event=>{
+  if(!currentUser||currentProfileRole==="guest")return;
+  const button=event.currentTarget,userId=currentUser.id;
+  button.disabled=true;button.textContent="Checking…";
+  try{await loadBirthdayPreference(userId)}
+  finally{button.disabled=false;button.textContent="Retry birthday settings check"}
+});
+function validBirthday(month,day){
+  return Number.isInteger(month)&&Number.isInteger(day)&&day>=1&&day<=daysInMonth(2000,month);
+}
+function updateBirthdayFieldState(){
+  const enabled=$("settings-birthday-enabled"),month=$("settings-birthday-month"),day=$("settings-birthday-day");
+  if(!enabled||!month||!day)return;
+  const canEdit=currentProfileRole!=="guest";
+  enabled.disabled=!canEdit;
+  month.disabled=!canEdit||!enabled.checked;
+  day.disabled=!canEdit||!enabled.checked;
+}
+$("settings-birthday-enabled").addEventListener("change",updateBirthdayFieldState);
 function populateTimeZones(){
   const select=$("settings-timezone");
   const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["UTC","Africa/Kampala","Africa/Nairobi","Africa/Lagos","Europe/London","Europe/Paris","America/New_York","America/Los_Angeles","Asia/Dubai","Asia/Kolkata","Asia/Tokyo","Australia/Sydney"];
@@ -570,6 +690,26 @@ function formatDuration(milliseconds){
   if(days)return `${days}d ${hours%24}h`;
   if(hours)return `${hours}h ${mins%60}m`;
   return `${mins}m`;
+}
+function parseDurationParts(hoursInput,minutesInput,maxMinutes){
+  const hoursText=hoursInput.value.trim(),minutesText=minutesInput.value.trim();
+  if(!hoursText&&!minutesText)return {minutes:null,error:null};
+  const hours=hoursText===""?0:Number(hoursText),minutes=minutesText===""?0:Number(minutesText);
+  if(!Number.isInteger(hours)||hours<0||!Number.isInteger(minutes)||minutes<0||minutes>59){
+    return {minutes:null,error:"Enter whole hours and minutes from 0 to 59."};
+  }
+  const total=hours*60+minutes;
+  if(total<1||total>maxMinutes)return {minutes:null,error:`Choose a duration from 1 to ${formatDurationMinutes(maxMinutes)}.`};
+  return {minutes:total,error:null};
+}
+function setDurationParts(totalMinutes,hoursInput,minutesInput){
+  const total=Math.max(0,Number(totalMinutes)||0);
+  hoursInput.value=String(Math.floor(total/60));
+  minutesInput.value=String(total%60);
+}
+function formatDurationMinutes(totalMinutes){
+  const total=Math.max(0,Math.floor(Number(totalMinutes)||0)),hours=Math.floor(total/60),minutes=total%60;
+  return [hours?`${hours} hr${hours===1?"":"s"}`:"",minutes?`${minutes} min`:""].filter(Boolean).join(" ")||"0 min";
 }
 function loadWebsiteUsage(){
   try{const value=Number(localStorage.getItem(websiteUsageKey())||0);return Number.isFinite(value)&&value>0?value:0}
@@ -819,9 +959,9 @@ function closeStreakCelebration(){
   const modal=$("streak-modal");if(!modal)return;
   modal.querySelector("[data-streak-mascot]")?.classList.remove("is-celebrating");
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
-  if(!document.querySelector(".streak-modal.is-open,.focus-modal.is-open"))document.body.classList.remove("dialog-open");
+  if(!document.querySelector(".streak-modal.is-open"))document.body.classList.remove("dialog-open");
   flushQueuedLiveNotices();
-  maybeOpenDailyQuestionPopup();
+  maybeOpenNextAutomaticPopup();
 }
 function updateStreakMascots(days,selection=userPreferences.streakMascot){
   const stages=STREAK_MASCOTS.filter(item=>Number.isFinite(item.days));
@@ -847,13 +987,17 @@ function updateStreakMascots(days,selection=userPreferences.streakMascot){
   return mascot;
 }
 function showStreakCelebration(shouldShow,wasReset=false){
-  if(!shouldShow||!currentUser)return;
+  if(!shouldShow||!currentUser)return false;
+  if(!seasonalThemeSettingReady||streakCheckPending||(seasonalCelebrationPending&&activeSeasonalTheme())){
+    streakCelebrationPending=true;streakCelebrationPendingReset=wasReset;
+    maybeOpenNextAutomaticPopup();return false;
+  }
   const date=studyStreak.lastActiveDate||localDateKey();
   const storageKey=`medstudy:streak-celebrated:${currentUser.id}`,celebrationKey=`${storageKey}:${date}`;
-  if(lastStreakCelebrationKey===celebrationKey)return;
+  if(lastStreakCelebrationKey===celebrationKey)return false;
   lastStreakCelebrationKey=celebrationKey;
   try{
-    if(localStorage.getItem(storageKey)===date)return;
+    if(localStorage.getItem(storageKey)===date)return false;
     localStorage.setItem(storageKey,date);
   }catch(error){console.warn("Could not save the streak celebration state.",error)}
   const count=studyStreak.current;
@@ -878,6 +1022,7 @@ function showStreakCelebration(shouldShow,wasReset=false){
   countDisplay.classList.remove("is-celebrating");void countDisplay.offsetWidth;countDisplay.classList.add("is-celebrating");
   animateCountUp(countDisplay,count);
   playStreakSound();
+  return true;
 }
 let streakSoundAudio=null,streakSoundUrl=null;
 function setStreakSoundAudio(url){
@@ -951,7 +1096,7 @@ function renderStudyStreak(){
     ?`${current} consecutive day${current===1?"":"s"} so far. Your ${mascot.name.toLowerCase()} buddy is cheering you on; your longest streak is ${longest} day${longest===1?"":"s"}.`
     :"Visit each day to meet your study buddy and start building a streak.";
   const progress=current?current%7||7:0;
-  $("streak-progress-fill").style.width=`${progress/7*100}%`;
+  $("streak-progress-fill").style.setProperty("--progress",String(progress/7));
   $("streak-progress").querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(progress));
   $("streak-sync-status").textContent=studyStreak.syncStatus;
   renderProfileMetrics();
@@ -1004,7 +1149,7 @@ async function loadStudyStreak(){
       :"Cloud sync failed: "+error.message;
     studyStreak={current:local.current,longest:local.longest,lastActiveDate:local.lastActiveDate,freezeUsed:false,syncStatus:`This streak is stored on this browser only. ${syncMessage}`};
     renderStudyStreak();showStreakCelebration(local.shouldShow,local.streakReset);
-  }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices();maybeOpenDailyQuestionPopup()}}
+  }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices();maybeOpenNextAutomaticPopup()}}
 }
 function loadSentPhoneAlertIds(){
   try{const saved=JSON.parse(localStorage.getItem(sentClassPhoneAlertsKey())||"[]");return new Set(Array.isArray(saved)?saved.map(String):[])}
@@ -1294,7 +1439,7 @@ function renderProfileProgression(){
   $("profile-level-value").textContent=`Level ${currentProfileLevel} · ${title}`;
   $("profile-xp-value").textContent=`${currentProfileXp} XP`;
   $("profile-hero-level").textContent=`Level ${currentProfileLevel} · ${title} · ${currentProfileXp} XP`;
-  $("profile-xp-progress").style.width=`${progress}%`;
+  $("profile-xp-progress").style.setProperty("--progress",String(progress/100));
   $("profile-level-panel").querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(Math.floor(progress)));
   $("profile-next-level").textContent=`${remainingXp} XP to Level ${currentProfileLevel+1}. Claim achievements to earn XP.`;
 }
@@ -1683,13 +1828,14 @@ function openNavigation(){
   $("nav-menu-toggle").setAttribute("aria-label","Close menu");
   updateDrawerBackdrop();$("nav-menu-close").focus();
 }
-function closeSettings(){
+function closeSettings(resumeAutomaticPopups=false){
   $("settings-drawer").classList.remove("is-open");
   $("settings-drawer").setAttribute("aria-hidden","true");
   $("settings-toggle").setAttribute("aria-expanded","false");
   $("settings-streak-mascot").value=userPreferences.streakMascot;
   updateStreakMascots(studyStreak.current,userPreferences.streakMascot);
   updateDrawerBackdrop();
+  if(resumeAutomaticPopups)maybeOpenNextAutomaticPopup();
 }
 function openSettings(){
   if(currentProfileRole==="guest")return;
@@ -1752,9 +1898,9 @@ $("nav-menu-toggle").addEventListener("click",()=>{
 });
 $("nav-menu-close").addEventListener("click",closeNavigation);
 $("settings-toggle").addEventListener("click",()=>{
-  if($("settings-drawer").classList.contains("is-open"))closeSettings();else openSettings();
+  if($("settings-drawer").classList.contains("is-open"))closeSettings(true);else openSettings();
 });
-$("settings-close").addEventListener("click",closeSettings);
+$("settings-close").addEventListener("click",()=>closeSettings(true));
 $("drawer-backdrop").addEventListener("click",()=>{closeNavigation();closeSettings()});
 $("streak-modal-close").addEventListener("click",closeStreakCelebration);
 $("streak-modal-done").addEventListener("click",closeStreakCelebration);
@@ -1850,7 +1996,7 @@ $("focus-break").addEventListener("click",startFocusBreak);
 $("focus-floating-start").addEventListener("click",startFocusTimer);
 $("focus-floating-pause").addEventListener("click",pauseFocusTimer);
 $("focus-floating-reset").addEventListener("click",resetFocusTimer);
-$("focus-floating-exit").addEventListener("click",closeFocusMode);
+$("focus-floating-exit").addEventListener("click",()=>$("focus-floating-bar").classList.remove("is-active"));
 $("restore-streak-gems").addEventListener("click",async()=>{
   if(!currentUser||currentProfileRole==="guest")return;
   const {error}=await db.rpc("restore_streak",{p_cost:50,p_time_zone:userPreferences.timeZone});
@@ -1948,6 +2094,7 @@ document.querySelectorAll("[data-achievement-tab]").forEach(button=>button.addEv
   document.querySelectorAll(".achievement-panel").forEach(panel=>{
     const active=panel.id===`achievement-${tab}-panel`;
     panel.hidden=!active;panel.classList.toggle("hidden",!active);
+    if(active)animateTabPanel(panel);
   });
   if(tab==="daily")void renderDailyAchievements();
 }));
@@ -1994,18 +2141,86 @@ $("achievement-admin-list").addEventListener("click",async event=>{
     await loadAchievementAdmin();
   }
 });
-$("focus-duration").addEventListener("change",()=>{
-  const duration=Number($("focus-duration").value);
-  if(!Number.isInteger(duration)||duration<1||duration>180){
-    message("focus-save-status","Choose a focus duration from 1 to 180 minutes.",true);return;
+function saveFocusDurationFromInputs(){
+  const result=parseDurationParts($("focus-duration-hours"),$("focus-duration-minutes"),180);
+  if(result.error||result.minutes===null){
+    message("focus-save-status",result.error||"Choose a focus duration from 1 to 3 hours.",true);return;
   }
-  $("focus-duration").value=String(duration);
+  const duration=result.minutes;
+  setDurationParts(duration,$("focus-duration-hours"),$("focus-duration-minutes"));
   userPreferences.focusDurationMinutes=duration;
   if(!focusTimerInterval&&focusTimerPhase==="focus"&&!focusSessionStarted){
     focusRemainingSeconds=duration*60;renderFocusTimer();
   }
   void savePersonalPreferences({focusDurationMinutes:duration},"focus-save-status","Your focus duration synced to your account.");
+}
+["focus-duration-hours","focus-duration-minutes"].forEach(id=>$(id).addEventListener("change",saveFocusDurationFromInputs));
+document.querySelectorAll("[data-focus-preset]").forEach(button=>button.addEventListener("click",()=>{
+  if(button.disabled)return;
+  setDurationParts(Number(button.dataset.focusPreset),$("focus-duration-hours"),$("focus-duration-minutes"));
+  saveFocusDurationFromInputs();
+}));
+$("seasonal-theme-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!isAdmin)return;
+  const themeId=$("seasonal-theme-id").value,startText=$("seasonal-theme-start").value,endText=$("seasonal-theme-end").value;
+  const start=new Date(startText),end=new Date(endText);
+  if(!shopItem(themeId)||shopItem(themeId).category!=="themes"||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){
+    message("seasonal-theme-status","Choose a valid theme and an end time after the start time.",true);return;
+  }
+  const submit=event.submitter;
+  if(submit)submit.disabled=true;
+  try{
+    await saveSeasonalThemeSetting({theme_id:themeId,starts_at:start.toISOString(),ends_at:end.toISOString()});
+    message("seasonal-theme-status","Global seasonal theme saved. It will switch on for everyone during the selected window.");
+  }catch(error){message("seasonal-theme-status",`Could not save global seasonal theme: ${error.message}`,true)}
+  finally{if(submit)submit.disabled=false}
 });
+$("seasonal-calendar-form").addEventListener("input",()=>{seasonalCalendarFormDirty=true});
+$("seasonal-calendar-form").addEventListener("change",()=>{seasonalCalendarFormDirty=true});
+$("seasonal-calendar-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!isAdmin)return;
+  const result=readSeasonalCalendarForm();
+  if(result.error){message("seasonal-calendar-status",result.error,true);return}
+  const submit=event.submitter;if(submit)submit.disabled=true;
+  try{
+    await saveSeasonalCalendarSetting(result.setting);
+    seasonalCalendarFormDirty=false;
+    renderSeasonalCalendarAdmin();
+    message("seasonal-calendar-status","Recurring celebrations saved. Themes will activate on each member’s local celebration date.");
+  }catch(error){message("seasonal-calendar-status",`Could not save recurring celebrations: ${error.message}`,true)}
+  finally{if(submit)submit.disabled=false}
+});
+$("seasonal-custom-add").addEventListener("click",()=>{
+  const name=$("seasonal-custom-name").value.trim();
+  const month=Number($("seasonal-custom-month").value),day=Number($("seasonal-custom-day").value),themeId=$("seasonal-custom-theme").value;
+  if(!name||name.length>60||!Number.isInteger(month)||!Number.isInteger(day)||day<1||day>daysInMonth(2000,month)||shopItem(themeId)?.category!=="themes"){
+    message("seasonal-calendar-status","Enter a name, valid annual month/day, and celebration theme.",true);return;
+  }
+  const id=`custom-${createSeasonalEventId()}`;
+  $("seasonal-custom-events").insertAdjacentHTML("beforeend",seasonalCustomEventRow({id,name,month,day,theme_id:themeId,enabled:true}));
+  $("seasonal-custom-name").value="";$("seasonal-custom-month").value="";$("seasonal-custom-day").value="";
+  seasonalCalendarFormDirty=true;message("seasonal-calendar-status","");
+});
+$("seasonal-custom-events").addEventListener("click",event=>{
+  const remove=event.target.closest("[data-remove-seasonal-event]");
+  if(!remove)return;
+  remove.closest("[data-seasonal-event-row]")?.remove();seasonalCalendarFormDirty=true;
+});
+$("seasonal-theme-end-now").addEventListener("click",async()=>{
+  if(!isAdmin)return;
+  const button=$("seasonal-theme-end-now");button.disabled=true;
+  try{
+    await saveSeasonalThemeSetting(null);
+    seasonalCelebrationPending=false;
+    closeSeasonalThemeCelebration();
+    message("seasonal-theme-status","The one-time override ended. Any recurring holiday or personal birthday celebration remains active.");
+  }catch(error){message("seasonal-theme-status",`Could not end the global theme: ${error.message}`,true)}
+  finally{button.disabled=false}
+});
+$("seasonal-theme-close").addEventListener("click",closeSeasonalThemeCelebration);
+$("seasonal-theme-done").addEventListener("click",closeSeasonalThemeCelebration);
 document.addEventListener("click",event=>{
   if(!event.target.closest(".notification-wrap"))closeNotificationPanel();
   if(!event.target.closest("#main-navigation")&&!event.target.closest("#nav-menu-toggle"))closeNavigation();
@@ -2018,7 +2233,7 @@ document.addEventListener("click",event=>{
   if(recentLink)recordRecentItem(recentLink.dataset.recentKind,recentLink.dataset.recentId);
 },true);
 document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"){closeNavigation();closeSettings();closeNotificationPanel();closeGroupChat();closeStreakCelebration();closeFocusMode();closePublicProfile()}
+  if(event.key==="Escape"){closeNavigation();closeSettings();closeNotificationPanel();closeGroupChat();closeStreakCelebration();closeFocusMode();closeSeasonalThemeCelebration();closePublicProfile()}
 });
 function renderFocusTimer(){
   const total=Math.max(0,focusRemainingSeconds),minutes=Math.floor(total/60),seconds=total%60;
@@ -2032,7 +2247,16 @@ function renderFocusTimer(){
   $("focus-pause").disabled=!focusTimerInterval;
   $("focus-reset").disabled=focusTimerStarting;
   $("focus-break").disabled=focusTimerStarting;
-  $("focus-duration").disabled=!!focusTimerInterval||(focusTimerPhase==="break"&&total>0);
+  const durationLocked=!!focusTimerInterval||(focusTimerPhase==="break"&&total>0);
+  $("focus-duration-hours").disabled=durationLocked;
+  $("focus-duration-minutes").disabled=durationLocked;
+  const configuredDuration=parseDurationParts($("focus-duration-hours"),$("focus-duration-minutes"),180);
+  document.querySelectorAll("[data-focus-preset]").forEach(button=>{
+    const active=configuredDuration.minutes===Number(button.dataset.focusPreset);
+    button.disabled=durationLocked;
+    button.setAttribute("aria-pressed",String(active));
+    button.classList.toggle("is-active",active);
+  });
 }
 function playFocusTimerChime(){
   if(currentProfileGemSettings.equipped_items?.chime!=="pomodoro-chimes")return;
@@ -2052,25 +2276,27 @@ function playFocusTimerChime(){
 }
 function openFocusMode(){
   if(currentProfileRole==="guest")return;
-  if(!focusSessionStarted&&focusTimerPhase==="focus")focusRemainingSeconds=userPreferences.focusDurationMinutes*60;
+  if(!focusSessionStarted&&!focusTimerInterval&&focusTimerPhase==="focus")focusRemainingSeconds=userPreferences.focusDurationMinutes*60;
   renderFocusTimer();
   $("focus-modal").classList.add("is-open");$("focus-modal").setAttribute("aria-hidden","false");
-  if($("focus-floating-bar"))$("focus-floating-bar").classList.add("is-active");
-  document.body.classList.add("dialog-open");$("focus-start").focus();
+  if($("focus-floating-bar"))$("focus-floating-bar").classList.toggle("is-active",!!focusTimerInterval||focusSessionStarted);
+  $("focus-start").focus();
 }
 function closeFocusMode(){
   const modal=$("focus-modal");if(!modal?.classList.contains("is-open"))return;
-  if(focusTimerStarting){focusSessionRequestGeneration++;focusTimerStarting=false}
-  pauseFocusTimer();
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
-  if($("focus-floating-bar"))$("focus-floating-bar").classList.remove("is-active");
-  if(!$("streak-modal").classList.contains("is-open"))document.body.classList.remove("dialog-open");
+  if($("focus-floating-bar"))$("focus-floating-bar").classList.toggle("is-active",!!focusTimerInterval||focusSessionStarted||focusTimerStarting);
   $("focus-mode-open").focus({preventScroll:true});
+  maybeOpenNextAutomaticPopup();
 }
 async function startFocusTimer(){
   if(currentProfileRole==="guest"||focusTimerInterval||focusTimerStarting)return;
+  const configuredDuration=parseDurationParts($("focus-duration-hours"),$("focus-duration-minutes"),180);
+  if(configuredDuration.error||configuredDuration.minutes===null){
+    message("focus-save-status",configuredDuration.error||"Choose a focus duration from 1 to 3 hours.",true);return;
+  }
   if(focusRemainingSeconds<=0){
-    focusTimerPhase="focus";focusRemainingSeconds=Number($("focus-duration").value)*60;
+    focusTimerPhase="focus";focusRemainingSeconds=configuredDuration.minutes*60;
   }
   if(!Number.isFinite(focusRemainingSeconds)||focusRemainingSeconds<1){
     message("focus-save-status","Choose a valid focus duration before starting.",true);return;
@@ -2096,6 +2322,7 @@ async function startFocusTimer(){
     }
   }
   focusSessionStarted=focusTimerPhase==="focus";focusEndsAt=Date.now()+focusRemainingSeconds*1000;
+  if($("focus-floating-bar"))$("focus-floating-bar").classList.add("is-active");
   focusTimerInterval=setInterval(()=>{
     focusRemainingSeconds=Math.max(0,Math.ceil((focusEndsAt-Date.now())/1000));
     if(focusRemainingSeconds===0){
@@ -2123,7 +2350,12 @@ function resetFocusTimer(){
     void cancelFocusSession(sessionId);
   }
   pauseFocusTimer();focusTimerPhase="focus";focusSessionStarted=false;
-  focusRemainingSeconds=Number($("focus-duration").value)*60;renderFocusTimer();
+  const configuredDuration=parseDurationParts($("focus-duration-hours"),$("focus-duration-minutes"),180);
+  if(configuredDuration.minutes===null||configuredDuration.error){
+    setDurationParts(userPreferences.focusDurationMinutes,$("focus-duration-hours"),$("focus-duration-minutes"));
+    focusRemainingSeconds=userPreferences.focusDurationMinutes*60;
+  }else focusRemainingSeconds=configuredDuration.minutes*60;
+  renderFocusTimer();
 }
 function startFocusBreak(){
   if(currentProfileRole==="guest")return;
@@ -2172,7 +2404,7 @@ function showPage(page,skipDataLoad=false){
   if(page==="home"&&currentProfileRole!=="guest"&&featureEnabled("leaderboards")&&!skipDataLoad)renderHomeLeaderboard();
   if(page==="resources"){
     if(!skipDataLoad)renderResources();
-    void loadDriveFiles();
+    if(activeResourceTab==="textbook")void loadDriveFiles();
   }
   if(page==="study-tools"&&!skipDataLoad)void loadStudySchedules();
   if(!skipDataLoad){
@@ -2181,6 +2413,10 @@ function showPage(page,skipDataLoad=false){
   }
 }
 function signedOut(){
+  if(seasonalThemeRefreshTimer){clearInterval(seasonalThemeRefreshTimer);seasonalThemeRefreshTimer=null}
+  seasonalThemeSetting=null;seasonalThemeSettingReady=false;seasonalCelebrationPending=false;
+  seasonalCalendarSetting=null;birthdayPreference=null;birthdaySettingAvailable=true;seasonalCalendarFormDirty=false;seasonalPopupOpeningKey="";seasonalCelebrationShownKey="";seasonalCelebrationClaimedKey="";
+  streakCelebrationPending=false;streakCelebrationPendingReset=false;dailyQuestionPopupClaimKey="";dailyQuestionPopupClaimedKey="";dailyQuestionPopupManualKey="";
   if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
   userBoosterStatus={};boosterStatusLoaded=false;boosterStatusUserId=null;hintableQuizzes=[];revealedQuizHint=null;pendingBoosterActions.clear();
   leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
@@ -2198,8 +2434,8 @@ function signedOut(){
   $("admin-user-count").textContent="";$("admin-user-message").textContent="";
   $("admin-user-activity").classList.add("hidden");$("admin-user-activity-content").textContent="";
   if(currentUser)clearSessionStartedAt(currentUser.id);
-  queuedLiveNotices=[];streakCheckPending=false;dailyQuestionPopupPending=false;dailyQuestionFeatureAvailable=false;studyTasks=[];studyTasksAvailable=true;adminDailyQuestions=[];dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionLoadingKey="";dailyQuestionRequestId++;message("daily-question-status","");closeDailyQuestionPopup();renderDailyQuestion();studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();renderStudyTasks();
-  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";featureSettings.daily_question=false;unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
+  queuedLiveNotices=[];streakCheckPending=false;dailyQuestionPopupPending=false;dailyQuestionFeatureAvailable=false;studyTasks=[];studyTasksAvailable=true;adminDailyQuestions=[];dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionLoadingKey="";dailyQuestionRequestId++;message("daily-question-status","");closeDailyQuestionPopup();renderDailyQuestion();studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();resetFlashcardCardEditor();renderStudyTasks();
+  closeGroupChat();closeStreakCelebration();closeFocusMode();closeSeasonalThemeCelebration();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";featureSettings.daily_question=false;unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
   currentProfileXp=0;renderProfileProgression();
   groupChatMessages=[];groupChatPresence=[];chatAudioUrlCache.clear();
   document.body.classList.remove("guest-mode");
@@ -2230,7 +2466,10 @@ async function signedIn(user){
   }
   if(currentUser?.id===user.id&&!$("app-view").classList.contains("hidden"))return;
   leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
-  currentUser=user;
+  currentUser=user;seasonalThemeSettingReady=false;seasonalCelebrationPending=false;
+  seasonalThemeSetting=null;seasonalCalendarSetting=null;birthdayPreference=null;birthdaySettingAvailable=true;seasonalCalendarFormDirty=false;seasonalPopupOpeningKey="";seasonalCelebrationShownKey="";seasonalCelebrationClaimedKey="";
+  streakCelebrationPending=false;streakCelebrationPendingReset=false;dailyQuestionPopupPending=false;
+  dailyQuestionPopupClaimKey="";dailyQuestionPopupClaimedKey="";dailyQuestionPopupManualKey="";
   try{
     const {data,error}=await db.from("profiles").select("role").eq("id",user.id).single();
     if(error)throw error;
@@ -2263,7 +2502,12 @@ async function signedIn(user){
   courseSelects();if(currentProfileRole!=="guest")startUsageTracking();showPage("home",true);
   if(currentProfileRole!=="guest")studyStreak.syncStatus="Checking your streak…";renderStudyStreak();
   streakCheckPending=currentProfileRole!=="guest";const profileLoad=loadProfile(),streakLoad=currentProfileRole==="guest"?Promise.resolve():profileLoad.catch(error=>console.error("Could not load settings before the study streak.",error)).then(()=>loadStudyStreak());
-  void loadGemsProfile();
+  void Promise.all([
+    loadGemsProfile().catch(error=>{console.warn("Could not load the Gem profile before seasonal settings.",error);return false}),
+    profileLoad.catch(error=>{console.warn("Could not load profile preferences before seasonal celebrations.",error);return false})
+  ])
+    .then(()=>loadSeasonalThemeSetting()).catch(error=>console.error("Could not initialize seasonal celebrations.",error));
+  startSeasonalThemeRefresh();
   const accessSetup=Promise.allSettled([checkAdmin(),loadFeatureSettings()]);
   const dataLoads=Promise.allSettled([loadContent(),loadAttempts(),profileLoad,
     currentProfileRole==="guest"?Promise.resolve(true):loadNotifications(),
@@ -2280,7 +2524,12 @@ async function signedIn(user){
   });
 }
 $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
-async function checkAdmin(){const {data,error}=await db.rpc("is_current_user_admin");isAdmin=!error&&data===true;$("admin-nav").classList.toggle("hidden",!isAdmin);$("settings-admin-link").classList.toggle("hidden",!isAdmin)}
+async function checkAdmin(){
+  const {data,error}=await db.rpc("is_current_user_admin");
+  isAdmin=!error&&data===true;
+  $("admin-nav").classList.toggle("hidden",!isAdmin);$("settings-admin-link").classList.toggle("hidden",!isAdmin);
+  renderSeasonalThemeAdmin();
+}
 function renderCourses(){
   const icons={"Biochemistry":"⚗","Histology":"◉","Physiology":"♡","Embryology":"✳","Gross Anatomy":"⌘"};
   $("course-grid").innerHTML=COURSES.map(c=>`<article class="course-card"><div>${icons[c]}</div><h3>${c}</h3><p>Quizzes and learning materials for ${c.toLowerCase()}.</p><button class="button button-outline" data-course="${esc(c)}">Explore course</button></article>`).join("");
@@ -2310,6 +2559,7 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="hidden")recordWebsiteUsage(true);
   else{
     usageLastTick=Date.now();
+    void loadSeasonalThemeSetting();
     if(Date.now()-getSessionStartedAt(currentUser.id)>=SESSION_MAX_AGE)void expireAuthSession();
   }
 });
@@ -2319,7 +2569,8 @@ function renderBulkQuizRows(){
     <label>Google Forms responder URL<input class="bulk-course-input" data-field="url" type="url" placeholder="https://docs.google.com/forms/..." required disabled></label>
     <label>Topics (optional)<input class="bulk-course-input" data-field="topics" maxlength="300" placeholder="Cell biology, membranes" disabled></label>
     <label>Question count (optional)<input class="bulk-course-input" data-field="question-count" type="number" min="1" max="5000" step="1" disabled></label>
-    <label>Estimated minutes (optional)<input class="bulk-course-input" data-field="estimated-minutes" type="number" min="1" max="600" step="1" disabled></label>
+    <div class="duration-input-pair"><label>Estimated hours (optional)<input class="bulk-course-input" data-field="estimated-hours" type="number" min="0" max="10" step="1" disabled></label>
+    <label>Estimated minutes (optional)<input class="bulk-course-input" data-field="estimated-minutes" type="number" min="0" max="59" step="1" disabled></label></div>
     <label>Google Form ID (optional)<input class="bulk-course-input" data-field="form-id" disabled></label></fieldset>`).join("");
   document.querySelectorAll(".bulk-course-toggle").forEach(toggle=>toggle.addEventListener("change",()=>{
     toggle.closest(".bulk-quiz-course").querySelectorAll(".bulk-course-input").forEach(input=>{input.disabled=!toggle.checked});
@@ -2653,12 +2904,39 @@ async function openPublicProfile(userId,rank){
   const title=avatarTitle(data);
   const avatar=avatarMarkup(data.display_name,userId,"public-profile-avatar",data);
   const level=Math.max(1,Number(data.level)||1);
-  $("public-profile-content").innerHTML=`<div class="public-profile-hero">${avatar}<p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${esc(data.display_name||"Student")}</h2>${title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:""}<div class="public-profile-stats"><span><strong>#${rank||"—"}</strong>Leaderboard rank</span><span><strong>${level}</strong>Level · ${esc(levelTitleFor(level))}</span><span><strong>${Number(data.xp)||0}</strong>XP</span></div><dl><dt>School</dt><dd>${esc(data.school||"Not set")}</dd><dt>Clinical interests</dt><dd>${esc(data.clinical_interests||"Not set")}</dd></dl></div>`;
+  let studyStatsMarkup="";
+  try{
+    const {data:statsData,error:statsError}=await db.rpc("get_public_member_study_stats",{p_user_id:userId});
+    if(statsError)throw statsError;
+    const stats=Array.isArray(statsData)?statsData[0]:statsData;
+    if(!stats)throw new Error("No public study statistics were returned.");
+    const streakValue=stats.current_streak===null||stats.current_streak===undefined?"Private":`${Math.max(0,Number(stats.current_streak)||0)} days`;
+    const topCourseAverage=stats.top_course&&stats.top_course_average!==null&&stats.top_course_average!==undefined
+      ?`<small>Average ${esc(Number(stats.top_course_average).toFixed(1))}%</small>`:"";
+    studyStatsMarkup=`<section class="public-profile-study" aria-label="Public study statistics"><h3>Study highlights</h3><div class="public-profile-study-grid"><article><span>Top-performing course</span><strong>${esc(stats.top_course||"Not enough verified results")}</strong>${topCourseAverage}</article><article><span>Quizzes completed</span><strong>${Math.max(0,Number(stats.quizzes_completed)||0)}</strong></article><article><span>Study streak</span><strong>${esc(streakValue)}</strong></article></div><p>Top course is ranked by average verified score. Quiz counts use unique course/title pairs. Streaks are shown only with the member's separate consent.</p></section>`;
+  }catch(statsError){
+    const statsMessage=/get_public_member_study_stats|schema cache|function .* does not exist/i.test(statsError.message||"")
+      ?"Public study highlights are unavailable. Apply supabase/migrations/17_public_profile_study_stats.sql and reload."
+      :`Public study highlights could not be loaded: ${statsError.message}`;
+    studyStatsMarkup=`<p class="public-profile-stats-error" role="status">${esc(statsMessage)}</p>`;
+  }
+  const displayName=esc(data.display_name||"Student"),levelTitle=esc(levelTitleFor(level)),xp=Math.max(0,Number(data.xp)||0);
+  const titleMarkup=title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:"";
+  $("public-profile-content").innerHTML=`<div class="public-profile-shell">
+    <header class="public-profile-hero">
+      <div class="public-profile-hero-top"><div><p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${displayName}</h2></div><div class="public-profile-rank"><span>LEADERBOARD</span><strong>#${rank||"—"}</strong></div></div>
+      <div class="public-profile-identity-row"><div class="public-profile-avatar-wrap">${avatar}<span class="public-profile-level-badge">LV ${level}</span></div><div class="public-profile-identity-copy"><p class="public-profile-level-title">${levelTitle}</p>${titleMarkup}</div></div>
+    </header>
+    <section class="public-profile-stats" aria-label="Profile progression"><article><span>Scholar level</span><strong>${level}</strong><small>Current level</small></article><article><span>Experience points</span><strong>${xp}</strong><small>XP earned</small></article></section>
+    ${studyStatsMarkup}
+    <section class="public-profile-academic" aria-label="Academic profile"><h3>Academic profile</h3><div class="public-profile-academic-grid"><article><span>School</span><strong>${esc(data.school||"Not set")}</strong></article><article><span>Clinical interests</span><strong>${esc(data.clinical_interests||"Not set")}</strong></article></div></section>
+  </div>`;
   const modal=$("public-profile-modal");modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
 }
 function closePublicProfile(){
   const modal=$("public-profile-modal");if(!modal)return;
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("dialog-open");
+  maybeOpenNextAutomaticPopup();
 }
 $("public-profile-close").addEventListener("click",closePublicProfile);
 $("public-profile-modal").addEventListener("click",event=>{if(event.target.id==="public-profile-modal")closePublicProfile()});
@@ -2723,7 +3001,7 @@ function renderQuizzes(){
     const typeLabel=quiz.is_mock_exam?"Mock examination":"Practice quiz";
     const quizQuestionCount=Number(quiz.question_count),quizEstimatedMinutes=Number(quiz.estimated_minutes);
     const quizQuestionLabel=Number.isInteger(quizQuestionCount)&&quizQuestionCount>0?`${quizQuestionCount}`:"Not set";
-    const quizTimeLabel=Number.isInteger(quizEstimatedMinutes)&&quizEstimatedMinutes>0?`${quizEstimatedMinutes} min`:"Not set";
+    const quizTimeLabel=Number.isInteger(quizEstimatedMinutes)&&quizEstimatedMinutes>0?formatDurationMinutes(quizEstimatedMinutes):"Not set";
     const unlockPreview=!completed?`<section class="quiz-unlock-preview" aria-label="Quiz access details">
       <strong>${locked?"What you'll unlock":"Quiz access"}</strong>
       <p>Access to <b>${esc(quiz.title)}</b> in Google Forms, with your attempts tracked in Results &amp; Progress.</p>
@@ -2779,6 +3057,7 @@ document.querySelectorAll("[data-quiz-category]").forEach(button=>button.addEven
   if(activeQuizCategory==="mock-exams")$("quiz-favorites-only").checked=false;
   $("quiz-favorites-only").closest("label").classList.toggle("hidden",activeQuizCategory==="mock-exams");
   renderQuizzes();
+  animateTabPanel($("quiz-list"));
 }));
 $("quiz-list").addEventListener("click",event=>{
   if(event.target.closest("[data-quiz-progress]"))showPage("progress");
@@ -2938,7 +3217,10 @@ async function getResourceLink(resource){
   return result;
 }
 async function renderResources(){
-  const requestId=++resourceRenderId,c=$("resource-course-filter").value||"all",t=$("resource-type-filter").value||"all";
+  const requestId=++resourceRenderId,c=$("resource-course-filter").value||"all",t=activeResourceTab;
+  const drivePanel=$("resource-drive-panel");
+  drivePanel.classList.toggle("hidden",t!=="textbook");
+  $("resource-list").setAttribute("aria-labelledby",`resource-tab-${t==="note"?"notes":t==="video"?"videos":t==="textbook"?"textbooks":"other"}`);
   const rows=resources.filter(r=>(c==="all"||r.course===c)&&(t==="all"||r.resource_type===t));
   $("resource-list").setAttribute("aria-busy","true");$("resource-list").innerHTML=loadingMessage("Loading study materials…");
   const entries=await Promise.all(rows.map(async resource=>{
@@ -2960,7 +3242,7 @@ async function renderResources(){
       ["other","Other resources","No other resources yet."]
     ];
     return `<section class="course-resource-section"><h2>${esc(course)}</h2><div class="course-resource-columns">
-      ${groups.filter(([type])=>t==="all"||t===type).map(([type,heading,empty])=>{
+      ${groups.filter(([type])=>type===t).map(([type,heading,empty])=>{
         const matching=courseRows.filter(entry=>entry.resource.resource_type===type);
         if(type==="textbook"){
           return `<details class="resource-group textbook-resource-group"><summary>${heading}<span>${matching.length} ${matching.length===1?"textbook":"textbooks"}</span></summary><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></details>`;
@@ -2971,7 +3253,15 @@ async function renderResources(){
   }).join("");
   $("resource-list").removeAttribute("aria-busy");
 }
-$("resource-course-filter").onchange=renderResources;$("resource-type-filter").onchange=renderResources;
+$("resource-course-filter").onchange=renderResources;
+document.querySelectorAll("[data-resource-tab]").forEach(button=>button.addEventListener("click",()=>{
+  activeResourceTab=button.dataset.resourceTab;
+  document.querySelectorAll("[data-resource-tab]").forEach(tab=>{
+    const active=tab===button;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));
+  });
+  void renderResources().then(()=>animateTabPanel($("resource-list")));
+  if(activeResourceTab==="textbook")void loadDriveFiles();
+}));
 
 $("study-task-form").addEventListener("submit",event=>{
   event.preventDefault();
@@ -3114,7 +3404,7 @@ function renderWeeklyQuizGoal(){
   $("study-goal-summary").textContent=`${count} of ${goal} quiz${goal===1?"":"zes"} recorded in the last 7 days.`;
   $("study-goal-status").textContent=count>=goal?"Weekly target reached. Keep up the good work.":`${goal-count} more quiz${goal-count===1?"":"zes"} to reach your target.`;
   track.setAttribute("aria-valuemax",String(goal));track.setAttribute("aria-valuenow",String(Math.min(count,goal)));
-  $("study-goal-fill").style.width=`${progress}%`;
+  $("study-goal-fill").style.setProperty("--progress",String(progress/100));
 }
 function renderCourseFocus(){
   const courseStats=COURSES.map(course=>{
@@ -3130,7 +3420,10 @@ function renderCourseFocus(){
   $("course-focus-summary").textContent=focus.average<70
     ?`${focus.course} is currently your lowest-scoring course at ${focus.average.toFixed(1)}%.`
     :`${focus.course} is your lowest-scoring course at ${focus.average.toFixed(1)}%. Keep practising to maintain your progress.`;
-  list.innerHTML=courseStats.map(item=>`<div class="course-focus-row"><div><strong>${esc(item.course)}</strong><span>${item.average.toFixed(1)}% average · ${item.count} result${item.count===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(item.course)} average score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.average.toFixed(1)}"><span style="width:${Math.max(0,Math.min(100,item.average))}%"></span></div></div>`).join("");
+  list.innerHTML=courseStats.map(item=>{
+    const progress=Math.max(0,Math.min(100,item.average));
+    return `<div class="course-focus-row"><div><strong>${esc(item.course)}</strong><span>${item.average.toFixed(1)}% average · ${item.count} result${item.count===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(item.course)} average score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.average.toFixed(1)}"><span style="--progress:${progress/100}"></span></div></div>`;
+  }).join("");
   actions.innerHTML=`${featureEnabled("quizzes")?`<button class="button button-primary" type="button" data-focus-quizzes="${esc(focus.course)}">Practice ${esc(focus.course)} quizzes</button>`:""}${featureEnabled("resources")?`<button class="button button-outline" type="button" data-focus-resources="${esc(focus.course)}">Review ${esc(focus.course)} resources</button>`:""}`;
   actions.classList.toggle("hidden",!actions.childElementCount);
 }
@@ -3147,7 +3440,8 @@ function renderExamReadiness(){
     if(!recent.length)return `<article class="exam-readiness-item"><div><span class="tag">${esc(exam.course)}</span><h3>${esc(exam.exam_name)}</h3><p>${esc(formatDateTime(exam.starts_at))} · ${esc(examCountdown(exam.starts_at))}</p></div><p class="muted">No quiz results for this course yet.</p></article>`;
     const average=recent.reduce((sum,attempt)=>sum+100*Number(attempt.score)/Number(attempt.total_marks),0)/recent.length;
     const status=average>=70?"At or above the 70% benchmark":"Below the 70% benchmark";
-    return `<article class="exam-readiness-item"><div><span class="tag">${esc(exam.course)}</span><h3>${esc(exam.exam_name)}</h3><p>${esc(formatDateTime(exam.starts_at))} · ${esc(examCountdown(exam.starts_at))}</p></div><div class="exam-readiness-score"><strong>${average.toFixed(1)}%</strong><span>${status} · ${recent.length} recent result${recent.length===1?"":"s"}</span><div class="course-focus-track" role="progressbar" aria-label="${esc(exam.course)} recent quiz average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${average.toFixed(1)}"><span style="width:${Math.max(0,Math.min(100,average))}%"></span></div></div></article>`;
+    const progress=Math.max(0,Math.min(100,average));
+    return `<article class="exam-readiness-item"><div><span class="tag">${esc(exam.course)}</span><h3>${esc(exam.exam_name)}</h3><p>${esc(formatDateTime(exam.starts_at))} · ${esc(examCountdown(exam.starts_at))}</p></div><div class="exam-readiness-score"><strong>${average.toFixed(1)}%</strong><span>${status} · ${recent.length} recent result${recent.length===1?"":"s"}</span><div class="course-focus-track" role="progressbar" aria-label="${esc(exam.course)} recent quiz average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${average.toFixed(1)}"><span style="--progress:${progress/100}"></span></div></div></article>`;
   }).join("");
 }
 async function loadTopicAnalytics(){
@@ -3173,7 +3467,7 @@ async function loadTopicAnalytics(){
   $("topic-analytics-list").innerHTML=[...byCourse.entries()].map(([course,topics])=>`
     <section class="topic-analytics-course"><h3>${esc(course)}</h3>${topics.sort((a,b)=>Number(a.average)-Number(b.average)).map(row=>{
       const score=Math.max(0,Math.min(100,Number(row.average)||0));
-      return `<div class="topic-analytics-row"><div><strong>${esc(row.topic)}</strong><span>${score.toFixed(1)}% · ${Number(row.questions_answered)||0} question${Number(row.questions_answered)===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(course)} ${esc(row.topic)} average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score.toFixed(1)}"><span style="width:${score}%"></span></div></div>`;
+      return `<div class="topic-analytics-row"><div><strong>${esc(row.topic)}</strong><span>${score.toFixed(1)}% · ${Number(row.questions_answered)||0} question${Number(row.questions_answered)===1?"":"s"}</span></div><div class="course-focus-track" role="progressbar" aria-label="${esc(course)} ${esc(row.topic)} average" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score.toFixed(1)}"><span style="--progress:${score/100}"></span></div></div>`;
     }).join("")}</section>`).join("");
   message("topic-analytics-status","Averages are weighted by points possible across your tagged, marked questions.");
 }
@@ -3254,12 +3548,26 @@ async function renderAchievements(){
   const achievements=achievementResult.data||[];
   const locked=achievements.filter(item=>!claimed.has(item.id));
   const completed=achievements.filter(item=>claimed.has(item.id));
-  $("achievement-list").innerHTML=locked.length?locked.map(item=>`
+  const {data:progressRows,error:progressError}=await db.rpc("get_achievement_progress");
+  if(progressError){
+    console.error("Could not load permanent achievement progress.",progressError);
+    message("achievement-status",`Achievement progress is unavailable: ${progressError.message}. Apply migration 15 to enable it.`,true);
+  }else message("achievement-status","");
+  const progressById=new Map((Array.isArray(progressRows)?progressRows:[]).map(item=>[item.achievement_id,item]));
+  $("achievement-list").innerHTML=locked.length?locked.map(item=>{
+    const progressData=progressById.get(item.id)||{};
+    const progress=Math.max(0,Number(progressData.progress)||0),target=Math.max(1,Number(progressData.target)||Number(item.requirement_value)||1);
+    const shownProgress=Math.min(progress,target),percent=Math.min(100,Math.round(shownProgress/target*100));
+    const progressText=progressData.detail?`${shownProgress} / ${target} · ${esc(progressData.detail)}`:`${shownProgress} / ${target}`;
+    return `
     <article class="achievement">
       <strong>🔒 ${esc(item.title)}</strong><p>${esc(item.description)}</p>
       <div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div>
       <small>Requirement: ${achievementRequirementSummary(item)}</small>
-    </article>`).join(""):'<p class="muted">You have unlocked every permanent achievement.</p>';
+      <div class="achievement-progress" role="progressbar" aria-label="${esc(item.title)} progress" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${shownProgress}"><span style="--progress:${percent/100}"></span></div>
+      <div class="achievement-progress-label"><span>${progressText}</span><span>${percent}% complete</span></div>
+    </article>`;
+  }).join(""):'<p class="muted">You have unlocked every permanent achievement.</p>';
   $("achievement-completed-list").innerHTML=completed.length?completed.map(item=>{
     const progress=claimed.get(item.id);
     const action=!progress.claimed
@@ -3293,7 +3601,7 @@ async function renderDailyAchievements(){
     return `<article class="achievement ${completed?"earned":""}">
       <strong>${esc(item.title)}</strong><p>${esc(item.description)}</p>
       <div class="achievement-meta"><span class="achievement-pill">Daily</span><span class="achievement-pill">+${Number(item.xp_reward)||0} XP</span></div>
-      <div class="achievement-progress" role="progressbar" aria-label="${esc(item.title)} progress" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(progress,target)}"><span style="width:${percent}%"></span></div>
+      <div class="achievement-progress" role="progressbar" aria-label="${esc(item.title)} progress" aria-valuemin="0" aria-valuemax="${target}" aria-valuenow="${Math.min(progress,target)}"><span style="--progress:${percent/100}"></span></div>
       <div class="achievement-progress-label"><span>${Math.min(progress,target)} / ${target}</span><span>${completed?"XP awarded":`${percent}% complete`}</span></div>
     </article>`;
   }).join(""):'<p class="muted">No daily achievements are available right now.</p>';
@@ -3350,17 +3658,17 @@ async function cancelFocusSession(sessionId){
 async function loadProfile(){
   if(!currentUser)return;
   const guest=currentProfileRole==="guest";
-  profileAcademicFieldsAvailable=true;
+  profileAcademicFieldsAvailable=true;publicStreakSettingAvailable=true;
   const userId=currentUser.id,panel=document.querySelector(".profile-panel");
   panel.setAttribute("aria-busy","true");message("profile-message","Loading your profile…");
   try{
     const baseFields=guest
       ?["display_name","full_name","class_name","medical_school"]
-      :["display_name","leaderboard_opt_in","full_name","class_name","favorite_subject","quiz_rank","medical_school","specialty_interest","avatar_url","equipped_items"];
+      :["display_name","leaderboard_opt_in","public_streak_opt_in","full_name","class_name","favorite_subject","quiz_rank","medical_school","specialty_interest","avatar_url","equipped_items"];
     let fields=guest?[...baseFields]:[...baseFields,"preferences","activity_reset_at"];
     let profile=await db.from("profiles").select(fields.join(",")).eq("id",userId).single();
     let preferencesAvailable=!guest,resetMarkerAvailable=!guest,academicFieldsAvailable=true,avatarColumnsAvailable=!guest;
-    for(let retry=0;profile.error&&retry<4;retry++){
+    for(let retry=0;profile.error&&retry<5;retry++){
       const errorText=profile.error.message||"";
       if(preferencesAvailable&&(profile.error.code==="42703"||profile.error.code==="PGRST204")&&/preferences.*(column|schema cache)|column.*preferences/i.test(errorText)){
         preferencesAvailable=false;fields=fields.filter(field=>field!=="preferences");
@@ -3370,6 +3678,8 @@ async function loadProfile(){
         academicFieldsAvailable=false;fields=fields.filter(field=>field!=="medical_school"&&field!=="specialty_interest");
       }else if(avatarColumnsAvailable&&(profile.error.code==="42703"||profile.error.code==="PGRST204")&&/(avatar_url|equipped_items).*(column|schema cache)|column.*(avatar_url|equipped_items)/i.test(errorText)){
         avatarColumnsAvailable=false;fields=fields.filter(field=>field!=="avatar_url"&&field!=="equipped_items");
+      }else if(publicStreakSettingAvailable&&(profile.error.code==="42703"||profile.error.code==="PGRST204")&&/(public_streak_opt_in).*(column|schema cache)|column.*public_streak_opt_in/i.test(errorText)){
+        publicStreakSettingAvailable=false;fields=fields.filter(field=>field!=="public_streak_opt_in");
       }else break;
       console.warn("The profile table is missing a newer optional settings column.",profile.error);
       profile=await db.from("profiles").select(fields.join(",")).eq("id",userId).single();
@@ -3395,7 +3705,13 @@ async function loadProfile(){
     $("display-name").value=displayName;$("class-name").value=data.class_name||"";$("medical-school").value=data.medical_school||"";
     $("specialty-interest").value=data.specialty_interest||"";$("favorite-subject").value=data.favorite_subject||"";$("quiz-rank").value=data.quiz_rank||"";
     $("profile-banner-photo").checked=userPreferences.profileBannerPhoto;
-    $("leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;$("settings-leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;setProfileIdentity(displayName);
+    $("leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;$("settings-leaderboard-opt-in").checked=!guest&&!!data.leaderboard_opt_in;
+    $("settings-public-streak-opt-in").checked=!guest&&!!data.public_streak_opt_in;
+    $("settings-public-streak-opt-in").disabled=guest||!publicStreakSettingAvailable;
+    $("settings-public-streak-help").textContent=publicStreakSettingAvailable
+      ?"Your streak stays private unless you turn this on. Public streak sharing also requires leaderboard participation."
+      :"Apply supabase/migrations/17_public_profile_study_stats.sql to enable this separate privacy setting.";
+    setProfileIdentity(displayName);
     renderProfileOverview();
     if(!guest)loadProfilePhotoForUser(userId,avatarColumnsAvailable?data.avatar_url:null);
     else setProfilePhoto(null);
@@ -3453,9 +3769,123 @@ function applyThemeColor(color){
   syncMobileBrowserTheme();
   return true;
 }
+function defaultSeasonalCalendarSetting(){
+  return{
+    events:BUILTIN_SEASONAL_EVENTS.map(event=>({...event,enabled:true})),
+    custom_events:[],birthday_theme_id:"spring-sakura-festival"
+  };
+}
+function daysInMonth(year,month){
+  return Number.isInteger(month)&&month>=1&&month<=12?new Date(Date.UTC(year,month,0)).getUTCDate():0;
+}
+function parseSeasonalCalendarSetting(value){
+  const defaults=defaultSeasonalCalendarSetting();
+  if(typeof value!=="string"||!value.trim())return defaults;
+  try{
+    const stored=JSON.parse(value);
+    if(!stored||typeof stored!=="object"||Array.isArray(stored))return defaults;
+    const events=BUILTIN_SEASONAL_EVENTS.map(defaultEvent=>{
+      const saved=Array.isArray(stored.events)?stored.events.find(event=>event?.id===defaultEvent.id):null;
+      return{
+        ...defaultEvent,
+        enabled:typeof saved?.enabled==="boolean"?saved.enabled:true,
+        theme_id:shopItem(saved?.theme_id)?.category==="themes"?saved.theme_id:defaultEvent.theme_id
+      };
+    });
+    const customIds=new Set(),customEvents=[];
+    if(Array.isArray(stored.custom_events)){
+      stored.custom_events.slice(0,20).forEach(event=>{
+        const id=typeof event?.id==="string"?event.id:"";
+        const name=typeof event?.name==="string"?event.name.trim():"";
+        const month=Number(event?.month),day=Number(event?.day);
+        if(!/^custom-[a-zA-Z0-9_-]{1,72}$/.test(id)||customIds.has(id)||!name||name.length>60||
+          !Number.isInteger(month)||!Number.isInteger(day)||day<1||day>daysInMonth(2000,month)||
+          shopItem(event?.theme_id)?.category!=="themes")return;
+        customIds.add(id);customEvents.push({id,name,month,day,theme_id:event.theme_id,enabled:event.enabled!==false});
+      });
+    }
+    return{
+      events,custom_events:customEvents,
+      birthday_theme_id:shopItem(stored.birthday_theme_id)?.category==="themes"?stored.birthday_theme_id:defaults.birthday_theme_id
+    };
+  }catch(error){
+    console.warn("Could not parse the recurring celebration calendar.",error);
+    return defaults;
+  }
+}
+function easterDateParts(year){
+  const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4;
+  const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30;
+  const i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const value=h+l-7*m+114;
+  return{month:Math.floor(value/31),day:value%31+1};
+}
+function localCelebrationDate(date=new Date()){
+  const preferred=userPreferences.timeZone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+  let timeZone=preferred;
+  try{new Intl.DateTimeFormat("en-US",{timeZone}).format(date)}
+  catch{timeZone="UTC"}
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
+  const values=Object.fromEntries(parts.filter(part=>part.type!=="literal").map(part=>[part.type,Number(part.value)]));
+  return{year:values.year,month:values.month,day:values.day};
+}
+function activeSeasonalCelebration(){
+  const localDate=localCelebrationDate(),manual=seasonalThemeSetting,now=Date.now();
+  if(manual&&now>=Date.parse(manual.starts_at)&&now<Date.parse(manual.ends_at)){
+    const item=shopItem(manual.theme_id);
+    if(item?.category==="themes")return{
+      event_id:`admin-${Date.parse(manual.starts_at)}`,event_year:localDate.year,
+      theme_id:manual.theme_id,name:item.name,kind:"override",
+      key:`admin-${Date.parse(manual.starts_at)}:${localDate.year}`
+    };
+  }
+  const isBirthday=birthdayPreference?.enabled&&(
+    (Number(birthdayPreference.month)===localDate.month&&Number(birthdayPreference.day)===localDate.day)||
+    (Number(birthdayPreference.month)===2&&Number(birthdayPreference.day)===29&&localDate.month===2&&localDate.day===28&&
+      !(localDate.year%4===0&&(localDate.year%100!==0||localDate.year%400===0)))
+  );
+  if(birthdaySettingAvailable&&isBirthday){
+    const themeId=seasonalCalendarSetting?.birthday_theme_id||defaultSeasonalCalendarSetting().birthday_theme_id;
+    if(shopItem(themeId)?.category==="themes")return{
+      event_id:"birthday",event_year:localDate.year,theme_id:themeId,name:"Birthday",
+      kind:"birthday",key:`birthday:${localDate.year}`
+    };
+  }
+  const events=[...(seasonalCalendarSetting?.events||[]),...(seasonalCalendarSetting?.custom_events||[])];
+  const event=events.find(candidate=>{
+    if(candidate.enabled===false)return false;
+    const date=candidate.date==="easter"?easterDateParts(localDate.year):candidate;
+    return Number(date.month)===localDate.month&&Number(date.day)===localDate.day&&shopItem(candidate.theme_id)?.category==="themes";
+  });
+  return event?{
+    event_id:event.id,event_year:localDate.year,theme_id:event.theme_id,name:event.name,
+    kind:"calendar",key:`${event.id}:${localDate.year}`
+  }:null;
+}
+function activeSeasonalTheme(){
+  const celebration=activeSeasonalCelebration();
+  const item=shopItem(celebration?.theme_id);
+  return item?.category==="themes"?item:null;
+}
+function animateThemeSwitch(item,previousThemeId){
+  if(!previousThemeId||previousThemeId===item.id)return;
+  let overlay=$("theme-transition-overlay");
+  if(!overlay){
+    overlay=document.createElement("div");overlay.id="theme-transition-overlay";
+    overlay.className="theme-transition-overlay";overlay.setAttribute("aria-hidden","true");
+    document.body.append(overlay);
+  }
+  overlay.style.background="var(--theme-page-background,var(--paper))";
+  overlay.classList.remove("is-animating");
+  requestAnimationFrame(()=>overlay.classList.add("is-animating"));
+  if(themeTransitionTimer)clearTimeout(themeTransitionTimer);
+  themeTransitionTimer=setTimeout(()=>{overlay.classList.remove("is-animating");themeTransitionTimer=null},550);
+}
 function applyShopPalette(item){
   const palette=item?.palette?.[document.body.classList.contains("theme-dark")?"dark":"light"];
   if(!palette)return false;
+  const previousThemeId=document.body.dataset.themeId||"";
+  const design=item.designTokens||{};
   const properties={
     "--paper":palette.paper,"--white":palette.surface,"--surface-raised":palette.raised,
     "--ink":palette.ink,"--muted":palette.muted,"--line":palette.line,
@@ -3467,21 +3897,275 @@ function applyShopPalette(item){
     "--theme-page-background":palette.pageBackground||"var(--paper)",
     "--theme-surface-background":palette.surfaceBackground||"none",
     "--theme-button-background":palette.buttonBackground||"var(--teal)",
-    "--theme-button-text":palette.buttonText||"#ffffff"
+    "--theme-button-text":palette.buttonText||"#ffffff",
+    "--font-display":design.fontDisplay||"Manrope, sans-serif",
+    "--font-body":design.fontBody||"DM Sans, sans-serif",
+    "--radius-card":design.radiusCard||"1rem",
+    "--border-style":design.borderStyle||"solid",
+    "--shadow-glow":design.shadowGlow||"0 0 24px rgba(8,127,140,.16)",
+    "--bg-pattern":design.bgPattern||"none",
+    "--motion-ease":design.motionEase||"cubic-bezier(.2,.7,.25,1)",
+    "--motion-duration":design.motionStyle==="spring"?"420ms":design.motionStyle==="ambient"?"360ms":"180ms"
   };
   Object.entries(properties).forEach(([name,value])=>document.body.style.setProperty(name,value));
+  document.body.dataset.themeId=item.id;
+  document.body.dataset.themeMotion=design.motionStyle||"snappy";
+  const mascot=$("active-theme-mascot");
+  if(mascot)mascot.textContent=design.mascot||item.symbol||"✦";
+  animateThemeSwitch(item,previousThemeId);
   syncMobileBrowserTheme();
   return true;
 }
 function applyCurrentShopTheme(){
-  const theme=shopItem(currentProfileGemSettings.equipped_items?.theme);
+  const theme=activeSeasonalTheme()||shopItem(currentProfileGemSettings.equipped_items?.theme);
   if(theme?.category==="themes"&&applyShopPalette(theme))return true;
-  ["--paper","--white","--surface-raised","--ink","--muted","--line","--teal","--teal-dark","--teal-text","--mint","--theme-soft","--theme-softer","--theme-border","--theme-notice","--theme-notice-border","--theme-notice-text","--theme-outline-border","--theme-focus","--theme-page-background","--theme-surface-background","--theme-button-background","--theme-button-text"].forEach(name=>document.body.style.removeProperty(name));
+  ["--paper","--white","--surface-raised","--ink","--muted","--line","--teal","--teal-dark","--teal-text","--mint","--theme-soft","--theme-softer","--theme-border","--theme-notice","--theme-notice-border","--theme-notice-text","--theme-outline-border","--theme-focus","--theme-page-background","--theme-surface-background","--theme-button-background","--theme-button-text",...THEME_STYLE_PROPERTIES].forEach(name=>document.body.style.removeProperty(name));
+  document.body.dataset.themeId="";document.body.dataset.themeMotion="snappy";
+  if($("active-theme-mascot"))$("active-theme-mascot").textContent="🩺";
   return applyThemeColor(DEFAULT_THEME_COLOR);
 }
 function applyShopPreviewOrEquipped(){
+  if(activeSeasonalTheme())return applyCurrentShopTheme();
   const preview=activeShopPreview?.themeId?shopItem(activeShopPreview.themeId):null;
   return preview?applyShopPalette(preview):applyCurrentShopTheme();
+}
+function parseSeasonalThemeSetting(value){
+  if(typeof value!=="string"||!value.trim())return null;
+  try{
+    const setting=JSON.parse(value);
+    const start=Date.parse(setting?.starts_at),end=Date.parse(setting?.ends_at);
+    if(typeof setting?.theme_id!=="string"||shopItem(setting.theme_id)?.category!=="themes"||!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return null;
+    return {theme_id:setting.theme_id,starts_at:new Date(start).toISOString(),ends_at:new Date(end).toISOString()};
+  }catch(error){console.warn("Could not parse the seasonal theme setting.",error);return null}
+}
+function seasonalThemeOptions(selectedId){
+  return(window.SHOP_CATALOG||[]).filter(item=>item.category==="themes")
+    .map(item=>`<option value="${esc(item.id)}"${item.id===selectedId?" selected":""}>${esc(item.symbol||"✦")} ${esc(item.name)}</option>`).join("");
+}
+function seasonalBuiltinEventRow(event){
+  const dateLabel=event.date==="easter"?"Easter Sunday (date varies yearly)":`Every ${new Intl.DateTimeFormat("en",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2000,event.month-1,event.day)))}`;
+  return`<div class="seasonal-calendar-event-row" data-seasonal-event-row data-event-id="${esc(event.id)}">
+    <div class="seasonal-calendar-event-copy"><strong>${esc(event.name)}</strong><small>${dateLabel}</small></div>
+    <label class="seasonal-calendar-enabled"><input type="checkbox" data-event-enabled${event.enabled===false?"":" checked"}> Active</label>
+    <label>Celebration theme<select data-event-theme required>${seasonalThemeOptions(event.theme_id)}</select></label>
+  </div>`;
+}
+function seasonalCustomEventRow(event){
+  const monthName=new Intl.DateTimeFormat("en",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2000,event.month-1,event.day)));
+  return`<div class="seasonal-calendar-event-row" data-seasonal-event-row data-custom-event="true" data-event-id="${esc(event.id)}" data-event-name="${esc(event.name)}" data-event-month="${event.month}" data-event-day="${event.day}">
+    <div class="seasonal-calendar-event-copy"><strong>${esc(event.name)}</strong><small>Every ${monthName} ${event.day}</small></div>
+    <label class="seasonal-calendar-enabled"><input type="checkbox" data-event-enabled${event.enabled===false?"":" checked"}> Active</label>
+    <label>Celebration theme<select data-event-theme required>${seasonalThemeOptions(event.theme_id)}</select></label>
+    <button class="button button-outline" type="button" data-remove-seasonal-event aria-label="Remove ${esc(event.name)}">Remove</button>
+  </div>`;
+}
+function renderSeasonalCalendarAdmin(){
+  const form=$("seasonal-calendar-form");if(!form)return;
+  const section=form.closest(".admin-section");
+  if(!isAdmin){section?.classList.add("hidden");return}
+  section?.classList.remove("hidden");
+  if(seasonalCalendarFormDirty||form.contains(document.activeElement))return;
+  const setting=seasonalCalendarSetting||defaultSeasonalCalendarSetting();
+  const builtInRows=$("seasonal-calendar-events");
+  builtInRows.innerHTML=BUILTIN_SEASONAL_EVENTS.map(defaultEvent=>{
+    const event=setting.events.find(candidate=>candidate.id===defaultEvent.id)||defaultEvent;
+    return seasonalBuiltinEventRow({...defaultEvent,...event});
+  }).join("");
+  $("seasonal-birthday-theme").innerHTML=seasonalThemeOptions(setting.birthday_theme_id);
+  $("seasonal-custom-theme").innerHTML=seasonalThemeOptions(setting.custom_events[0]?.theme_id||"spring-sakura-festival");
+  $("seasonal-custom-events").innerHTML=setting.custom_events.map(seasonalCustomEventRow).join("");
+}
+function createSeasonalEventId(){
+  return typeof window.crypto?.randomUUID==="function"?window.crypto.randomUUID().replace(/-/g,""):`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`;
+}
+function readSeasonalCalendarForm(){
+  const events=[],customEvents=[];
+  for(const row of $("seasonal-calendar-events").querySelectorAll("[data-seasonal-event-row]")){
+    const id=row.dataset.eventId,themeId=row.querySelector("[data-event-theme]").value;
+    if(!BUILTIN_SEASONAL_EVENTS.some(event=>event.id===id)||shopItem(themeId)?.category!=="themes")return{error:"Choose a valid theme for every built-in celebration."};
+    events.push({id,enabled:row.querySelector("[data-event-enabled]").checked,theme_id:themeId});
+  }
+  for(const row of $("seasonal-custom-events").querySelectorAll("[data-seasonal-event-row]")){
+    const id=row.dataset.eventId,name=row.dataset.eventName?.trim()||"";
+    const month=Number(row.dataset.eventMonth),day=Number(row.dataset.eventDay),themeId=row.querySelector("[data-event-theme]").value;
+    if(!/^custom-[a-zA-Z0-9_-]{1,72}$/.test(id)||!name||name.length>60||
+      !Number.isInteger(month)||!Number.isInteger(day)||day<1||day>daysInMonth(2000,month)||
+      shopItem(themeId)?.category!=="themes")return{error:"A custom celebration contains invalid date or theme details."};
+    customEvents.push({id,name,month,day,theme_id:themeId,enabled:row.querySelector("[data-event-enabled]").checked});
+  }
+  if(customEvents.length>20)return{error:"Add no more than 20 custom celebrations."};
+  const birthdayThemeId=$("seasonal-birthday-theme").value;
+  if(shopItem(birthdayThemeId)?.category!=="themes")return{error:"Choose a valid birthday celebration theme."};
+  return{setting:{version:1,events,custom_events:customEvents,birthday_theme_id:birthdayThemeId}};
+}
+async function saveSeasonalCalendarSetting(setting){
+  const {error}=await db.from("app_settings").upsert({
+    key:SEASONAL_CALENDAR_SETTING_KEY,value:JSON.stringify(setting),updated_at:new Date().toISOString()
+  },{onConflict:"key"});
+  if(error)throw error;
+  seasonalCalendarSetting=parseSeasonalCalendarSetting(JSON.stringify(setting));
+  await loadSeasonalThemeSetting();
+}
+function localDateTimeValue(value){
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return "";
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function renderSeasonalThemeAdmin(){
+  const form=$("seasonal-theme-form");if(!form)return;
+  const select=$("seasonal-theme-id");
+  if(!isAdmin){form.closest(".admin-section")?.classList.add("hidden");return}
+  form.closest(".admin-section")?.classList.remove("hidden");
+  const isEditing=form.contains(document.activeElement),selected=select.value;
+  const themes=(window.SHOP_CATALOG||[]).filter(item=>item.category==="themes");
+  select.innerHTML=themes.map(item=>`<option value="${esc(item.id)}">${esc(item.symbol||"✦")} ${esc(item.name)} · ${esc(item.id)}</option>`).join("");
+  if(isEditing){select.value=selected;renderSeasonalCalendarAdmin();return}
+  const setting=seasonalThemeSetting;
+  if(setting){
+    select.value=setting.theme_id;
+    $("seasonal-theme-start").value=localDateTimeValue(setting.starts_at);
+    $("seasonal-theme-end").value=localDateTimeValue(setting.ends_at);
+  }else{
+    select.value=themes[0]?.id||"";
+    $("seasonal-theme-start").value=localDateTimeValue(new Date().toISOString());
+    $("seasonal-theme-end").value=localDateTimeValue(new Date(Date.now()+7*DAY_MILLISECONDS).toISOString());
+  }
+  renderSeasonalCalendarAdmin();
+}
+function seasonalCelebrationKey(setting){
+  return currentUser&&setting?`medstudy:seasonal-celebration:${currentUser.id}:${setting.event_id}:${setting.event_year}`:"";
+}
+async function openSeasonalThemeCelebration(setting){
+  const key=seasonalCelebrationKey(setting),item=shopItem(setting?.theme_id),modal=$("seasonal-theme-modal");
+  if(!key||!item||!modal)return false;
+  const userId=currentUser.id,sessionKey=`${userId}:${setting.key}`;
+  if(seasonalPopupOpeningKey)return true;
+  if(seasonalCelebrationShownKey===sessionKey){seasonalCelebrationPending=false;return false}
+  try{
+    if(localStorage.getItem(key)==="shown"){
+      seasonalCelebrationShownKey=sessionKey;seasonalCelebrationPending=false;return false;
+    }
+  }catch(error){console.warn("Could not read the local celebration state.",error)}
+  seasonalPopupOpeningKey=sessionKey;
+  let shouldShow=seasonalCelebrationClaimedKey===sessionKey,syncWarning="";
+  if(!shouldShow){
+    try{
+      const {data,error}=await db.rpc("claim_seasonal_celebration",{p_event_id:setting.event_id,p_event_year:setting.event_year});
+      if(error)throw error;
+      shouldShow=data===true;
+      if(shouldShow)seasonalCelebrationClaimedKey=sessionKey;
+    }catch(error){
+      console.error("Could not sync this celebration across devices.",error);
+      syncWarning=/claim_seasonal_celebration|schema cache|function .* does not exist/i.test(error.message||"")
+        ?"Cross-device celebration sync needs migration 18."
+        :`Cross-device celebration sync failed: ${error.message||"unknown error"}.`;
+      try{
+        shouldShow=localStorage.getItem(key)!=="shown";
+      }catch(storageError){console.warn("Could not save the local celebration state.",storageError);shouldShow=true}
+    }
+  }
+  if(currentUser?.id!==userId){if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";return false}
+  if(!shouldShow){
+    seasonalCelebrationShownKey=sessionKey;
+    if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";
+    seasonalCelebrationClaimedKey="";
+    seasonalCelebrationPending=false;
+    maybeOpenNextAutomaticPopup();
+    return false;
+  }
+  if(hasOpenPopup()){
+    if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";
+    seasonalCelebrationPending=true;
+    return false;
+  }
+  if(activeSeasonalCelebration()?.key!==setting.key){
+    if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";
+    seasonalCelebrationPending=!!activeSeasonalCelebration();
+    seasonalCelebrationClaimedKey="";
+    maybeOpenNextAutomaticPopup();
+    return false;
+  }
+  seasonalCelebrationShownKey=sessionKey;
+  try{localStorage.setItem(key,"shown")}catch(error){console.warn("Could not save the local celebration state.",error)}
+  $("seasonal-theme-mascot").textContent=item.designTokens?.mascot||item.symbol||"🎉";
+  $("seasonal-theme-title").textContent=`Happy ${setting.name}!`;
+  const birthday=setting.kind==="birthday";
+  $("seasonal-theme-description").textContent=birthday
+    ?"Enjoy your personal birthday theme today. It will switch back to your saved theme afterward."
+    :"This celebration theme is bringing a little extra joy to the hub today. Your saved theme and unlocked items will return afterward.";
+  if(syncWarning)$("seasonal-theme-description").textContent+=` ${syncWarning} It may appear again on another device.`;
+  const confetti=$("seasonal-confetti");
+  confetti.innerHTML=Array.from({length:22},(_,index)=>`<span style="--confetti-x:${(index*37+11)%100}%;--confetti-delay:${(index%7)*45}ms;--confetti-hue:${(index*53)%360}deg"></span>`).join("");
+  seasonalReturnFocus=document.activeElement;
+  modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  $("seasonal-theme-done").focus();
+  seasonalCelebrationPending=false;if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";seasonalCelebrationClaimedKey="";
+  return true;
+}
+function maybeShowSeasonalThemeCelebration(){
+  maybeOpenNextAutomaticPopup();
+}
+function closeSeasonalThemeCelebration(){
+  const modal=$("seasonal-theme-modal");if(!modal?.classList.contains("is-open"))return;
+  modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  if(!document.querySelector(".streak-modal.is-open,#public-profile-modal.is-open,#focus-modal.is-open"))document.body.classList.remove("dialog-open");
+  if(seasonalReturnFocus?.isConnected)seasonalReturnFocus.focus({preventScroll:true});
+  seasonalReturnFocus=null;
+  maybeOpenNextAutomaticPopup();
+}
+async function loadSeasonalThemeSetting(){
+  if(!currentUser)return false;
+  const userId=currentUser.id;
+  try{
+    await loadBirthdayPreference(userId);
+    if(currentUser?.id!==userId)return false;
+    const previousThemeId=activeSeasonalTheme()?.id||"";
+    const {data,error}=await db.from("app_settings").select("value").eq("key",SEASONAL_THEME_SETTING_KEY).maybeSingle();
+    if(error){
+      console.error("Could not load the global seasonal theme.",error);
+      if(isAdmin)message("seasonal-theme-status",`Global seasonal theme could not be loaded: ${error.message}`,true);
+      return false;
+    }
+    if(currentUser?.id!==userId)return false;
+    seasonalThemeSetting=parseSeasonalThemeSetting(data?.value);
+    const {data:calendarData,error:calendarError}=await db.from("app_settings").select("value").eq("key",SEASONAL_CALENDAR_SETTING_KEY).maybeSingle();
+    if(calendarError){
+      console.error("Could not load the recurring celebration calendar.",calendarError);
+      if(isAdmin)message("seasonal-calendar-status",`Could not load recurring celebrations: ${calendarError.message}`,true);
+      seasonalCalendarSetting=defaultSeasonalCalendarSetting();
+    }else seasonalCalendarSetting=parseSeasonalCalendarSetting(calendarData?.value);
+    if(currentUser?.id!==userId)return false;
+    const activeEvent=activeSeasonalCelebration(),activeTheme=activeSeasonalTheme();
+    const activeKey=activeEvent?`${userId}:${activeEvent.key}`:"";
+    if(currentProfileGemSettings.equipped_items?.theme||activeTheme||previousThemeId)applyShopPreviewOrEquipped();
+    if(isAdmin)renderSeasonalThemeAdmin();
+    seasonalCelebrationPending=!!activeEvent&&activeKey!==seasonalCelebrationShownKey;
+    return true;
+  }catch(error){
+    if(currentUser?.id===userId){
+      console.error("Could not load the global seasonal theme.",error);
+      if(isAdmin)message("seasonal-theme-status",`Global seasonal theme could not be loaded: ${error.message}`,true);
+    }
+    return false;
+  }finally{
+    if(currentUser?.id===userId){
+      seasonalThemeSettingReady=true;
+      maybeOpenNextAutomaticPopup();
+    }
+  }
+}
+async function saveSeasonalThemeSetting(setting){
+  const {error}=await db.from("app_settings").upsert({
+    key:SEASONAL_THEME_SETTING_KEY,value:setting?JSON.stringify(setting):"",updated_at:new Date().toISOString()
+  },{onConflict:"key"});
+  if(error)throw error;
+  await loadSeasonalThemeSetting();
+}
+function startSeasonalThemeRefresh(){
+  if(seasonalThemeRefreshTimer)clearInterval(seasonalThemeRefreshTimer);
+  seasonalThemeRefreshTimer=setInterval(()=>{
+    if(currentUser&&document.visibilityState==="visible")void loadSeasonalThemeSetting();
+  },60_000);
 }
 function cancelShopPreview(){
   if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
@@ -3837,11 +4521,11 @@ window.medstudySpendAiGem=async()=>{
 };
 document.addEventListener("click",event=>{
   const category=event.target.closest("[data-shop-category]");
-  if(category){shopCategory=category.dataset.shopCategory;document.querySelectorAll("[data-shop-category]").forEach(el=>el.classList.toggle("active",el===category));renderGemsShop();return}
+  if(category){shopCategory=category.dataset.shopCategory;document.querySelectorAll("[data-shop-category]").forEach(el=>el.classList.toggle("active",el===category));renderGemsShop();animateTabPanel($("gems-shop-grid"));return}
   const rarity=event.target.closest("[data-rarity]");
-  if(rarity){shopRarity=rarity.dataset.rarity;document.querySelectorAll("[data-rarity]").forEach(el=>el.classList.toggle("active",el===rarity));renderGemsShop();return}
+  if(rarity){shopRarity=rarity.dataset.rarity;document.querySelectorAll("[data-rarity]").forEach(el=>el.classList.toggle("active",el===rarity));renderGemsShop();animateTabPanel($("gems-shop-grid"));return}
   const themeStyle=event.target.closest("[data-theme-style]");
-  if(themeStyle){shopThemeStyle=themeStyle.dataset.themeStyle;document.querySelectorAll("[data-theme-style]").forEach(el=>el.classList.toggle("active",el===themeStyle));renderGemsShop();return}
+  if(themeStyle){shopThemeStyle=themeStyle.dataset.themeStyle;document.querySelectorAll("[data-theme-style]").forEach(el=>el.classList.toggle("active",el===themeStyle));renderGemsShop();animateTabPanel($("gems-shop-grid"));return}
   const buy=event.target.closest("[data-shop-buy]");
   if(buy){buy.disabled=true;void buyOrEquipShopItem(buy.dataset.shopBuy).catch(error=>message("gems-shop-status","Shop action failed: "+error.message,true)).finally(()=>{if(buy.isConnected)buy.disabled=false});return}
   const activate=event.target.closest("[data-booster-activate]");
@@ -3889,6 +4573,7 @@ document.querySelectorAll("[data-profile-tab]").forEach(button=>button.addEventL
   });
   document.querySelectorAll(".profile-tab-panel").forEach(panel=>{
     const active=panel.id===`profile-tab-${activeTab}`;panel.hidden=!active;panel.classList.toggle("hidden",!active);
+    if(active)animateTabPanel(panel);
   });
 }));
 function compressProfilePhoto(file){
@@ -4057,31 +4742,84 @@ async function saveUserSettings(event){
     quizFavorites:userPreferences.quizFavorites,weeklyQuizGoal:userPreferences.weeklyQuizGoal
   };
   if(!next.quietStart||!next.quietEnd){message("settings-message","Enter both quiet-hour times.",true);return}
+  const birthdayEnabled=$("settings-birthday-enabled").checked;
+  const birthdayMonth=Number($("settings-birthday-month").value),birthdayDay=Number($("settings-birthday-day").value);
+  if(birthdayEnabled&&!validBirthday(birthdayMonth,birthdayDay)){
+    message("settings-message","Choose a valid birthday month and day. February 29 is supported; your birth year is never saved.",true);return;
+  }
   userPreferences={...DEFAULT_USER_PREFERENCES,...next};
   if(!userPreferences.activityConsent)activityPendingSeconds=0;
   applyUserPreferences();
-  let localError=null,profileError=null,profileSyncNotice="";
+  let localError=null,profileError=null,birthdayError=null,profileSyncNotice="",profileSyncWarning=false;
   try{localStorage.setItem(userPreferencesKey(),JSON.stringify(userPreferences))}
   catch(error){localError=error;console.error("Could not save device settings.",error)}
+  if(birthdayEnabled||birthdayPreference?.enabled){
+    try{
+      if(birthdayEnabled){
+        const {error}=await db.from("user_birthday_preferences").upsert({
+          user_id:currentUser.id,birth_month:birthdayMonth,birth_day:birthdayDay,enabled:true,updated_at:new Date().toISOString()
+        },{onConflict:"user_id"});
+        if(error)throw error;
+        birthdayPreference={month:birthdayMonth,day:birthdayDay,enabled:true};
+      }else{
+        const {error}=await db.from("user_birthday_preferences").delete().eq("user_id",currentUser.id);
+        if(error)throw error;
+        birthdayPreference=null;
+      }
+      birthdaySettingAvailable=true;
+      renderBirthdayPreference();
+    }catch(error){
+      birthdayError=error;
+      console.error("Could not save private birthday settings.",error);
+      birthdaySettingAvailable=false;
+      const missingTable=error.code==="42P01"||error.code==="PGRST205"||/does not exist|schema cache/i.test(error.message||"");
+      $("settings-birthday-help").textContent=missingTable
+        ?"Birthday storage is not available to the app yet. Confirm migration 18 completed, then retry; if it was just applied, reload the study hub."
+        :`Birthday settings could not be saved: ${error.message}`;
+      const retry=$("settings-birthday-retry");retry.hidden=false;retry.classList.remove("hidden");
+    }
+  }
   try{
-    let result=await db.from("profiles").update({
+    const profileUpdates={
       leaderboard_opt_in:$("settings-leaderboard-opt-in").checked,preferences:userPreferences,
       banner_blur:Number($("banner-blur")?.value)||4
-    }).eq("id",currentUser.id);
+    };
+    if(publicStreakSettingAvailable)profileUpdates.public_streak_opt_in=$("settings-public-streak-opt-in").checked;
+    let result=await db.from("profiles").update(profileUpdates).eq("id",currentUser.id);
+    if(result.error&&(result.error.code==="42703"||result.error.code==="PGRST204")&&/(public_streak_opt_in).*(column|schema cache)|column.*public_streak_opt_in/i.test(result.error.message||"")){
+      console.warn("Public streak sharing requires migration 17.",result.error);
+      publicStreakSettingAvailable=false;
+      $("settings-public-streak-opt-in").disabled=true;
+      $("settings-public-streak-help").textContent="Apply supabase/migrations/17_public_profile_study_stats.sql to enable this separate privacy setting.";
+      profileSyncNotice="Your other settings may save, but public streak sharing was not saved. Apply migration 17.";
+      profileSyncWarning=true;
+      delete profileUpdates.public_streak_opt_in;
+      result=await db.from("profiles").update(profileUpdates).eq("id",currentUser.id);
+    }
     if(result.error&&(result.error.code==="42703"||result.error.code==="PGRST204"||/preferences.*(column|schema cache)|column.*preferences/i.test(result.error.message||""))){
       console.warn("Account preference sync requires the latest schema.",result.error);
-      profileSyncNotice="Device preferences are saved, but cross-device sync requires the latest schema.sql.";
-      result=await db.from("profiles").update({leaderboard_opt_in:$("settings-leaderboard-opt-in").checked}).eq("id",currentUser.id);
+      if(!profileSyncWarning)profileSyncNotice="Device preferences are saved, but cross-device sync requires the latest schema.sql.";
+      const fallbackUpdates={leaderboard_opt_in:$("settings-leaderboard-opt-in").checked};
+      if(publicStreakSettingAvailable)fallbackUpdates.public_streak_opt_in=$("settings-public-streak-opt-in").checked;
+      result=await db.from("profiles").update(fallbackUpdates).eq("id",currentUser.id);
     }
     profileError=result.error;
   }catch(error){profileError=error;console.error("Could not save account settings.",error)}
   $("leaderboard-opt-in").checked=$("settings-leaderboard-opt-in").checked;
   fillSettingsForm();
+  if(!birthdayError&&birthdaySettingAvailable){
+    applyShopPreviewOrEquipped();
+    const activeEvent=activeSeasonalCelebration();
+    seasonalCelebrationPending=!!activeEvent&&`${currentUser.id}:${activeEvent.key}`!==seasonalCelebrationShownKey;
+    maybeOpenNextAutomaticPopup();
+  }
   if(!profileError){renderLeaderboard();renderHomeLeaderboard()}
   if(liveNoticeTimer)startScheduleNotifications();
   const errors=[];
   if(localError)errors.push("Device preferences could not be saved: "+localError.message);
+  if(birthdayError)errors.push("Birthday settings were not saved: "+birthdayError.message);
   if(profileError)errors.push("Other settings were saved on this device, but profile appearance/leaderboard preference failed: "+profileError.message);
+  if(profileSyncWarning)errors.push(profileSyncNotice);
   message("settings-message",errors.join(" ")||profileSyncNotice||"Settings saved.",errors.length>0);
 }
 $("settings-form").addEventListener("submit",saveUserSettings);
@@ -4433,6 +5171,7 @@ function activateAdminTab(tabId,{focus=false,persist=false}={}){
   panels.forEach(panel=>{
     const active=panel.dataset.adminPanel===tabId;
     panel.hidden=!active;panel.classList.toggle("hidden",!active);
+    if(active)animateTabPanel(panel);
   });
   if(persist){
     const key=adminTabStorageKey();
@@ -4693,7 +5432,9 @@ $("admin-quiz-form").onsubmit=async e=>{
   let questionMappings;
   try{questionMappings=parseQuizQuestionTopicMappings($("admin-quiz-question-topics").value,topics)}
   catch(error){message("admin-quiz-message",error.message,true);return}
-  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics,difficulty:$("admin-quiz-difficulty").value,question_count:$("admin-quiz-question-count").value?Number($("admin-quiz-question-count").value):null,estimated_minutes:$("admin-quiz-estimated-minutes").value?Number($("admin-quiz-estimated-minutes").value):null,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked,is_mock_exam:isMockExam,scheduled_at:scheduledAt?scheduledAt.toISOString():null};
+  const estimatedTime=parseDurationParts($("admin-quiz-estimated-hours"),$("admin-quiz-estimated-minutes"),600);
+  if(estimatedTime.error){message("admin-quiz-message",estimatedTime.error,true);return}
+  const row={course:$("admin-quiz-course").value,title:$("admin-quiz-title").value.trim(),description:$("admin-quiz-description").value.trim(),topics,difficulty:$("admin-quiz-difficulty").value,question_count:$("admin-quiz-question-count").value?Number($("admin-quiz-question-count").value):null,estimated_minutes:estimatedTime.minutes,google_form_url:url,google_form_id:$("admin-quiz-form-id").value.trim()||null,is_published:$("admin-quiz-published").checked,is_mock_exam:isMockExam,scheduled_at:scheduledAt?scheduledAt.toISOString():null};
   let quizId=id?Number(id):null,res,previewFieldsSaved=true;
   if(quizId)res=await db.from("quizzes").update(row).eq("id",quizId);
   else{
@@ -4730,11 +5471,19 @@ $("admin-quiz-bulk-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!isAdmin)return;
   const selected=[...document.querySelectorAll(".bulk-quiz-course")].filter(row=>row.querySelector(".bulk-course-toggle").checked);
   if(!selected.length){message("bulk-quiz-message","Select at least one course.",true);return}
+  const invalidDuration=selected.find(row=>{
+    const result=parseDurationParts(row.querySelector('[data-field="estimated-hours"]'),row.querySelector('[data-field="estimated-minutes"]'),600);
+    return !!result.error;
+  });
+  if(invalidDuration){
+    const result=parseDurationParts(invalidDuration.querySelector('[data-field="estimated-hours"]'),invalidDuration.querySelector('[data-field="estimated-minutes"]'),600);
+    message("bulk-quiz-message",`${invalidDuration.dataset.course}: ${result.error}`,true);return;
+  }
   const rows=selected.map(row=>({
     course:row.dataset.course,title:row.querySelector('[data-field="title"]').value.trim(),description:null,
     topics:parseQuizTopics(row.querySelector('[data-field="topics"]').value),
     question_count:row.querySelector('[data-field="question-count"]').value?Number(row.querySelector('[data-field="question-count"]').value):null,
-    estimated_minutes:row.querySelector('[data-field="estimated-minutes"]').value?Number(row.querySelector('[data-field="estimated-minutes"]').value):null,
+    estimated_minutes:parseDurationParts(row.querySelector('[data-field="estimated-hours"]'),row.querySelector('[data-field="estimated-minutes"]'),600).minutes,
     difficulty:$("bulk-quiz-difficulty").value,google_form_url:row.querySelector('[data-field="url"]').value.trim(),
   google_form_id:row.querySelector('[data-field="form-id"]').value.trim()||null,is_published:$("bulk-quiz-published").checked,
   is_mock_exam:false,scheduled_at:null
@@ -4923,7 +5672,7 @@ $("page-admin").addEventListener("click",async e=>{
   const edit=e.target.closest("[data-edit]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]");
   if(edit){
     const quiz=edit.dataset.edit==="quiz",row=(quiz?adminQuizzes:adminResources).find(x=>String(x.id)===edit.dataset.id);if(!row)return;
-    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-hint").value=row.hint||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-question-topics").value="";void loadAdminQuestionTopics(row.id);$("admin-quiz-question-count").value=row.question_count||"";$("admin-quiz-estimated-minutes").value=row.estimated_minutes||"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-type").value=row.is_mock_exam?"mock_exam":"quiz";toggleAdminQuizSchedule();$("admin-quiz-scheduled-at").value=row.scheduled_at?asLocalDateTime(row.scheduled_at):"";$("admin-quiz-heading").textContent=row.is_mock_exam?"Edit course mock examination":"Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
+    if(quiz){$("admin-quiz-id").value=row.id;$("admin-quiz-course").value=row.course;$("admin-quiz-title").value=row.title;$("admin-quiz-description").value=row.description||"";$("admin-quiz-hint").value=row.hint||"";$("admin-quiz-topics").value=Array.isArray(row.topics)?row.topics.join(", "):"";$("admin-quiz-question-topics").value="";void loadAdminQuestionTopics(row.id);$("admin-quiz-question-count").value=row.question_count||"";const estimatedMinutes=Number(row.estimated_minutes)||0;$("admin-quiz-estimated-hours").value=estimatedMinutes?String(Math.floor(estimatedMinutes/60)):"";$("admin-quiz-estimated-minutes").value=estimatedMinutes?String(estimatedMinutes%60):"";$("admin-quiz-difficulty").value=row.difficulty||"Practice";$("admin-quiz-url").value=row.google_form_url;$("admin-quiz-form-id").value=row.google_form_id||"";$("admin-quiz-published").checked=row.is_published;$("admin-quiz-type").value=row.is_mock_exam?"mock_exam":"quiz";toggleAdminQuizSchedule();$("admin-quiz-scheduled-at").value=row.scheduled_at?asLocalDateTime(row.scheduled_at):"";$("admin-quiz-heading").textContent=row.is_mock_exam?"Edit course mock examination":"Edit quiz";$("admin-quiz-form").scrollIntoView({behavior:"smooth"})}
     else{$("admin-resource-id").value=row.id;$("admin-resource-course").value=row.course;$("admin-resource-title").value=row.title;$("admin-resource-description").value=row.description||"";$("admin-resource-type").value=row.resource_type;$("admin-resource-url").value=row.resource_type==="textbook"?"":row.url||"";$("admin-resource-drive-url").value=row.resource_type==="textbook"?row.url||"":"";$("admin-resource-file-help").textContent=row.storage_path?`Current document: ${row.storage_path.split("/").pop()}. Leave empty to keep it, or select a replacement.`:"PDF, Word, PowerPoint or text documents up to 50 MB. Videos should be added as links.";$("admin-resource-published").checked=row.is_published;$("admin-resource-heading").textContent="Edit resource";$("admin-resource-form").scrollIntoView({behavior:"smooth"})}
   }
   if(toggle){const type=toggle.dataset.toggle,table=type==="quiz"?"quizzes":"resources",rows=type==="quiz"?adminQuizzes:adminResources,row=rows.find(x=>String(x.id)===toggle.dataset.id);if(!row)return;
@@ -4934,7 +5683,7 @@ $("page-admin").addEventListener("click",async e=>{
   }}
 });
 const plannerDayNames=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-let studySchedules=[],flashcardDecks=[],activeFlashcardDeckId=null,activeFlashcardDeckTitle="",flashcardIndex=0,flashcardCards=[];
+let studySchedules=[],flashcardDecks=[],activeFlashcardDeckId=null,activeFlashcardDeckTitle="",flashcardIndex=0,flashcardCards=[],editingFlashcardId=null;
 function setScheduleView(view){
   document.querySelectorAll("[data-schedule-view]").forEach(button=>{
     const active=button.dataset.scheduleView===view;button.classList.toggle("active",active);button.setAttribute("aria-selected",String(active));
@@ -5006,7 +5755,19 @@ function renderFlashcardBuilder(){
   panel.classList.remove("hidden");panel.hidden=false;
   $("flashcard-create-heading").textContent=`Add cards to ${activeFlashcardDeckTitle}`;
   $("flashcard-created-card-list").innerHTML=flashcardCards.length?`<h4>${flashcardCards.length} saved card${flashcardCards.length===1?"":"s"}</h4>`+flashcardCards.map((card,index)=>`
-    <article class="flashcard-created-card"><strong>${index+1}. ${esc(card.front)}</strong><p>${esc(card.back)}</p></article>`).join(""):'<p class="muted">No cards yet. Add your first question and answer above.</p>';
+    <article class="flashcard-created-card">
+      <div class="flashcard-created-card-content"><span class="flashcard-card-number">Card ${index+1}</span><strong>${esc(card.front)}</strong><p>${esc(card.back)}</p></div>
+      <div class="flashcard-card-actions">
+        <button class="button button-outline" type="button" data-edit-card="${esc(card.id)}" aria-label="Edit flashcard ${index+1}">Edit</button>
+        <button class="button button-light flashcard-card-delete" type="button" data-delete-card="${esc(card.id)}" aria-label="Delete flashcard ${index+1}">Delete</button>
+      </div>
+    </article>`).join(""):'<p class="muted">No cards yet. Add your first question and answer above.</p>';
+}
+function resetFlashcardCardEditor(){
+  editingFlashcardId=null;
+  $("flashcard-add-form").reset();
+  $("flashcard-add-submit").textContent="Add card · Free";
+  $("flashcard-edit-cancel").classList.add("hidden");
 }
 async function loadFlashcardDecks(){
   if(!currentUser||currentProfileRole==="guest")return;
@@ -5045,7 +5806,7 @@ $("flashcard-deck-form").addEventListener("submit",async event=>{
   const {data,error}=result;
   if(error){message("flashcard-status",error.message,true);return}
   if(!data||typeof data.deck_id!=="string"||!data.deck_id){message("flashcard-status","The server did not confirm deck creation.",true);return}
-  activeFlashcardDeckId=data.deck_id;activeFlashcardDeckTitle=title;flashcardCards=[];
+  activeFlashcardDeckId=data.deck_id;activeFlashcardDeckTitle=title;flashcardCards=[];resetFlashcardCardEditor();
   syncGemBalance(data.gems,Math.max(0,currentProfileGems-FLASHCARD_DECK_GEM_COST));
   resetFlashcardDeckEditor();message("flashcard-status","Deck created for 5 Gems. Adding cards is free.");
   await loadFlashcardDecks();renderFlashcardBuilder();
@@ -5055,6 +5816,7 @@ async function openFlashcardDeck(deckId){
   const deck=flashcardDecks.find(item=>String(item.id)===String(deckId));
   if(!deck){message("flashcard-status","That deck is no longer available. Refresh your deck list and try again.",true);return}
   if($("flashcard-deck-id").value)resetFlashcardDeckEditor();
+  resetFlashcardCardEditor();
   activeFlashcardDeckId=deck.id;activeFlashcardDeckTitle=deck.title;flashcardIndex=0;
   if(!await loadFlashcardCards(deckId))return;
   setFlashcardView("my");
@@ -5111,6 +5873,7 @@ $("flashcard-deck-list").addEventListener("click",async event=>{
   const edit=event.target.closest("[data-edit-deck]");
   if(edit){
     const deck=flashcardDecks.find(item=>String(item.id)===edit.dataset.editDeck);if(!deck)return;
+    resetFlashcardCardEditor();
     $("flashcard-deck-id").value=deck.id;$("flashcard-deck-title").value=deck.title;
     $("flashcard-deck-subject").value=deck.subject||"Other";$("flashcard-deck-description").value=deck.description||"";
     $("flashcard-deck-submit").textContent="Save deck";$("flashcard-deck-cancel").classList.remove("hidden");
@@ -5125,6 +5888,7 @@ $("flashcard-deck-list").addEventListener("click",async event=>{
     const {error}=await db.from("flashcard_decks").delete().eq("id",deck.id);
     if(error){message("flashcard-status",error.message,true);return}
     if(String(activeFlashcardDeckId)===String(deck.id)){
+      resetFlashcardCardEditor();
       activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardCards=[];
       $("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;
       $("flashcard-study-studio").classList.add("hidden");
@@ -5133,28 +5897,70 @@ $("flashcard-deck-list").addEventListener("click",async event=>{
     message("flashcard-status","Deck deleted.");await loadFlashcardDecks();
   }
 });
+$("flashcard-edit-cancel").addEventListener("click",resetFlashcardCardEditor);
 $("flashcard-add-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest"||!activeFlashcardDeckId)return;
   const row={deck_id:activeFlashcardDeckId,front:$("flashcard-front").value.trim(),back:$("flashcard-back").value.trim(),
     hint:$("flashcard-hint").value.trim()||null,image_url:$("flashcard-image").value.trim()||null};
-  const submit=$("flashcard-add-submit");submit.disabled=true;
-  let result;
-  try{result=await db.from("flashcards").insert(row)}
-  catch(error){message("flashcard-status","Could not add card: "+error.message,true);return}
-  finally{submit.disabled=false}
-  const {error}=result;
-  if(error){message("flashcard-status",error.message,true);return}
-  event.target.reset();
-  if(!await loadFlashcardCards(activeFlashcardDeckId))return;
-  renderFlashcardBuilder();message("flashcard-status","Card added for free.");
+  const submit=$("flashcard-add-submit"),editingId=editingFlashcardId;submit.disabled=true;
+  try{
+    if(editingId){
+      const {data,error}=await db.from("flashcards").update(row).eq("id",editingId).eq("deck_id",activeFlashcardDeckId).select("id").maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("This flashcard is no longer available in the selected deck.");
+    }else{
+      const {error}=await db.from("flashcards").insert(row);
+      if(error)throw error;
+    }
+    resetFlashcardCardEditor();
+    if(!await loadFlashcardCards(activeFlashcardDeckId))return;
+    renderFlashcardBuilder();
+    if(!$("flashcard-study-studio").classList.contains("hidden"))renderFlashcardStudio();
+    message("flashcard-status",editingId?"Flashcard updated.":"Card added for free.");
+  }catch(error){
+    console.error(editingId?"Could not update flashcard.":"Could not add flashcard.",error);
+    message("flashcard-status",`${editingId?"Could not update this flashcard":"Could not add the flashcard"}: ${error.message}`,true);
+  }finally{submit.disabled=false}
+});
+$("flashcard-created-card-list").addEventListener("click",async event=>{
+  const editButton=event.target.closest("[data-edit-card]");
+  if(editButton){
+    const card=flashcardCards.find(item=>String(item.id)===editButton.dataset.editCard);
+    if(!card)return;
+    editingFlashcardId=card.id;
+    $("flashcard-front").value=card.front||"";$("flashcard-back").value=card.back||"";
+    $("flashcard-hint").value=card.hint||"";$("flashcard-image").value=card.image_url||"";
+    $("flashcard-add-submit").textContent="Save changes";
+    $("flashcard-edit-cancel").classList.remove("hidden");
+    $("flashcard-front").focus();return;
+  }
+  const button=event.target.closest("[data-delete-card]");
+  if(!button||!activeFlashcardDeckId)return;
+  const card=flashcardCards.find(item=>String(item.id)===button.dataset.deleteCard);
+  if(!card||!confirm("Delete this flashcard? This cannot be undone."))return;
+  button.disabled=true;button.textContent="Deleting…";
+  try{
+    const {error}=await db.from("flashcards").delete().eq("id",card.id);
+    if(error)throw error;
+    if(editingFlashcardId!==null&&String(editingFlashcardId)===String(card.id))resetFlashcardCardEditor();
+    if(!await loadFlashcardCards(activeFlashcardDeckId)){button.disabled=false;button.textContent="Delete";return}
+    flashcardIndex=Math.min(flashcardIndex,Math.max(0,flashcardCards.length-1));
+    renderFlashcardBuilder();
+    if(!$("flashcard-study-studio").classList.contains("hidden"))renderFlashcardStudio();
+    message("flashcard-status","Flashcard deleted.");
+  }catch(error){
+    console.error("Could not delete flashcard.",error);
+    message("flashcard-status",`Could not delete this flashcard: ${error.message}`,true);
+    button.disabled=false;button.textContent="Delete";
+  }
 });
 $("flashcard-study-studio").addEventListener("click",async event=>{
   const flip=event.target.closest("#flashcard-flip");
   if(flip){flip.classList.toggle("is-flipped");flip.setAttribute("aria-pressed",String(flip.classList.contains("is-flipped")));return}
   const add=event.target.closest("[data-add-cards]");
   if(add){
-    resetFlashcardDeckEditor();renderFlashcardBuilder();setFlashcardView("create");
+    resetFlashcardDeckEditor();resetFlashcardCardEditor();renderFlashcardBuilder();setFlashcardView("create");
     $("flashcard-front").focus();return;
   }
   if(!flashcardCards.length)return;
@@ -5162,16 +5968,25 @@ $("flashcard-study-studio").addEventListener("click",async event=>{
   if(event.target.closest("[data-card-next]")){flashcardIndex=(flashcardIndex+1)%flashcardCards.length;renderFlashcardStudio();return}
   const grade=event.target.closest("[data-grade]");
   if(!grade)return;
-  const card=flashcardCards[flashcardIndex],step={again:1,hard:2,good:4,easy:7}[grade.dataset.grade];
-  if(!step)return;
-  grade.disabled=true;
-  const {error}=await db.from("flashcards").update({
-    ease:Math.max(130,step===1?130:250+step*20),
-    interval_days:step,next_review_at:new Date(Date.now()+step*86400000).toISOString()
-  }).eq("id",card.id);
-  if(error){message("flashcard-status",error.message,true);grade.disabled=false;return}
-  await recordStudyActivity("flashcard_review","flashcard-status",card.id);
-  flashcardIndex=(flashcardIndex+1)%flashcardCards.length;renderFlashcardStudio();
+  const card=flashcardCards[flashcardIndex];
+  const review={again:{interval:1,ease:130},hard:{interval:2,ease:200},good:{interval:4,ease:250},easy:{interval:7,ease:300}}[grade.dataset.grade];
+  if(!review)return;
+  const buttons=$("flashcard-study-studio").querySelectorAll("[data-grade]");
+  buttons.forEach(button=>button.disabled=true);
+  const nextReviewAt=new Date(Date.now()+review.interval*DAY_MILLISECONDS).toISOString();
+  try{
+    const {error}=await db.from("flashcards").update({
+      ease:review.ease,interval_days:review.interval,next_review_at:nextReviewAt
+    }).eq("id",card.id);
+    if(error)throw error;
+    card.ease=review.ease;card.interval_days=review.interval;card.next_review_at=nextReviewAt;
+    await recordStudyActivity("flashcard_review","flashcard-status",card.id);
+    flashcardIndex=(flashcardIndex+1)%flashcardCards.length;renderFlashcardStudio();
+  }catch(error){
+    console.error("Could not save the flashcard review.",error);
+    message("flashcard-status",`Could not save this review: ${error.message}`,true);
+    buttons.forEach(button=>button.disabled=false);
+  }
 });
 document.querySelectorAll("[data-flashcard-view]").forEach(button=>button.addEventListener("click",()=>{
   setFlashcardView(button.dataset.flashcardView);
@@ -5182,6 +5997,7 @@ document.querySelectorAll("[data-planner-tab]").forEach(button=>button.addEventL
   const schedule=button.dataset.plannerTab==="schedule";
   $("planner-schedule").classList.toggle("hidden",!schedule);$("planner-schedule").hidden=!schedule;
   $("planner-flashcards").classList.toggle("hidden",schedule);$("planner-flashcards").hidden=schedule;
+  animateTabPanel(schedule?$("planner-schedule"):$("planner-flashcards"));
   if(schedule)void loadStudySchedules();else void loadFlashcardDecks();
 }));
 async function init(){

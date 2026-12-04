@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v26";
+const CACHE_NAME = "metros-study-hub-v33";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./shopCatalog.js", "./ethora-config.js", "./ethora-widget.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./icon-1024.png"];
 
 self.addEventListener("install", event => {

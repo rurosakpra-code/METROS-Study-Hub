@@ -56,7 +56,7 @@
       <div class="drawer-heading"><div><p class="eyebrow">METROS STUDY HUB</p><h2>Navigation</h2></div><button id="nav-menu-close" class="icon-button drawer-close" type="button" aria-label="Close navigation">×</button></div>
       <button class="nav-link active" type="button" data-page="home">Home</button><button class="nav-link" type="button" data-page="quizzes" data-feature-nav="quizzes">Quizzes</button>
       <button class="nav-link" type="button" data-page="classes" data-member-only>Classes / exams</button>
-      <button class="nav-link" type="button" data-page="progress">Results &amp; progress</button><button class="nav-link" type="button" data-page="achievements" data-member-only>Achievements</button><button class="nav-link" type="button" data-page="resources" data-feature-nav="resources" data-member-only>Notes &amp; videos</button><button class="nav-link" type="button" data-page="study-tools" data-member-only>Study tools</button>
+      <button class="nav-link" type="button" data-page="progress">Results &amp; progress</button><button class="nav-link" type="button" data-page="achievements" data-member-only>Achievements</button><button class="nav-link" type="button" data-page="resources" data-feature-nav="resources" data-member-only>Study library</button><button class="nav-link" type="button" data-page="study-tools" data-member-only>Study tools</button>
       <button class="nav-link" type="button" data-page="profile">My profile</button><button class="nav-link hidden" type="button" id="admin-nav" data-page="admin">Admin dashboard</button>
     </nav>
   </div>
@@ -74,7 +74,7 @@
         </details>
         <details class="settings-section"><summary>Appearance</summary>
           <label class="settings-switch"><span>Dark mode</span><input id="settings-dark-mode" type="checkbox"></label>
-          <div class="settings-theme-shop"><p class="field-help">Your equipped Gems Shop theme controls the website colours.</p><button class="button button-outline" type="button" data-open-theme-shop>Browse Themes</button></div>
+          <div class="settings-theme-shop"><p class="field-help">Your equipped Gems Shop theme controls the website’s colours, typography and visual effects.</p><button class="button button-outline" type="button" data-open-theme-shop>Browse Themes</button></div>
           <label>Streak character<select id="settings-streak-mascot"><option value="evolving">Evolving buddy (changes as your streak grows)</option><option value="evolving-fire">Evolving fire (glow changes with your streak)</option><option value="chick">🐣 Chick</option><option value="fox">🦊 Fox</option><option value="panda">🐼 Panda</option><option value="dragon">🐉 Dragon</option><option value="unicorn">🦄 Unicorn</option><option value="cat">🐱 Cat</option><option value="frog">🐸 Frog</option><option value="turtle">🐢 Turtle</option></select><span class="field-help">Choose an animated buddy, an evolving flame, or let your buddy evolve with your streak.</span></label>
               <label>Profile header banner blur <input id="banner-blur" type="range" min="0" max="20" value="4"><span id="banner-blur-value" class="field-help">4 px</span></label>
           <label>Layout density<select id="settings-density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
@@ -104,6 +104,15 @@
         <details class="settings-section"><summary>Privacy &amp; Security</summary>
           <label class="settings-switch"><span>Allow activity reports for admins</span><input id="settings-activity-consent" type="checkbox"></label>
           <label class="settings-switch"><span>Show my verified results on the leaderboard</span><input id="settings-leaderboard-opt-in" type="checkbox"></label>
+          <label class="settings-switch"><span>Share my study streak on my public profile</span><input id="settings-public-streak-opt-in" type="checkbox"></label>
+          <span id="settings-public-streak-help" class="field-help">Your streak stays private unless you turn this on. Public streak sharing also requires leaderboard participation.</span>
+          <label class="settings-switch"><span>Celebrate my birthday in the study hub</span><input id="settings-birthday-enabled" type="checkbox"></label>
+          <div class="settings-time-row birthday-date-fields">
+            <label>Month<select id="settings-birthday-month" disabled><option value="">Select month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+            <label>Day<input id="settings-birthday-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="Day" disabled></label>
+          </div>
+          <span id="settings-birthday-help" class="field-help">Only month and day are stored privately; no birth year is collected. The celebration is shown only to you. February 29 birthdays celebrate on February 28 in non-leap years.</span>
+          <button id="settings-birthday-retry" class="button button-outline full-width hidden" type="button" hidden>Retry birthday settings check</button>
           <button class="button button-outline full-width" id="settings-reset-study-data" type="button">Reset my study data</button>
           <span class="field-help">Clears your activity history, active-time totals, streak and quiz results. Profile, account and course content stay.</span>
           <p id="settings-reset-data-message" class="message" role="status"></p>
@@ -318,8 +327,14 @@
   </section>
 </section>
 
-<section id="page-resources" class="page hidden" data-member-only><div class="page-heading"><div><p class="eyebrow">YOUR STUDY LIBRARY</p><h1>Notes, textbooks &amp; videos</h1><p>Find course materials collected in one library.</p></div></div>
-  <section class="panel drive-search-panel" aria-labelledby="drive-search-heading">
+<section id="page-resources" class="page hidden" data-member-only><div class="page-heading"><div><p class="eyebrow">YOUR STUDY LIBRARY</p><h1>Study library</h1><p>Browse notes, video lessons, textbooks and references in separate tabs.</p></div></div>
+  <div class="resource-tabs profile-tabs" role="tablist" aria-label="Study library categories">
+    <button class="profile-tab active" id="resource-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="resource-list" data-resource-tab="note">Notes</button>
+    <button class="profile-tab" id="resource-tab-videos" type="button" role="tab" aria-selected="false" aria-controls="resource-list" data-resource-tab="video">Videos</button>
+    <button class="profile-tab" id="resource-tab-textbooks" type="button" role="tab" aria-selected="false" aria-controls="resource-list" data-resource-tab="textbook">Textbooks &amp; references</button>
+    <button class="profile-tab" id="resource-tab-other" type="button" role="tab" aria-selected="false" aria-controls="resource-list" data-resource-tab="other">Other</button>
+  </div>
+  <section id="resource-drive-panel" class="panel drive-search-panel" aria-labelledby="drive-search-heading">
     <div class="drive-search-heading"><div><p class="eyebrow">GOOGLE DRIVE</p><h2 id="drive-search-heading">Search shared documents</h2><p>Search by filename, then open a folder dropdown to browse and preview shared documents.</p></div></div>
     <p id="drive-search-error" class="drive-search-error hidden" role="alert"></p>
     <button id="drive-search-retry" class="button button-outline hidden" type="button">Retry loading documents</button>
@@ -334,7 +349,7 @@
       <iframe id="drive-preview-frame" title="Google Drive document preview" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
     </section>
   </section>
-  <div class="filter-row"><label>Course<select id="resource-course-filter"><option value="all">All courses</option></select></label><label>Type<select id="resource-type-filter"><option value="all">All types</option><option value="note">Notes</option><option value="textbook">Textbooks</option><option value="video">Videos</option><option value="other">Other</option></select></label></div><div id="resource-list" class="resource-course-list"></div>
+  <div class="filter-row"><label>Course<select id="resource-course-filter"><option value="all">All courses</option></select></label></div><div id="resource-list" class="resource-course-list" role="tabpanel" aria-labelledby="resource-tab-notes" tabindex="0"></div>
   <p class="fine-print">Only share materials you own or have permission to distribute. For copyrighted textbooks, link to authorised sources.</p>
 </section>
 
@@ -394,7 +409,10 @@
             <label>Answer / back<textarea id="flashcard-back" maxlength="1000" required></textarea></label>
             <label>Hint (optional)<input id="flashcard-hint" maxlength="180"></label>
             <label>Image URL (optional)<input id="flashcard-image" type="url"></label>
-            <button id="flashcard-add-submit" class="button button-outline" type="submit">Add card · Free</button>
+            <div class="flashcard-form-actions">
+              <button id="flashcard-add-submit" class="button button-outline" type="submit">Add card · Free</button>
+              <button id="flashcard-edit-cancel" class="button button-light hidden" type="button">Cancel edit</button>
+            </div>
           </form>
           <div id="flashcard-created-card-list" class="flashcard-created-card-list"></div>
         </section>
@@ -454,7 +472,7 @@
       <label data-member-only>Quiz rank (optional)<input id="quiz-rank" maxlength="30" placeholder="e.g. 1st place, Top 10"><span class="field-help">A personal note only; it does not affect verified group rankings.</span></label>
     </div>
     <div class="profile-preferences" data-member-only>
-      <div><h3>Website appearance</h3><p>Your equipped Gems Shop theme controls the colours across the study hub.</p></div>
+      <div><h3>Website appearance</h3><p>Your equipped Gems Shop theme controls the colours, typography, textures and motion across the study hub.</p></div>
       <button class="button button-outline" type="button" data-open-theme-shop>Browse Themes</button>
     </div>
     <label class="check-label" data-member-only><input id="leaderboard-opt-in" type="checkbox"> Show my display name and verified academic statistics on the group leaderboard</label>
@@ -557,6 +575,38 @@
       </section>
     </div>
   </details>
+  <details class="admin-section"><summary>Seasonal theme override</summary>
+    <section class="panel seasonal-theme-admin">
+      <h2>Set a celebration theme for everyone</h2>
+      <p class="muted">During this window, the selected theme temporarily overrides each member’s equipped theme. Personal unlocks, equipment and Gems are not changed. Times use your local time and are saved centrally.</p>
+      <form id="seasonal-theme-form" class="seasonal-theme-form">
+        <label>Celebration theme<select id="seasonal-theme-id" required></select></label>
+        <label>Starts<input id="seasonal-theme-start" type="datetime-local" required></label>
+        <label>Ends<input id="seasonal-theme-end" type="datetime-local" required></label>
+        <div class="button-row"><button class="button button-primary" type="submit">Save global theme</button><button id="seasonal-theme-end-now" class="button button-outline" type="button">End override now</button></div>
+      </form>
+      <p id="seasonal-theme-status" class="message" role="status" aria-live="polite"></p>
+      <section class="seasonal-calendar-admin" aria-labelledby="seasonal-calendar-heading">
+        <h3 id="seasonal-calendar-heading">Recurring celebrations</h3>
+        <p class="muted">Choose themes for New Year’s Day, Valentine’s Day, Easter, Christmas, and Nigeria Independence Day (October 1). These run for each member’s local calendar day. You can also add annual custom dates. Each birthday uses the selected birthday theme only for the opted-in student.</p>
+        <form id="seasonal-calendar-form">
+          <div id="seasonal-calendar-events" class="seasonal-calendar-events"></div>
+          <label class="seasonal-birthday-theme">Birthday celebration theme<select id="seasonal-birthday-theme" required></select></label>
+          <h4>Custom annual celebrations</h4>
+          <div id="seasonal-custom-events" class="seasonal-calendar-events"></div>
+          <div class="seasonal-custom-event-builder">
+            <label>Celebration name<input id="seasonal-custom-name" type="text" maxlength="60" placeholder="e.g. Community day"></label>
+            <label>Month<select id="seasonal-custom-month"><option value="">Month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+            <label>Day<input id="seasonal-custom-day" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="Day"></label>
+            <label>Theme<select id="seasonal-custom-theme" required></select></label>
+            <button id="seasonal-custom-add" class="button button-outline" type="button">Add custom date</button>
+          </div>
+          <button class="button button-primary" type="submit">Save recurring celebrations</button>
+        </form>
+        <p id="seasonal-calendar-status" class="message" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+  </details>
   <details class="admin-section" open><summary>Question of the Day</summary>
     <section class="panel admin-daily-question-panel">
       <h2 id="admin-daily-question-heading">Schedule a daily question</h2>
@@ -592,8 +642,9 @@
         <label>Topics (comma separated)<input id="admin-quiz-topics" maxlength="300" placeholder="e.g. Cell biology, membranes"></label>
         <label>Question-topic mappings (optional)<textarea id="admin-quiz-question-topics" rows="4" maxlength="100000" placeholder="Paste the exact question, then | then one quiz topic. One mapping per line."></textarea><span class="field-help">For accurate topic charts, map each question from the Google Form to one topic listed above. Format: exact question text | topic. Example: Which organelle produces ATP? | Cell biology. Only tagged questions with marked answer points appear in topic results.</span></label>
         <div class="quiz-preview-fields"><label>Question count (optional)<input id="admin-quiz-question-count" type="number" min="1" max="5000" step="1" placeholder="e.g. 20"></label>
-        <label>Estimated time in minutes (optional)<input id="admin-quiz-estimated-minutes" type="number" min="1" max="600" step="1" placeholder="e.g. 30"></label></div>
-        <p class="field-help">These estimates appear in the student quiz preview. Leave blank if you do not know them.</p>
+        <div class="duration-input-pair"><label for="admin-quiz-estimated-hours">Estimated hours (optional)<input id="admin-quiz-estimated-hours" type="number" min="0" max="10" step="1" placeholder="0"></label>
+        <label for="admin-quiz-estimated-minutes">Estimated minutes (optional)<input id="admin-quiz-estimated-minutes" type="number" min="0" max="59" step="1" placeholder="e.g. 30"></label></div></div>
+        <p class="field-help">Set hours and minutes together (up to 10 hours). The estimate appears in the student quiz preview.</p>
         <label>Difficulty<select id="admin-quiz-difficulty"><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
         <label>Google Forms responder URL<input id="admin-quiz-url" type="url" required placeholder="https://docs.google.com/forms/..."></label>
         <label>Google Form ID (for verified score import)<input id="admin-quiz-form-id" type="text" placeholder="Form ID from the form URL"></label>
@@ -687,6 +738,18 @@
     <p id="daily-question-status" class="message" role="status" aria-live="polite"></p>
   </section>
 </div>
+<div id="active-theme-mascot" class="active-theme-mascot" aria-hidden="true">🩺</div>
+<div id="seasonal-theme-modal" class="seasonal-theme-modal" data-member-only aria-hidden="true">
+  <section class="seasonal-theme-dialog" role="dialog" aria-modal="true" aria-labelledby="seasonal-theme-title" aria-describedby="seasonal-theme-description">
+    <div id="seasonal-confetti" class="seasonal-confetti" aria-hidden="true"></div>
+    <button id="seasonal-theme-close" class="icon-button seasonal-theme-close" type="button" aria-label="Close celebration">×</button>
+    <span id="seasonal-theme-mascot" class="seasonal-theme-mascot" aria-hidden="true">🎉</span>
+    <p class="eyebrow">A LITTLE CELEBRATION</p>
+    <h2 id="seasonal-theme-title">Happy celebration!</h2>
+    <p id="seasonal-theme-description">The study hub has a special look for the season.</p>
+    <button id="seasonal-theme-done" class="button button-primary full-width" type="button">Let’s celebrate</button>
+  </section>
+</div>
 <div id="streak-modal" class="streak-modal" data-member-only aria-hidden="true">
   <section class="streak-dialog" role="dialog" aria-modal="true" aria-labelledby="streak-modal-title" aria-describedby="streak-modal-description">
     <button id="streak-modal-close" class="icon-button streak-modal-close" type="button" aria-label="Close streak celebration">×</button>
@@ -700,11 +763,23 @@
   </section>
 </div>
 <div id="focus-modal" class="focus-modal" data-member-only aria-hidden="true">
-  <section class="focus-dialog" role="dialog" aria-modal="true" aria-labelledby="focus-dialog-title" aria-describedby="focus-dialog-description">
-    <button id="focus-modal-close" class="icon-button focus-modal-close" type="button" aria-label="Close focus mode">×</button>
+  <section class="focus-dialog" role="dialog" aria-modal="false" aria-labelledby="focus-dialog-title" aria-describedby="focus-dialog-description">
+    <button id="focus-modal-close" class="icon-button focus-modal-close" type="button" aria-label="Minimize focus controls">×</button>
     <p class="eyebrow">STUDY WITH INTENTION</p><h2 id="focus-dialog-title">Focus mode</h2>
     <p id="focus-dialog-description">Set a duration, start the timer, and give one task your attention.</p>
-    <label class="focus-duration-control">Focus duration in minutes<input id="focus-duration" type="number" min="1" max="180" step="1" value="25"></label>
+    <fieldset class="focus-duration-control"><legend>Focus duration</legend>
+      <div class="focus-duration-presets" role="group" aria-label="Quick focus durations">
+        <button class="focus-duration-preset" type="button" data-focus-preset="15" aria-pressed="false">15 min</button>
+        <button class="focus-duration-preset" type="button" data-focus-preset="25" aria-pressed="false">25 min</button>
+        <button class="focus-duration-preset" type="button" data-focus-preset="45" aria-pressed="false">45 min</button>
+        <button class="focus-duration-preset" type="button" data-focus-preset="60" aria-pressed="false">1 hour</button>
+        <button class="focus-duration-preset" type="button" data-focus-preset="90" aria-pressed="false">1.5 hours</button>
+        <button class="focus-duration-preset" type="button" data-focus-preset="120" aria-pressed="false">2 hours</button>
+      </div>
+      <div class="duration-input-pair">
+      <label for="focus-duration-hours">Hours<input id="focus-duration-hours" type="number" min="0" max="3" step="1" value="0"></label>
+      <label for="focus-duration-minutes">Minutes<input id="focus-duration-minutes" type="number" min="0" max="59" step="1" value="25"></label>
+    </div><span class="field-help">Choose 1 to 180 minutes total.</span></fieldset>
     <p id="focus-phase-label" class="focus-phase-label" aria-live="polite">Ready for a focus session</p>
     <div id="focus-timer-display" class="focus-timer-display" role="timer" aria-live="off">25:00</div>
     <div class="focus-controls"><button id="focus-start" class="button button-primary" type="button">Start</button><button id="focus-pause" class="button button-outline" type="button" disabled>Pause</button><button id="focus-reset" class="button button-outline" type="button">Reset</button></div>

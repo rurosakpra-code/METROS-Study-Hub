@@ -11,7 +11,7 @@
 - Quiz previews show admin-entered question counts and estimated completion times when available.
 - A first-steps checklist with account-specific progress saved in the current browser.
 - A feedback form in Settings whose account-linked submissions are visible only to administrators.
-- Notes, textbook/reference and YouTube resource library, with textbooks grouped into collapsible course dropdowns.
+- Notes, videos and textbook/reference resources in separate library tabs; Google Drive search and previews are grouped with textbooks and references.
 - Personal results history and course performance chart.
 - Quiz search and course/topic/difficulty filters, with per-account quiz favorites.
 - Course-level review recommendations, a weekly quiz target and CSV/printable progress reports.
@@ -19,19 +19,19 @@
 - Question of the Day in **Classes / exams**, with one admin-scheduled multiple-choice question per UTC date, a once-daily popup after the streak check-in, and an administrator on/off control.
 - Exam study plans generated from admin-set exam dates and the student's weekly study hours; generated tasks are saved on that browser.
 - Topic-level results based on individually tagged quiz questions, plus a transparent exam-readiness indicator using each course's latest five quiz scores against a 70% benchmark.
-- Permanent and rotating daily achievements, difficulty levels, progress tracking, and Gem/XP rewards.
-- A member-only Study Tools page with separate timetable creation and weekly-view sections, plus categorized flashcard decks and guided review.
+- Permanent and rotating daily achievements, difficulty levels, progress bars, and Gem/XP rewards.
+- A member-only Study Tools page with separate timetable creation and weekly-view sections, plus categorized flashcard decks, per-card editing/deletion and guided review with Again/Hard/Good/Easy scheduling.
 - Quiz unlocks cost 10 Gems; creating a flashcard deck costs 5 Gems, while adding cards is free.
 - Overall, course, weekly, most-improved and recent-activity leaderboards.
 - Display name and leaderboard opt-in controls.
-- Shop-managed website themes; the equipped theme controls colours across the website and mobile layout.
+- Shop-managed design-token themes; the equipped theme controls colours, typography, textures, borders, card/button effects and motion across the website and mobile layout.
 - Medical-school, year-of-study, specialty-interest, favourite-course and optional quiz-rank details.
 - A responsive medical-student profile with study metrics, saved resources, study-group access and a photo-backed global avatar, plus shop-unlocked avatars, profile skins, frames and titles.
 - Profile photos compressed to WebP and stored in the private `profile-photos` Supabase Storage bucket, with short-lived signed URLs for member avatars and a browser-local fallback for local testing.
 - Profile preference to show or hide the photo in the profile header banner while keeping the avatar photo enabled.
 - Saved study resources synced to the signed-in profile.
 - Recently opened quizzes and resources with account-synced links to reopen them; Google Forms controls whether an in-progress answer draft can resume.
-- A configurable focus timer with pause/reset and an optional five-minute break.
+- A configurable, non-blocking focus timer with pause/reset and an optional five-minute break.
 - Private, account-synced notes attached to saved resources.
 - Home dashboard section visibility preferences in **Settings → Appearance**, synced across devices.
 - A theme-coloured left navigation drawer and a right-side settings drawer, with the admin dashboard shown to admins.
@@ -95,6 +95,8 @@ Member and admin users can open member leaderboard rows and profiles. RLS blocks
 
 Apply `schema.sql` first if it has not already been applied. Then back up the database and run these files individually in the Supabase SQL Editor, in this exact order. Wait for each file to complete successfully before moving to the next:
 
+The baseline `schema.sql` creates `record_daily_study_streak(text)` only when it is absent. Re-running the baseline after migrations will preserve migration 10's expanded return type and streak-freeze behavior.
+
 1. `supabase/migrations/01_gems_roles_shop.sql` — Gems, roles and shop foundation.
 2. `supabase/migrations/02_achievement_podium_streak_profiles.sql` — Achievement podiums, streaks and profile privacy.
 3. `supabase/migrations/03_achievement_xp_progression.sql` — XP awards for claimed achievements.
@@ -109,10 +111,22 @@ Apply `schema.sql` first if it has not already been applied. Then back up the da
 12. `supabase/migrations/12_quiz_previews_student_feedback.sql` — Quiz preview estimates and administrator-only student feedback.
 13. `supabase/migrations/13_study_plans_daily_questions_topic_analytics.sql` — Admin-scheduled daily questions, private answer keys, per-question topic mappings and student-only topic analytics.
 14. `supabase/migrations/14_daily_question_feature_toggle.sql` — Adds the administrator-controlled Question of the Day setting.
+15. `supabase/migrations/15_achievement_progress.sql` — Adds privacy-scoped live progress for permanent achievements.
+16. `supabase/migrations/16_daily_question_popup_sync.sql` — Adds atomic per-account, per-UTC-day popup claiming across devices.
+17. `supabase/migrations/17_public_profile_study_stats.sql` — Adds public study highlights for leaderboard profiles and a separate, default-private streak-sharing preference.
+18. `supabase/migrations/18_seasonal_holidays_birthdays.sql` — Adds private opt-in birthday dates and account-wide celebration-popup claiming.
 
-Apply migrations 12, 13 and 14 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
+Apply migrations 12 through 18 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
 
-Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. When enabled, the question popup appears at most once per signed-in account per UTC day, after the streak check-in; students can still open it from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
+Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. Migration 16 atomically claims the automatic popup once per signed-in account per UTC date, shared across devices; apply it before deploying for cross-device synchronization. The seasonal celebration has first priority in the popup queue, followed by the streak celebration and Question of the Day, and waits for any already-open dialog to close. Students can still open the question manually from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
+
+Migration 15 adds `get_achievement_progress()`, a signed-in member/admin-only function that returns each user's own progress for locked permanent achievements, including current verified leaderboard standing for podium goals. Apply it after migration 14; the existing claim, Gem and XP reward flows are unchanged.
+
+Migration 16 adds the private `daily_question_popup_views` table and `claim_daily_question_popup(date)` RPC. The RPC only claims the current UTC day's scheduled question, and its unique user/date key ensures automatic popup claiming is safe across concurrent devices. If the migration is not applied, the client reports that cross-device synchronization is unavailable and falls back to browser-local popup tracking.
+
+Migration 17 adds `get_public_member_study_stats(uuid)`, which exposes top-performing course (highest average verified score), completed unique course/quiz-title pairs, and the study streak only when its owner separately opts in under **Settings → Privacy & Security**. The streak preference defaults to private and is only returned for profiles that have also opted into the leaderboard. Apply this migration before deploying the updated profile UI.
+
+Migration 18 stores birthday month/day in a private, per-account table with owner-only RLS; it never stores a birth year or exposes birthday dates in public profiles. Birthday celebrations are opt-in, personal to that user, and claimed once per account/year across devices. The recurring calendar includes New Year’s Day, Valentine’s Day, Easter Sunday (computed annually), Christmas, and Nigeria Independence Day (October 1); administrators select each event’s theme and may add up to 20 custom annual month/day celebrations under **Admin dashboard → Seasonal theme override**. Recurring dates use each member’s saved time zone and run for that local calendar day. The birthday theme is separately selected by an admin. February 29 birthdays celebrate on February 28 in non-leap years. Existing equipped themes and Gem unlocks remain unchanged when an override ends.
 
 Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
 
@@ -140,7 +154,9 @@ Members can choose one of the built-in medical avatar presets or upload a PNG, J
 
 ## Theme Shop and textbook library
 
-The Gems Shop includes 85 themes, organized by single-colour, gradient, mixed-colour and special/exclusive styles, along with unlockable medical avatars, outfit skins, profile frames and titles. Every theme and profile cosmetic can be previewed for 10 seconds without saving or equipping it. The equipped shop theme controls the website accents and surfaces; the older profile accent-colour field is left untouched for compatibility but is no longer read or updated by the app.
+The Gems Shop includes themes organized by single-colour, gradient, mixed-colour and special/exclusive styles, along with unlockable medical avatars, outfit skins, profile frames and titles. Existing theme IDs and the equipped/unlocked profile fields remain unchanged. Theme tokens include typography, card radii, borders, shadows, background patterns and motion profiles; three seasonal themes are also available in the shop. Every theme and profile cosmetic can be previewed for 10 seconds without saving or equipping it. The equipped shop theme controls the visual design across the website; the older profile accent-colour field is left untouched for compatibility but is no longer read or updated by the app.
+
+Admins can schedule a global seasonal theme in **Admin dashboard → Seasonal theme override**. The selected catalog theme temporarily overrides everyone's equipped theme during the chosen local-time window; each user's saved equipment and Gems remain unchanged, and the personal theme returns when the override ends. Members see a one-time celebration popup with confetti for each scheduled theme window. This setting reuses the existing admin-controlled `app_settings` table and does not require a new migration.
 
 Textbook and reference resources appear in collapsed dropdowns grouped by course in **Notes, textbooks & videos**. Notes, videos and other resources remain in their existing course sections. The shared Google Drive search groups documents into collapsed dropdowns using their Drive folder paths (up to three folder levels); filename search works across all loaded folders, and preview/download actions remain available.
 
