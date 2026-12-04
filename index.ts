@@ -49,12 +49,22 @@ Deno.serve(async (request) => {
       if (error) throw error;
       const usersPage = data.users as ListedAuthUser[];
       const userIds = usersPage.map((user) => user.id);
-      const profileResult = userIds.length
-        ? await client.from("profiles").select("id,display_name,class_name").in("id", userIds)
-        : { data: [], error: null };
+      const [profileResult, adminResult] = userIds.length
+        ? await Promise.all([
+          client.from("profiles").select("id,display_name,class_name,role,gems_enabled").in("id", userIds),
+          client.from("admin_users").select("user_id").in("user_id", userIds)
+        ])
+        : [{ data: [], error: null }, { data: [], error: null }];
       if (profileResult.error) throw profileResult.error;
-      const profiles = new Map<string, { display_name: string | null; class_name: string | null }>();
+      if (adminResult.error) throw adminResult.error;
+      const profiles = new Map<string, {
+        display_name: string | null;
+        class_name: string | null;
+        role: string | null;
+        gems_enabled: boolean | null;
+      }>();
       for (const profile of profileResult.data || []) profiles.set(profile.id, profile);
+      const adminIds = new Set((adminResult.data || []).map((admin: { user_id: string }) => admin.user_id));
       const users = usersPage.map((user) => {
         const profile = profiles.get(user.id);
         return {
@@ -62,6 +72,9 @@ Deno.serve(async (request) => {
           email: user.email || "",
           display_name: String(profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.display_name || ""),
           class_name: profile?.class_name || null,
+          role: profile?.role || null,
+          gems_enabled: profile?.gems_enabled ?? null,
+          is_admin: profile?.role === "admin" || adminIds.has(user.id),
           email_confirmed_at: user.email_confirmed_at || null,
           last_sign_in_at: user.last_sign_in_at || null,
           banned_until: user.banned_until || null

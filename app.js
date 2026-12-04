@@ -5031,13 +5031,7 @@ async function loadAdminUsers(append=false){
       if(activityError)throw activityError;
       activityByUser=new Map((activity||[]).map(item=>[item.user_id,item.last_activity_at]));
     }
-    let accessByUser=new Map();
-    if(ids.length){
-      const {data:profiles,error:profileError}=await db.from("profiles").select("id,role,gems_enabled").in("id",ids);
-      if(profileError)throw profileError;
-      accessByUser=new Map((profiles||[]).map(profile=>[profile.id,{role:profile.role,gems_enabled:profile.gems_enabled}]));
-    }
-    const pageRows=(data.users||[]).map(user=>({...user,...accessByUser.get(user.id),last_activity_at:activityByUser.get(user.id)||null}));
+    const pageRows=(data.users||[]).map(user=>({...user,last_activity_at:activityByUser.get(user.id)||null}));
     adminUserRows=append?adminUserRows.concat(pageRows):pageRows;
     adminUserPage=page+1;adminUsersHaveMore=pageRows.length===ADMIN_USER_PAGE_SIZE;
     renderAdminUsers();more.classList.toggle("hidden",!adminUsersHaveMore);
@@ -5130,12 +5124,36 @@ $("admin-user-list").addEventListener("change",async event=>{
   const roleSelect=event.target.closest("[data-user-role]");
   const gemsToggle=event.target.closest("[data-user-gems]");
   if(!roleSelect&&!gemsToggle)return;
-  const userId=(roleSelect||gemsToggle).dataset.userRole||(roleSelect||gemsToggle).dataset.userGems;
+  const control=roleSelect||gemsToggle;
+  const userId=control.dataset.userRole||control.dataset.userGems;
   if(!isAdmin||!userId)return;
+  const user=adminUserRows.find(item=>item.id===userId);
+  if(!user||user.is_admin)return;
   const role=roleSelect?roleSelect.value:undefined;
   const gemsEnabled=gemsToggle?gemsToggle.checked:undefined;
-  const {error}=await db.rpc("set_user_access",{p_user_id:userId,p_role:role,p_gems_enabled:gemsEnabled});
-  if(error)message("admin-user-message",error.message,true);else{message("admin-user-message","User access updated.");await loadAdminUsers()}
+  const row=control.closest("tr");
+  row.querySelectorAll("select,input").forEach(input=>{input.disabled=true});
+  try{
+    const {data:updatedProfile,error}=await db.rpc("set_user_access",{p_user_id:userId,p_role:role,p_gems_enabled:gemsEnabled});
+    if(error)throw error;
+    if(!updatedProfile||typeof updatedProfile!=="object")throw new Error("The access update returned no saved values. Apply migration 20 and try again.");
+    if((role&&updatedProfile.role!==role)||(gemsEnabled!==undefined&&updatedProfile.gems_enabled!==gemsEnabled)){
+      throw new Error(`The database did not confirm the requested access change (role: ${updatedProfile.role}, Gems: ${updatedProfile.gems_enabled?"enabled":"disabled"}).`);
+    }
+    Object.assign(user,updatedProfile);
+    renderAdminUsers();
+    const accessChange=role?`Role changed to ${role==="guest"?"Guest":"Member"}`:"Gems setting updated";
+    message("admin-user-message",`${accessChange}. The change takes effect for the user at their next sign-in.`);
+    await loadAdminUsers();
+  }catch(error){
+    console.error("Could not update user access.",error);
+    if(roleSelect)roleSelect.value=user.role||"member";
+    if(gemsToggle)gemsToggle.checked=user.gems_enabled!==false;
+    message("admin-user-message",`Could not update user access: ${error.message}`,true);
+  }finally{
+    row.querySelectorAll("select,input").forEach(input=>{input.disabled=false});
+    if(roleSelect?.value==="guest")row.querySelector("[data-user-gems]")?.setAttribute("disabled","");
+  }
 });
 $("admin-user-list").addEventListener("click",event=>{
   const activity=event.target.closest("[data-user-activity]");
