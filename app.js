@@ -2924,7 +2924,7 @@ async function openPublicProfile(userId,rank){
   const titleMarkup=title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:"";
   $("public-profile-content").innerHTML=`<div class="public-profile-shell">
     <header class="public-profile-hero">
-      <div class="public-profile-hero-top"><div><p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${displayName}</h2></div><div class="public-profile-rank"><span>LEADERBOARD</span><strong>#${rank||"—"}</strong></div></div>
+      <div class="public-profile-hero-top"><div><p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${displayName}</h2></div><div class="public-profile-rank" role="group" aria-label="Leaderboard rank"><span>RANK</span><strong>#${rank||"—"}</strong></div></div>
       <div class="public-profile-identity-row"><div class="public-profile-avatar-wrap">${avatar}<span class="public-profile-level-badge">LV ${level}</span></div><div class="public-profile-identity-copy"><p class="public-profile-level-title">${levelTitle}</p>${titleMarkup}</div></div>
     </header>
     <section class="public-profile-stats" aria-label="Profile progression"><article><span>Scholar level</span><strong>${level}</strong><small>Current level</small></article><article><span>Experience points</span><strong>${xp}</strong><small>XP earned</small></article></section>
