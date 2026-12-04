@@ -117,8 +117,9 @@ The baseline `schema.sql` creates `record_daily_study_streak(text)` only when it
 18. `supabase/migrations/18_seasonal_holidays_birthdays.sql` — Adds private opt-in birthday dates and account-wide celebration-popup claiming.
 19. `supabase/migrations/19_protect_admin_access_changes.sql` — Protects administrator accounts from role and Gems changes.
 20. `supabase/migrations/20_return_updated_user_access.sql` — Returns saved role and Gems state to the admin UI and avoids an RLS-filtered verification read.
+21. `supabase/migrations/21_restore_member_profile_photo_access.sql` — Allows members and admins to create signed URLs for profile photos.
 
-Apply migrations 12 through 20 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
+Apply migrations 12 through 21 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
 
 Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. Migration 16 atomically claims the automatic popup once per signed-in account per UTC date, shared across devices; apply it before deploying for cross-device synchronization. The seasonal celebration has first priority in the popup queue, followed by the streak celebration and Question of the Day, and waits for any already-open dialog to close. Students can still open the question manually from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
 
@@ -133,6 +134,8 @@ Migration 18 stores birthday month/day in a private, per-account table with owne
 Migration 19 protects both profile-role admins and `admin_users` accounts from changes through the user access RPC, and updates the admin user list to correctly identify protected accounts.
 
 Migration 20 recreates `set_user_access` to return the committed role and Gems setting. The admin user list also gets access fields from the service-role Edge Function rather than relying on a browser profile query that may be filtered by RLS.
+
+Migration 21 restores member/admin read access for private profile-photo objects, which is required for creating signed URLs. The baseline `schema.sql` now preserves the same policy when rerun after role migrations; without role migrations, its policy remains owner-only.
 
 Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
 

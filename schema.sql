@@ -633,8 +633,33 @@ values('profile-photos','profile-photos',false,524288,
        array['image/webp'])
 on conflict(id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "Users read own profile photos" on storage.objects;
-create policy "Users read own profile photos" on storage.objects for select to authenticated
-using (bucket_id='profile-photos' and (storage.foldername(name))[1]=auth.uid()::text);
+do $$
+begin
+  if exists(
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles' and column_name='role'
+  ) then
+    execute $policy$
+      create policy "Users read own profile photos" on storage.objects for select to authenticated
+      using (
+        bucket_id='profile-photos'
+        and (
+          public.is_current_user_admin()
+          or exists(
+            select 1 from public.profiles
+            where id=auth.uid() and role in ('member','admin')
+          )
+        )
+      )
+    $policy$;
+  else
+    execute $policy$
+      create policy "Users read own profile photos" on storage.objects for select to authenticated
+      using (bucket_id='profile-photos' and (storage.foldername(name))[1]=auth.uid()::text)
+    $policy$;
+  end if;
+end;
+$$;
 drop policy if exists "Users upload own profile photos" on storage.objects;
 create policy "Users upload own profile photos" on storage.objects for insert to authenticated
 with check (bucket_id='profile-photos' and (storage.foldername(name))[1]=auth.uid()::text);
