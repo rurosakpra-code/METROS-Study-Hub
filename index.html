@@ -610,7 +610,7 @@
   <details class="admin-section" open><summary>Question of the Day</summary>
     <section class="panel admin-daily-question-panel">
       <h2 id="admin-daily-question-heading">Schedule a daily question</h2>
-      <p class="muted">Create one single-answer multiple-choice question for a UTC date. Students can answer once; the correct answer and explanation appear only after submission.</p>
+      <p class="muted">Create a date-specific question for UTC. Edit or delete is available for unanswered questions scheduled today or later; past questions and questions with responses stay locked so results remain valid. Past questions are kept as history and are not part of the automatic bank rotation.</p>
       <form id="admin-daily-question-form" class="admin-daily-question-form">
         <input id="admin-daily-question-id" type="hidden">
         <label>Date<input id="admin-daily-question-date" type="date" required></label>
@@ -628,6 +628,28 @@
         <p id="admin-daily-question-message" class="message daily-question-full-row" role="status" aria-live="polite"></p>
       </form>
       <div id="admin-daily-question-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Scheduled questions have not been loaded yet.</p></div>
+      <section class="daily-question-bank" aria-labelledby="daily-question-bank-heading">
+        <h3 id="daily-question-bank-heading">Automatic question bank</h3>
+        <p class="muted">When no date-specific question is scheduled, one enabled bank question is selected for each UTC day. The bank is shuffled without repeats until all enabled entries have been used, then it reshuffles and reuses them. Add, edit or delete bank entries here; changing a bank entry does not alter a copy already scheduled or answered.</p>
+        <form id="admin-daily-question-bank-form" class="admin-daily-question-form">
+          <input id="admin-daily-question-bank-id" type="hidden">
+          <label>Course<select id="admin-daily-question-bank-course" required><option value="General Anatomy">General Anatomy</option><option value="Biochemistry">Biochemistry</option><option value="Physiology">Physiology</option></select></label>
+          <label>Topic<select id="admin-daily-question-bank-topic" required><option value="Gross Anatomy">Gross Anatomy</option><option value="Embryology">Embryology</option><option value="Histology">Histology</option></select></label>
+          <label class="daily-question-full-row">Question<textarea id="admin-daily-question-bank-text" rows="3" maxlength="1000" required></textarea></label>
+          <div class="daily-question-options">
+            <label>Option A<input id="admin-daily-question-bank-option-a" maxlength="300" required></label>
+            <label>Option B<input id="admin-daily-question-bank-option-b" maxlength="300" required></label>
+            <label>Option C<input id="admin-daily-question-bank-option-c" maxlength="300" required></label>
+            <label>Option D<input id="admin-daily-question-bank-option-d" maxlength="300" required></label>
+          </div>
+          <label>Correct option<select id="admin-daily-question-bank-correct-option" required><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></label>
+          <label>Enabled<select id="admin-daily-question-bank-enabled"><option value="true">Yes</option><option value="false">No</option></select></label>
+          <label class="daily-question-full-row">Explanation<textarea id="admin-daily-question-bank-explanation" rows="3" maxlength="1500"></textarea></label>
+          <div class="button-row daily-question-full-row"><button class="button button-primary" type="submit">Save bank question</button><button id="admin-daily-question-bank-cancel" class="button button-light" type="button">Clear</button></div>
+          <p id="admin-daily-question-bank-message" class="message daily-question-full-row" role="status" aria-live="polite"></p>
+        </form>
+        <div id="admin-daily-question-bank-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Question bank has not been loaded yet.</p></div>
+      </section>
     </section>
   </details>
   <details class="admin-section" open><summary>Quizzes and study resources</summary>

@@ -101,7 +101,7 @@ function levelTitleFor(level){
   }
   return title;
 }
-let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,publicStreakSettingAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],adminDailyQuestions=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,dailyQuestion=null,dailyQuestionCacheKey="",dailyQuestionLoadingKey="",dailyQuestionRequestId=0,adminQuestionTopicLoadId=0,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
+let currentUser=null,isAdmin=false,currentProfileRole="member",currentProfileGems=0,currentProfileLevel=1,currentProfileGemsEnabled=true,currentProfileGemSettings={unlocked_items:[],equipped_items:{}},selectedPresetAvatar="",unlockedQuizIds=new Set(),activityResetSyncAvailable=false,profileAcademicFieldsAvailable=true,publicStreakSettingAvailable=true,authMode="login",quizzes=[],resources=[],adminQuizzes=[],adminResources=[],adminDailyQuestions=[],adminDailyQuestionBank=[],attempts=[],notifications=[],calendarNotifications=[],classSessions=[],mbExams=[],groupChatMessages=[],groupChatPresence=[],featureSettings=Object.fromEntries(FEATURE_OPTIONS.map(([key])=>[key,true])),userPreferences={...DEFAULT_USER_PREFERENCES},studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""},studyTasks=[],studyTasksAvailable=true,dailyQuestion=null,dailyQuestionCacheKey="",dailyQuestionLoadingKey="",dailyQuestionRequestId=0,adminQuestionTopicLoadId=0,streakCheckPending=false,queuedLiveNotices=[],scheduleDataLoaded=false,scheduleLoadError=null,notificationReadIds=new Set(),notificationRefreshTimer=null,chatRefreshTimer=null,chatHeartbeatTimer=null,chatTypingTimer=null,chatRecorder=null,chatRecordingStream=null,chatRecordingChunks=[],chatRecordingBlob=null,chatRecordingUrl=null,chatRecordingTimer=null,chatRecordingStartedAt=0,chatRecordingCancelled=false,chatAudioUrlCache=new Map(),activeBoard="overall",chart=null,resourceRenderId=0,recentRenderId=0,focusTimerInterval=null,focusEndsAt=0,focusRemainingSeconds=0,focusTimerPhase="focus",focusSessionStarted=false,activeTimetableDay=0,liveNoticeTimer=null,usageTimer=null,usageLastTick=null,activityPendingSeconds=0,activityLoggingUnavailable=false,adminUserRows=[],adminUserPage=1,adminUsersHaveMore=false,toastTimer=null,sessionExpiryTimer=null,sessionExpiryInProgress=false,fallbackSessionStartedAt=null,fallbackSessionUserId=null,profilePhotoFallback=null,shopCategory="themes",shopRarity="All";
 let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}},publicProfileVisuals=new Map(),profilePhotoUrlCache=new Map(),shopPreviewTimer=null,activeShopPreview=null,shopThemeStyle="all",activeResourceTab="note",seasonalThemeSetting=null,seasonalThemeRefreshTimer=null,seasonalThemeSettingReady=false,seasonalCelebrationPending=false,seasonalReturnFocus=null,themeTransitionTimer=null;
 let seasonalCalendarSetting=null,birthdayPreference=null,birthdaySettingAvailable=true,seasonalCalendarFormDirty=false,seasonalPopupOpeningKey="",seasonalCelebrationShownKey="",seasonalCelebrationClaimedKey="";
 let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
@@ -242,7 +242,8 @@ function renderDailyQuestion(){
   const feedback=question.answered
     ?`<div class="daily-question-feedback ${question.is_correct?"is-correct":"is-incorrect"}"><strong>${question.is_correct?"Correct!":"Not quite."}</strong>${question.explanation?`<p>${esc(question.explanation)}</p>`:""}</div>`
     :"";
-  content.innerHTML=`<span class="tag">${esc(question.course)}</span><h3>${esc(question.question)}</h3>${question.answered
+  const topic=question.topic&&question.topic!==question.course?` <span class="tag">${esc(question.topic)}</span>`:"";
+  content.innerHTML=`<span class="tag">${esc(question.course)}</span>${topic}<h3>${esc(question.question)}</h3>${question.answered
     ?`<div class="daily-question-options-list">${optionList}</div>${feedback}`
     :`<form id="daily-question-answer-form"><fieldset><legend>Choose one answer</legend><div class="daily-question-options-list">${optionList}</div></fieldset><button class="button button-primary" type="submit">Submit answer</button></form>`}`;
 }
@@ -1241,7 +1242,10 @@ function courseSelects(){
   ["quiz-course-filter","resource-course-filter","score-course","admin-quiz-course","admin-resource-course","admin-class-course","admin-exam-course","admin-daily-question-course","favorite-subject"].forEach(id=>{
     const el=$(id);if(!el)return;const all=["quiz-course-filter","resource-course-filter"].includes(id);
     const optional=id==="favorite-subject";
-    el.innerHTML=(all?'<option value="all">All courses</option>':"")+(optional?'<option value="">Select a subject</option>':"")+COURSES.map(c=>`<option>${esc(c)}</option>`).join("");
+    const courses=id==="admin-daily-question-course"
+      ?["Biochemistry","Physiology","General Anatomy"]
+      :COURSES;
+    el.innerHTML=(all?'<option value="all">All courses</option>':"")+(optional?'<option value="">Select a subject</option>':"")+courses.map(c=>`<option>${esc(c)}</option>`).join("");
   });
 }
 function setProfileIdentity(name){
@@ -2444,7 +2448,7 @@ function signedOut(){
   $("admin-user-count").textContent="";$("admin-user-message").textContent="";
   $("admin-user-activity").classList.add("hidden");$("admin-user-activity-content").textContent="";
   if(currentUser)clearSessionStartedAt(currentUser.id);
-  queuedLiveNotices=[];streakCheckPending=false;dailyQuestionPopupPending=false;dailyQuestionFeatureAvailable=false;studyTasks=[];studyTasksAvailable=true;adminDailyQuestions=[];dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionLoadingKey="";dailyQuestionRequestId++;message("daily-question-status","");closeDailyQuestionPopup();renderDailyQuestion();studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();resetFlashcardCardEditor();renderStudyTasks();
+  queuedLiveNotices=[];streakCheckPending=false;dailyQuestionPopupPending=false;dailyQuestionFeatureAvailable=false;studyTasks=[];studyTasksAvailable=true;adminDailyQuestions=[];adminDailyQuestionBank=[];dailyQuestion=null;dailyQuestionCacheKey="";dailyQuestionLoadingKey="";dailyQuestionRequestId++;message("daily-question-status","");closeDailyQuestionPopup();renderDailyQuestion();studySchedules=[];flashcardDecks=[];flashcardCards=[];activeFlashcardDeckId=null;activeFlashcardDeckTitle="";flashcardIndex=0;$("study-schedule-grid").innerHTML="";$("flashcard-deck-list").innerHTML="";$("flashcard-study-studio").innerHTML="";$("flashcard-create-panel").classList.add("hidden");$("flashcard-create-panel").hidden=true;$("study-schedule-form").reset();resetFlashcardDeckEditor();resetFlashcardCardEditor();renderStudyTasks();
   closeGroupChat();closeStreakCelebration();closeFocusMode();closeSeasonalThemeCelebration();closeSettings();currentUser=null;isAdmin=false;currentProfileRole="member";featureSettings.daily_question=false;unlockedQuizIds.clear();currentProfileGems=0;currentProfileLevel=1;currentProfileGemsEnabled=true;currentProfileGemSettings={unlocked_items:[],equipped_items:{}};currentProfileVisuals={avatar_url:null,equipped_items:{}};selectedPresetAvatar="";publicProfileVisuals.clear();profilePhotoUrlCache.clear();if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}activeShopPreview=null;activityResetSyncAvailable=false;userPreferences={...DEFAULT_USER_PREFERENCES};onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};studyStreak={current:0,longest:0,lastActiveDate:null,freezeUsed:false,syncStatus:""};notifications=[];calendarNotifications=[];groupChatMessages=[];notificationReadIds=new Set();$("ai-assistant-launch").classList.add("hidden");setProfileIdentity("Student");setProfilePhoto(null);applyUserPreferences();applyCurrentShopTheme();renderGemBalance();renderStudyStreak();
   currentProfileXp=0;renderProfileProgression();
   groupChatMessages=[];groupChatPresence=[];chatAudioUrlCache.clear();
@@ -2904,6 +2908,14 @@ function medal(rank){
 }
 async function openPublicProfile(userId,rank){
   if(currentProfileRole==="guest"||!["member","admin"].includes(currentProfileRole))return;
+  let profileRank=Number.isInteger(rank)&&rank>0?rank:null;
+  if(!profileRank){
+    try{
+      const rows=(await getView("overall_leaderboard")).sort((a,b)=>b.average_percentage-a.average_percentage);
+      const index=rows.findIndex(row=>row.user_id===userId);
+      if(index>=0)profileRank=index+1;
+    }catch(error){console.warn("Could not load a leaderboard rank for the public profile.",error)}
+  }
   const {data,error}=await db.from("member_public_profiles").select("id,display_name,avatar_url,level,xp,equipped_items,school,clinical_interests").eq("id",userId).single();
   if(error||!data)return;
   data.avatar_storage_path=profilePhotoObjectPath(data.id,data.avatar_url);
@@ -2935,7 +2947,7 @@ async function openPublicProfile(userId,rank){
   const titleMarkup=title?`<p class="public-profile-title" style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</p>`:"";
   $("public-profile-content").innerHTML=`<div class="public-profile-shell">
     <header class="public-profile-hero">
-      <div class="public-profile-hero-top"><div><p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${displayName}</h2></div><div class="public-profile-rank" role="group" aria-label="Leaderboard rank"><span>RANK</span><strong>#${rank||"—"}</strong></div></div>
+      <div class="public-profile-hero-top"><div><p class="eyebrow">PUBLIC MEMBER PROFILE</p><h2 id="public-profile-name">${displayName}</h2></div><div class="public-profile-rank" role="group" aria-label="Leaderboard rank"><span>RANK</span><strong>${profileRank?`#${profileRank}`:"—"}</strong></div></div>
       <div class="public-profile-identity-row"><div class="public-profile-avatar-wrap">${avatar}<span class="public-profile-level-badge">LV ${level}</span></div><div class="public-profile-identity-copy"><p class="public-profile-level-title">${levelTitle}</p>${titleMarkup}</div></div>
     </header>
     <section class="public-profile-stats" aria-label="Profile progression"><article><span>Scholar level</span><strong>${level}</strong><small>Current level</small></article><article><span>Experience points</span><strong>${xp}</strong><small>XP earned</small></article></section>
@@ -3643,6 +3655,7 @@ async function recordStudyActivity(activityType,statusId,flashcardId=null){
     currentProfileXp=Number(data.xp);renderProfileProgression();
   }
   if(!$("achievement-daily-panel").hidden)void renderDailyAchievements();
+  if(document.querySelector('[data-page="achievements"].active'))await renderAchievements();
   return true;
 }
 async function completeFocusSession(sessionId){
@@ -5188,7 +5201,7 @@ async function loadAdmin(){
   if(!("group_average" in data)){$("admin-stats").textContent="Could not load the group average. Run the latest schema.sql in the Supabase SQL Editor.";return}
   const groupAverage=data.group_average==null?"—":`${Number(data.group_average).toFixed(1)}%`;
   $("admin-stats").innerHTML=`<div class="stat"><strong>${data.quiz_count}</strong><span>Quizzes</span></div><div class="stat"><strong>${data.resource_count}</strong><span>Resources</span></div><div class="stat"><strong>${data.attempt_count}</strong><span>Recorded attempts</span></div><div class="stat"><strong>${data.student_count}</strong><span>Registered students</span></div><div class="stat"><strong>${groupAverage}</strong><span>Verified group average</span></div>`;
-  await Promise.all([loadAdminLists(),loadAdminSchedules(),loadAdminUsers(),loadAchievementAdmin(),loadAdminFeedback(),loadAdminDailyQuestions()]);
+  await Promise.all([loadAdminLists(),loadAdminSchedules(),loadAdminUsers(),loadAchievementAdmin(),loadAdminFeedback(),loadAdminDailyQuestions(),loadAdminDailyQuestionBank()]);
 }
 let activeAdminTab="overview";
 function adminTabStorageKey(){return currentUser?`medstudy:admin-tab:${currentUser.id}`:""}
@@ -5317,9 +5330,9 @@ async function loadAdminDailyQuestions(){
     const past=row.question_date<today,hasResponses=Number(row.response_count)>0;
     const options=["A","B","C","D"].map(key=>`<li><strong>${key}.</strong> ${esc(row.options?.[key]||"")}${row.correct_option===key?' <span class="status-pill status-published">Correct</span>':""}</li>`).join("");
     const actions=past||hasResponses
-      ?`<span class="field-help">${past?"Past question":`${Number(row.response_count)} response${Number(row.response_count)===1?"":"s"} · locked`}</span>`
+      ?`<span class="field-help">${past?"Past question · locked":`${Number(row.response_count)} response${Number(row.response_count)===1?"":"s"} · locked`}</span>`
       :`<button class="button button-outline" type="button" data-edit-daily-question="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question="${esc(row.id)}">Delete</button>`;
-    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span><time>${esc(formatDate(`${row.question_date}T12:00:00Z`,{dateStyle:"medium",timeZone:"UTC"}))} UTC</time></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><small>${Number(row.response_count)||0} response${Number(row.response_count)===1?"":"s"}</small></div><div class="admin-actions">${actions}</div></article>`;
+    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}${row.source_bank_id?'<span class="tag">Bank pick</span>':""}<time>${esc(formatDate(`${row.question_date}T12:00:00Z`,{dateStyle:"medium",timeZone:"UTC"}))} UTC</time></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><small>${Number(row.response_count)||0} response${Number(row.response_count)===1?"":"s"}</small></div><div class="admin-actions">${actions}</div></article>`;
   }).join("");
 }
 clearAdminDailyQuestionForm();
@@ -5371,13 +5384,114 @@ $("admin-daily-question-list").addEventListener("click",async event=>{
   }
   if(!confirm("Delete this scheduled question?"))return;
   remove.disabled=true;
-  const {error}=await db.rpc("admin_delete_daily_question",{p_question_id:Number(questionId)});
-  if(error){
-    remove.disabled=false;message("admin-daily-question-message",error.message,true);return;
+  try{
+    const {error}=await db.rpc("admin_delete_daily_question",{p_question_id:Number(questionId)});
+    if(error)throw error;
+    message("admin-daily-question-message","Scheduled question deleted.");
+    await loadAdminDailyQuestions();
+    if(row.question_date===utcDateKey())await loadDailyQuestion(true);
+  }catch(error){
+    console.error("Could not delete the scheduled Question of the Day.",error);
+    remove.disabled=false;message("admin-daily-question-message",`Could not delete the question: ${error.message}`,true);
   }
-  message("admin-daily-question-message","Scheduled question deleted.");
-  await loadAdminDailyQuestions();
-  if(row.question_date===utcDateKey())await loadDailyQuestion(true);
+});
+function clearAdminDailyQuestionBankForm(){
+  $("admin-daily-question-bank-form").reset();
+  $("admin-daily-question-bank-id").value="";
+  configureDailyQuestionBankTopics();
+  $("admin-daily-question-bank-enabled").value="true";
+}
+function configureDailyQuestionBankTopics(){
+  const course=$("admin-daily-question-bank-course").value;
+  const topic=$("admin-daily-question-bank-topic");
+  const options=course==="General Anatomy"
+    ?["Gross Anatomy","Embryology","Histology"]
+    :[course];
+  const previous=topic.value;
+  topic.innerHTML=options.map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join("");
+  topic.value=options.includes(previous)?previous:options[0];
+}
+async function loadAdminDailyQuestionBank(){
+  if(!isAdmin)return;
+  const list=$("admin-daily-question-bank-list");
+  list.innerHTML=loadingMessage("Loading question bank…");
+  const {data,error}=await db.rpc("admin_list_daily_question_bank");
+  if(error){
+    console.error("Could not load the daily question bank.",error);
+    list.innerHTML='<p class="muted">Question bank could not be loaded.</p>';
+    message("admin-daily-question-bank-message",`Could not load the question bank: ${error.message}`,true);return;
+  }
+  adminDailyQuestionBank=Array.isArray(data)?data:[];
+  if(!adminDailyQuestionBank.length){list.innerHTML='<p class="muted">No questions are in the bank.</p>';return}
+  list.innerHTML=adminDailyQuestionBank.map(row=>{
+    const options=["A","B","C","D"].map(key=>`<li><strong>${key}.</strong> ${esc(row.options?.[key]||"")}${row.correct_option===key?' <span class="status-pill status-published">Correct</span>':""}</li>`).join("");
+    const enabled=Boolean(row.enabled);
+    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}<span class="status-pill ${enabled?"status-published":"status-draft"}">${enabled?"Enabled":"Disabled"}</span></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p></div><div class="admin-actions"><button class="button button-outline" type="button" data-edit-daily-question-bank="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question-bank="${esc(row.id)}">Delete</button></div></article>`;
+  }).join("");
+}
+clearAdminDailyQuestionBankForm();
+$("admin-daily-question-bank-form").addEventListener("submit",async event=>{
+  event.preventDefault();if(!isAdmin)return;
+  const options={
+    A:$("admin-daily-question-bank-option-a").value.trim(),B:$("admin-daily-question-bank-option-b").value.trim(),
+    C:$("admin-daily-question-bank-option-c").value.trim(),D:$("admin-daily-question-bank-option-d").value.trim()
+  };
+  const submit=$("admin-daily-question-bank-form").querySelector('[type="submit"]');
+  submit.disabled=true;
+  try{
+    const {error}=await db.rpc("admin_save_daily_question_bank",{
+      p_question_id:$("admin-daily-question-bank-id").value?Number($("admin-daily-question-bank-id").value):null,
+      p_course:$("admin-daily-question-bank-course").value,
+      p_topic:$("admin-daily-question-bank-topic").value,
+      p_question:$("admin-daily-question-bank-text").value.trim(),p_options:options,
+      p_correct_option:$("admin-daily-question-bank-correct-option").value,
+      p_explanation:$("admin-daily-question-bank-explanation").value.trim(),
+      p_enabled:$("admin-daily-question-bank-enabled").value==="true"
+    });
+    if(error){message("admin-daily-question-bank-message",error.message,true);return}
+    message("admin-daily-question-bank-message","Question bank entry saved.");
+    clearAdminDailyQuestionBankForm();await loadAdminDailyQuestionBank();
+  }catch(error){
+    console.error("Could not save the daily question bank entry.",error);
+    message("admin-daily-question-bank-message",`Could not save the question: ${error.message}`,true);
+  }finally{submit.disabled=false}
+});
+$("admin-daily-question-bank-cancel").addEventListener("click",clearAdminDailyQuestionBankForm);
+$("admin-daily-question-bank-course").addEventListener("change",configureDailyQuestionBankTopics);
+$("admin-daily-question-bank-list").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-edit-daily-question-bank]");
+  const remove=event.target.closest("[data-delete-daily-question-bank]");
+  const questionId=edit?.dataset.editDailyQuestionBank||remove?.dataset.deleteDailyQuestionBank;
+  if(!questionId)return;
+  const row=adminDailyQuestionBank.find(item=>String(item.id)===String(questionId));
+  if(!row)return;
+  if(edit){
+    $("admin-daily-question-bank-id").value=row.id;
+    $("admin-daily-question-bank-course").value=row.course;
+    configureDailyQuestionBankTopics();
+    $("admin-daily-question-bank-topic").value=row.topic||row.course;
+    $("admin-daily-question-bank-text").value=row.question;
+    $("admin-daily-question-bank-option-a").value=row.options?.A||"";
+    $("admin-daily-question-bank-option-b").value=row.options?.B||"";
+    $("admin-daily-question-bank-option-c").value=row.options?.C||"";
+    $("admin-daily-question-bank-option-d").value=row.options?.D||"";
+    $("admin-daily-question-bank-correct-option").value=row.correct_option;
+    $("admin-daily-question-bank-explanation").value=row.explanation||"";
+    $("admin-daily-question-bank-enabled").value=String(Boolean(row.enabled));
+    $("admin-daily-question-bank-form").scrollIntoView({behavior:"smooth"});return;
+  }
+  if(!confirm("Delete this question bank entry? Any already scheduled daily copy will remain unchanged."))return;
+  remove.disabled=true;
+  try{
+    const {error}=await db.rpc("admin_delete_daily_question_bank",{p_question_id:Number(questionId)});
+    if(error)throw error;
+    message("admin-daily-question-bank-message","Question bank entry deleted.");
+    await loadAdminDailyQuestionBank();
+  }catch(error){
+    console.error("Could not delete the daily question bank entry.",error);
+    message("admin-daily-question-bank-message",`Could not delete the question: ${error.message}`,true);
+    remove.disabled=false;
+  }
 });
 async function loadAdminLists(){
   if(!isAdmin)return;

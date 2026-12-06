@@ -1223,6 +1223,10 @@ body.theme-dark .theme-style-pill.active{background:var(--theme-soft);color:var(
 body.theme-dark .textbook-resource-group>summary{color:var(--ink)}
 .settings-theme-shop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 14px}
 .settings-theme-shop p{margin:0}
+@media(max-width:600px){
+  .settings-theme-shop{align-items:flex-start;flex-direction:column}
+  .settings-theme-shop>.button{align-self:flex-start;white-space:nowrap}
+}
 body.theme-dark .topbar,body.theme-dark .site-header,body.theme-dark .auth-card,body.theme-dark .panel,
 body.theme-dark .course-card,body.theme-dark .content-card,body.theme-dark .stat,body.theme-dark .admin-section,
 body.theme-dark .admin-list-panel,body.theme-dark .class-session,body.theme-dark .exam-card,
@@ -1361,6 +1365,9 @@ body.guest-mode [data-member-only]{display:none!important}
 .admin-daily-question-item p{white-space:pre-wrap}
 .admin-daily-question-item small{color:var(--muted)}
 .admin-daily-question-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daily-question-bank{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.daily-question-bank>h3{margin-bottom:6px}
+.daily-question-bank>p{margin-top:0}
 @media(max-width:760px){
   .exam-study-plan-form{grid-template-columns:1fr}
   .exam-readiness-item,.admin-daily-question-item{grid-template-columns:1fr}
