@@ -1524,7 +1524,7 @@ async function showPhoneClassNotice(id,title,body){
     if(localStorage.getItem(classPhoneAlertsKey())!=="true"||!("Notification" in window)||Notification.permission!=="granted")return;
     const sent=loadSentPhoneAlertIds();if(sent.has(id)||pendingPhoneAlerts.has(id))return;
     pendingPhoneAlerts.add(id);
-    const options={body,tag:id,icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"classes"}};
+    const options={body,tag:id,icon:"./icon-192.png",badge:"./notification-badge.png",data:{url:"./",page:"classes"}};
     try{
       await showClassBrowserNotification(title,options);
       sent.add(id);localStorage.setItem(sentClassPhoneAlertsKey(),JSON.stringify([...sent].slice(-100)));
@@ -1588,7 +1588,7 @@ async function toggleClassPhoneNotifications(){
     if(permission!=="granted"){message("class-notification-status","Notification permission was not granted. Allow notifications for this site in browser or phone settings, then try again.",true);return}
     await showClassBrowserNotification("Class alerts enabled",{
       body:"You will be notified when a scheduled class starts or ends while METROS Study Hub is open.",
-      icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"classes"}
+      icon:"./icon-192.png",badge:"./notification-badge.png",data:{url:"./",page:"classes"}
     });
     localStorage.setItem(classPhoneAlertsKey(),"true");
     updateClassNotificationControls();
@@ -1639,7 +1639,7 @@ async function toggleAnnouncementPushNotifications(){
     }
     await showClassBrowserNotification("Group announcements enabled",{
       body:"This device can now receive group announcements from METROS Study Hub.",
-      icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"notifications"}
+      icon:"./icon-192.png",badge:"./notification-badge.png",data:{url:"./",page:"notifications"}
     });
     const subscribed=await subscribeToWebPush({
       announcementEnabled:true,statusId:"announcement-push-status",throwOnFailure:true

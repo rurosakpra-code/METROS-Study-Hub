@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v55";
+const CACHE_NAME = "metros-study-hub-v56";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
+  "./notification-badge.png",
   "./icon-512.png",
   "./icon-512-maskable.png",
   "./icon-1024.png"
@@ -121,7 +122,7 @@ self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: "./icon-192.png",
-    badge: "./icon-192.png",
+    badge: "./notification-badge.png",
     data,
     tag: typeof payload.tag === "string" ? payload.tag : "metros-study-notification"
   }));
