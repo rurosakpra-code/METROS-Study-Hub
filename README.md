@@ -39,7 +39,7 @@
 - Responsive navigation and settings drawers with reduced-motion and color-vision palette options.
 - A daily consecutive-visit streak with an animated welcome and detailed Results & Progress summary.
 - A personal study task list on Home with due dates, completion tracking and clear-completed controls. Tasks are saved locally in the current browser for each signed-in account; they do not sync across devices.
-- An in-app notification centre for group announcements.
+- An in-app notification centre for group announcements, with optional per-device Web Push notifications.
 - Expanded floating home-page group chat with a larger window, up to 300 recent messages, online and typing indicators, and private voice notes (up to 60 seconds / 5 MB) that expire after seven days.
 - Admin dashboard organized into persistent tabs; Overview is the only collapsible section.
 - The Getting started guide is off by default and can be toggled on or off from Home.
@@ -48,7 +48,7 @@
 - Users can permanently reset their own activity, active-time totals, streak and quiz results; admins can reset those records for all users with a typed confirmation. Profiles, accounts and course content are kept.
 - Admins can clear shared announcements and request clearing saved class/exam reminders for all users; browser-local reminders are removed the next time each user's notification centre syncs.
 - Admin switches for classes, exams, chat, quizzes, resources, leaderboards, manual scores, announcements and schedule/phone alerts.
-- Optional native phone notifications for class start/end while the hub is open, with per-browser permission and opt-in. Web notifications cannot bypass browser/OS permission; closed-app delivery requires a separately configured Web Push service.
+- Optional browser notifications for class start/end while the hub is open, plus separately opted-in Web Push notifications for group announcements. Browser/OS permission and the Web Push server setup are required for delivery while the hub is closed.
 - A Monday–Friday class timetable with lecturer and live class status.
 - Admin-managed MB exam periods with Viva, MCQ or Theory type and countdown reminders.
 - Class start/end and 30-day, 7-day and 1-day exam reminders in the in-app notification centre.
@@ -64,7 +64,7 @@
 - Add, edit, publish/unpublish and delete quiz links.
 - Create separate quizzes for several courses in one batch.
 - Add resources by URL or upload documents from the device.
-- Send and remove announcements for all signed-in users.
+- Send and remove announcements for all signed-in users; send optional device notifications to each opted-in device.
 - Organize course resources into separate notes/documents, textbooks/references, videos and other resources sections.
 - Private Supabase Storage bucket and policies for uploaded study documents.
 - Admin overview counts.
@@ -121,11 +121,12 @@ The baseline `schema.sql` creates `record_daily_study_streak(text)` only when it
 22. `supabase/migrations/22_flashcard_review_question_bank_achievements.sql` — Counts every flashcard review, seeds an editable Gross Anatomy / Biochemistry / Physiology daily-question bank with automatic daily rotation, and adds permanent achievements.
 23. `supabase/migrations/23_anatomy_embryology_histology_question_topics.sql` — Adds topic labels, 15 Embryology and 15 Histology questions under Gross Anatomy, and 10 more permanent achievements.
 24. `supabase/migrations/24_daily_question_general_anatomy_labels.sql` — Renames the Question of the Day course to General Anatomy and its Gross Anatomy topic, preserving existing question history.
-25. `supabase/migrations/25_repair_bank_achievements_completed_quizzes_push.sql` — Repairs question-bank and achievement data and enables completed-quiz updates and push notifications.
+25. `supabase/migrations/25_repair_bank_achievements_completed_quizzes_push.sql` — Repairs question-bank and achievement data and creates the Web Push queue.
 26. `supabase/migrations/26_offline_activity_sync.sql` — Adds deduplicated server-side syncing for offline activity records.
 27. `supabase/migrations/27_admin_member_leaderboard_control.sql` — Adds an administrator-only control for member leaderboard participation.
+28. `supabase/migrations/28_group_announcement_web_push.sql` — Adds a per-device announcement opt-in and queues announcements only for opted-in devices.
 
-Apply migrations 12 through 27 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
+Apply migrations 12 through 28 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
 
 Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. Migration 16 atomically claims the automatic popup once per signed-in account per UTC date, shared across devices; apply it before deploying for cross-device synchronization. The seasonal celebration has first priority in the popup queue, followed by the streak celebration and Question of the Day, and waits for any already-open dialog to close. Students can still open the question manually from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
 
@@ -146,6 +147,8 @@ Migration 20 recreates `set_user_access` to return the committed role and Gems s
 Migration 21 restores member/admin read access for private profile-photo objects, which is required for creating signed URLs. The baseline `schema.sql` now preserves the same policy when rerun after role migrations; without role migrations, its policy remains owner-only.
 
 Migration 27 adds **Include this member on the group leaderboard** to each member's **Admin dashboard → Users and website activity → Activity** panel. It updates that member's existing leaderboard opt-in, so verified-score eligibility rules are unchanged. Guests and administrator accounts cannot be changed through this control. Deploy the updated `admin-user-management` Edge Function so the admin list can display each member's saved setting.
+
+Migration 28 adds a default-off, per-device group-announcement push preference. The database queues new announcements only for devices that opted in and whose account still allows group announcements. Deploy `process-web-push` after setting up the VAPID keys; the admin dashboard calls this authenticated function after saving an announcement.
 
 Do **not** include `supabase/migrations/DO_NOT_RUN_WITH_MIGRATIONS_manual_restore_100_gems.sql` in this sequence. It is a one-off manual Gem adjustment, not a database migration; running it more than once can credit the same account repeatedly.
 
@@ -414,7 +417,42 @@ The function source is included in `supabase/functions/admin-user-management/` a
 5. The My Profile deletion button still lets each student delete their own account.
 6. Test invitations, banning, restoration and deletion with disposable accounts before inviting your study group.
 
-## Part 9 — Deploy the website for your group
+## Part 9 — Enable group-announcement device notifications
+
+This feature sends Web Push notifications for new group announcements to members who opt in on that browser/device. It does not send email or retroactively notify users about older announcements. Never add the VAPID private key or Supabase service-role key to website files.
+
+1. Apply `supabase/migrations/28_group_announcement_web_push.sql` in the Supabase SQL Editor after migrations 1–27. If creating a new database, apply `schema.sql` first and then migrations 1–28 in order.
+2. From a trusted computer with Node.js, generate one VAPID key pair:
+   ```bash
+   npx --yes web-push generate-vapid-keys
+   ```
+   Keep the private key secret. Do not generate a new pair for each user or deployment.
+3. In Supabase → SQL Editor, replace `PASTE_PUBLIC_KEY` with the generated public key and run:
+   ```sql
+   update public.app_settings
+   set value = 'PASTE_PUBLIC_KEY', updated_at = now()
+   where key = 'web_push_vapid_public_key';
+   ```
+   Confirm that one row was updated. This public key is read by signed-in devices.
+4. From the `MedStudy_Hub_Final` folder, sign in and link the Supabase CLI if needed, then save the VAPID keys as server-side function secrets:
+   ```bash
+   supabase login
+   supabase link --project-ref qiwqluwtmpflmekgjiob
+   supabase secrets set WEB_PUSH_VAPID_PUBLIC_KEY="PASTE_PUBLIC_KEY" WEB_PUSH_VAPID_PRIVATE_KEY="PASTE_PRIVATE_KEY" WEB_PUSH_VAPID_SUBJECT="mailto:YOUR_ADMIN_EMAIL"
+   ```
+   Supabase supplies `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not place those values in `app.js`, and do not share the private key.
+5. Deploy the sender function with JWT verification enabled:
+   ```bash
+   supabase functions deploy process-web-push --project-ref qiwqluwtmpflmekgjiob
+   ```
+   This function accepts signed-in administrator requests only; do not deploy it with `--no-verify-jwt`.
+6. Publish the updated website files, including `app.js` and `service-worker.js`, to your HTTPS host. Web Push and service workers do not work from a `file://` page. `localhost` is suitable only for local testing.
+7. Each member must sign in separately on every device/browser, open **Settings → Notifications**, turn on **Group announcements**, save settings, then click **Enable announcement device notifications**. Grant the browser/OS notification permission. Both the account preference and the device opt-in must remain enabled.
+8. Post a short test from **Admin dashboard → Announcements**. The success message reports how many device alerts were sent and whether any failed. Check Supabase **Edge Functions → process-web-push → Logs** for server errors. A device only receives announcements posted after it has opted in.
+
+Use an HTTPS site and a browser that supports Push API/Web Push. On iPhone/iPad, use iOS/iPadOS 16.4 or newer, add the site to the Home Screen, open that installed web app, and enable notifications there. Browser/OS notification settings, Focus modes, and battery restrictions can still suppress visible alerts.
+
+## Part 10 — Deploy the website for your group
 
 You can use a static hosting provider such as Netlify, Vercel or Cloudflare Pages. Upload the contents of this project folder (the website files are `index.html`, `styles.css` and `app.js`). Add the final website URL to Supabase Authentication → URL Configuration. Supabase remains the same backend for every student and the admin.
 
@@ -448,6 +486,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 - **Google score import says no points:** Make the Form a quiz and assign points to its questions.
 - **No leaderboard entries:** At least three opted-in students must have a verified quiz attempt. Once that threshold is reached, every opted-in student with one or more verified attempts appears in Overall and By course. Weekly rankings use the same threshold within the last seven days. For an existing database, run `supabase/fix_leaderboard_eligibility.sql` in the Supabase SQL Editor, then refresh the website.
 - **User management says “Failed to send a request to the Edge Function”:** Confirm the latest `schema.sql` has run, then deploy `admin-user-management` to the same Supabase project as the website: `supabase functions deploy admin-user-management --project-ref qiwqluwtmpflmekgjiob`. Check Supabase Dashboard → Edge Functions to confirm it is deployed, and verify your account is in `admin_users`.
+- **Group announcement appears in the app but no device alert arrives:** Check migration 28, the public key in `app_settings`, the three `WEB_PUSH_VAPID_*` function secrets, and that `process-web-push` is deployed with JWT verification enabled. Each member must enable device notifications on that device and allow browser notifications. Review the function logs and the admin announcement result for delivery errors.
 - **Function deployment errors:** Update/install the Supabase CLI, run `supabase login`, link the project, then retry the deploy command.
 
 ## Before inviting everyone — launch checklist
@@ -467,6 +506,7 @@ You can use a static hosting provider such as Netlify, Vercel or Cloudflare Page
 - [ ] An admin can add/edit/delete an exam and students see the date/time and countdown.
 - [ ] Class and exam reminders appear in the notification centre.
 - [ ] Students can enable/disable class phone alerts and receive a test notification.
+- [ ] An opted-in member device receives a test group-announcement push notification.
 - [ ] An offline connection notice appears on both the login screen and signed-in pages.
 - [ ] A signed-in session is ended after 24 hours and requires a fresh login.
 - [ ] Group chat works for multiple accounts and messages expire after seven days.

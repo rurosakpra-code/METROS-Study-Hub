@@ -430,7 +430,9 @@ async function verifyOnlineConnection(){
   if(!navigator.onLine||!configured)return false;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
   try{
-    const response=await window.fetch(`${SUPABASE_URL}/auth/v1/health`,{cache:"no-store",signal:controller.signal});
+    const response=await window.fetch(`${SUPABASE_URL}/auth/v1/health`,{
+      headers:{apikey:SUPABASE_ANON_KEY},cache:"no-store",signal:controller.signal
+    });
     return response.ok;
   }catch(_error){return false}
   finally{clearTimeout(timeout)}
@@ -999,6 +1001,7 @@ function notificationResetMarkerKey(){return currentUser?"medstudy:notification-
 function dismissedCalendarNoticesKey(){return currentUser?"medstudy:dismissed-calendar-notices:"+currentUser.id:null}
 function websiteUsageKey(){return currentUser?"medstudy:website-usage:"+currentUser.id:null}
 function classPhoneAlertsKey(){return currentUser?"medstudy:phone-class-alerts:"+currentUser.id:null}
+function announcementPushAlertsKey(){return currentUser?"medstudy:announcement-push-alerts:"+currentUser.id:null}
 function sentClassPhoneAlertsKey(){return currentUser?"medstudy:sent-phone-class-alerts:"+currentUser.id:null}
 function weekdayIndex(date=new Date()){const index=(date.getDay()+6)%7;return index>4?0:index}
 function dayNumber(date=new Date()){const day=date.getDay();return day===0?7:day}
@@ -1507,16 +1510,23 @@ function loadSentPhoneAlertIds(){
   try{const saved=JSON.parse(localStorage.getItem(sentClassPhoneAlertsKey())||"[]");return new Set(Array.isArray(saved)?saved.map(String):[])}
   catch(error){console.warn("Could not load sent phone alert state.",error);return new Set()}
 }
+async function showClassBrowserNotification(title,options){
+  if(!("serviceWorker" in navigator))throw new Error("This browser does not support service-worker notifications.");
+  const registration=await navigator.serviceWorker.getRegistration();
+  if(!registration?.active||typeof registration.showNotification!=="function"){
+    throw new Error("The notification service worker is not active. Reload the page and try again.");
+  }
+  await registration.showNotification(title,options);
+}
 async function showPhoneClassNotice(id,title,body){
   if(!featureEnabled("phone_class_notifications")||!featureEnabled("classes"))return;
   try{
     if(localStorage.getItem(classPhoneAlertsKey())!=="true"||!("Notification" in window)||Notification.permission!=="granted")return;
     const sent=loadSentPhoneAlertIds();if(sent.has(id)||pendingPhoneAlerts.has(id))return;
     pendingPhoneAlerts.add(id);
-    const options={body,tag:id,icon:"./icon-192.png",badge:"./icon-192.png"};
+    const options={body,tag:id,icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"classes"}};
     try{
-      const notification=new Notification(title,options);
-      notification.onclick=()=>{window.focus();showPage("classes");notification.close()};
+      await showClassBrowserNotification(title,options);
       sent.add(id);localStorage.setItem(sentClassPhoneAlertsKey(),JSON.stringify([...sent].slice(-100)));
     }finally{pendingPhoneAlerts.delete(id)}
   }catch(error){console.warn("Could not send a phone class notification.",error)}
@@ -1525,13 +1535,38 @@ function updateClassNotificationControls(){
   const button=$("enable-class-phone-notifications");if(!button||!currentUser)return;
   const enabled=featureEnabled("phone_class_notifications");
   let optedIn=false;try{optedIn=localStorage.getItem(classPhoneAlertsKey())==="true"}catch(error){console.warn("Could not read phone notification preference.",error)}
-  button.disabled=!enabled||!("Notification" in window)||!window.isSecureContext;
+  const notificationSupported="Notification" in window,serviceWorkerSupported="serviceWorker" in navigator;
+  button.disabled=!enabled||(!optedIn&&(!notificationSupported||!window.isSecureContext||!serviceWorkerSupported));
   button.textContent=optedIn?"Disable phone class alerts":"Enable phone class alerts";
   $("class-notification-status").textContent=!enabled?"Phone alerts are disabled by the administrator."
-    :!("Notification" in window)?"This browser does not support phone notifications."
+    :!notificationSupported?"This browser does not support phone notifications."
     :!window.isSecureContext?"Phone notifications require a secure (HTTPS) connection."
+    :!serviceWorkerSupported?"This browser does not support service-worker notifications."
     :Notification.permission==="denied"?"Notifications are blocked by your browser or operating system. Allow them for this site in browser settings; METROS Study Hub cannot bypass that."
     :optedIn?"Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery requires Web Push.":"Allow notifications to receive class start/end alerts while the hub is open.";
+}
+function announcementPushAlertsEnabled(){
+  try{return localStorage.getItem(announcementPushAlertsKey())==="true"}
+  catch(error){console.warn("Could not read announcement notification preference.",error);return false}
+}
+function updateAnnouncementPushControls(){
+  const button=$("enable-announcement-push");if(!button||!currentUser)return;
+  const optedIn=announcementPushAlertsEnabled();
+  const notificationSupported="Notification" in window;
+  const serviceWorkerSupported="serviceWorker" in navigator;
+  const pushSupported="PushManager" in window;
+  button.disabled=currentProfileRole==="guest"||(!optedIn&&(!featureEnabled("announcements")||!userPreferences.announcementAlerts||
+    !notificationSupported||!window.isSecureContext||!serviceWorkerSupported||!pushSupported));
+  button.textContent=optedIn?"Disable announcement device notifications":"Enable announcement device notifications";
+  $("announcement-push-status").textContent=currentProfileRole==="guest"?"Device announcement notifications are available to members."
+    :!featureEnabled("announcements")?"Group announcements are disabled by the administrator."
+    :!userPreferences.announcementAlerts?"Turn on Group announcements in Settings to enable device notifications."
+    :!notificationSupported?"This browser does not support notifications."
+    :!window.isSecureContext?"Device notifications require a secure (HTTPS) connection."
+    :!serviceWorkerSupported||!pushSupported?"This browser does not support Web Push notifications."
+    :Notification.permission==="denied"?"Notifications are blocked by your browser or operating system. Allow them for this site in browser settings."
+    :optedIn?"Enabled on this device. New group announcements can arrive while the hub is closed."
+    :"Enable this device to receive group announcements as notifications.";
 }
 function phoneClassAlertsEnabled(){
   try{return featureEnabled("phone_class_notifications")&&localStorage.getItem(classPhoneAlertsKey())==="true"}
@@ -1541,23 +1576,22 @@ async function toggleClassPhoneNotifications(){
   if(!featureEnabled("phone_class_notifications"))return;
   try{
     if(localStorage.getItem(classPhoneAlertsKey())==="true"){
-      await unsubscribeFromWebPush();
+      if(!announcementPushAlertsEnabled())await unsubscribeFromWebPush();
       localStorage.removeItem(classPhoneAlertsKey());updateClassNotificationControls();
       message("class-notification-status","Phone alerts have been disabled.");
       return;
     }
     if(!("Notification" in window)){message("class-notification-status","This browser does not support phone notifications.",true);return}
     if(!window.isSecureContext){message("class-notification-status","Phone notifications require a secure (HTTPS) connection.",true);return}
+    if(!("serviceWorker" in navigator)){message("class-notification-status","This browser does not support service-worker notifications.",true);return}
     const permission=Notification.permission==="granted"? "granted" : await Notification.requestPermission();
     if(permission!=="granted"){message("class-notification-status","Notification permission was not granted. Allow notifications for this site in browser or phone settings, then try again.",true);return}
+    await showClassBrowserNotification("Class alerts enabled",{
+      body:"You will be notified when a scheduled class starts or ends while METROS Study Hub is open.",
+      icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"classes"}
+    });
     localStorage.setItem(classPhoneAlertsKey(),"true");
     updateClassNotificationControls();
-    try{
-      new Notification("Class alerts enabled",{body:"You will be notified when a scheduled class starts or ends while METROS Study Hub is open.",icon:"./icon-192.png"});
-    }catch(error){
-      console.error("Could not display the class notification test.",error);
-      message("class-notification-status","Alerts are enabled on this browser, but the test notification could not be displayed: "+error.message,true);return;
-    }
     const pushStatus=await subscribeToWebPush();
     message("class-notification-status",pushStatus
       ?"Phone alerts are enabled. Closed-app delivery is active when the server Web Push service is configured."
@@ -1565,6 +1599,62 @@ async function toggleClassPhoneNotifications(){
   }catch(error){
     console.error("Could not enable phone class notifications.",error);updateClassNotificationControls();
     message("class-notification-status","Could not enable notifications: "+error.message,true);
+  }
+}
+async function toggleAnnouncementPushNotifications(){
+  if(!currentUser||currentProfileRole==="guest")return;
+  const preferenceKey=announcementPushAlertsKey();
+  try{
+    if(announcementPushAlertsEnabled()){
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+      if(subscription){
+        if(localStorage.getItem(classPhoneAlertsKey())==="true"){
+          const {error}=await db.from("push_subscriptions").update({announcement_enabled:false})
+            .eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint);
+          if(error)throw error;
+        }else{
+          const {error}=await db.from("push_subscriptions").delete()
+            .eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint);
+          if(error)throw error;
+          await subscription.unsubscribe();
+        }
+      }
+      localStorage.removeItem(preferenceKey);
+      updateAnnouncementPushControls();
+      message("announcement-push-status","Announcement notifications are disabled on this device.");
+      return;
+    }
+    if(!featureEnabled("announcements")||!userPreferences.announcementAlerts){
+      message("announcement-push-status","Turn on Group announcements in Settings before enabling device notifications.",true);return;
+    }
+    if(!("Notification" in window)){message("announcement-push-status","This browser does not support notifications.",true);return}
+    if(!window.isSecureContext){message("announcement-push-status","Device notifications require a secure (HTTPS) connection.",true);return}
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)){
+      message("announcement-push-status","This browser does not support Web Push notifications.",true);return;
+    }
+    const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+    if(permission!=="granted"){
+      message("announcement-push-status","Notification permission was not granted. Allow notifications in browser or device settings, then try again.",true);return;
+    }
+    await showClassBrowserNotification("Group announcements enabled",{
+      body:"This device can now receive group announcements from METROS Study Hub.",
+      icon:"./icon-192.png",badge:"./icon-192.png",data:{url:"./",page:"notifications"}
+    });
+    const subscribed=await subscribeToWebPush({
+      announcementEnabled:true,statusId:"announcement-push-status",throwOnFailure:true
+    });
+    if(!subscribed){
+      message("announcement-push-status","Web Push is not configured yet. Ask your administrator to finish the setup steps in README.md.",true);
+      return;
+    }
+    localStorage.setItem(preferenceKey,"true");
+    updateAnnouncementPushControls();
+    message("announcement-push-status","Enabled on this device. Group announcements can arrive while the hub is closed.");
+  }catch(error){
+    console.error("Could not update announcement device notifications.",error);
+    updateAnnouncementPushControls();
+    message("announcement-push-status","Could not enable announcement notifications: "+error.message,true);
   }
 }
 function urlBase64ToUint8Array(base64String){
@@ -1577,14 +1667,17 @@ async function loadWebPushPublicKey(){
   if(webPushPublicKey)return webPushPublicKey;
   try{
     const {data,error}=await db.from("app_settings").select("value").eq("key","web_push_vapid_public_key").maybeSingle();
-    if(!error&&typeof data?.value==="string")webPushPublicKey=data.value.trim();
+    if(error)throw error;
+    if(typeof data?.value==="string")webPushPublicKey=data.value.trim();
   }catch(error){
     console.warn("Could not load the Web Push public key.",error);
+    throw error;
   }
   return webPushPublicKey;
 }
-async function subscribeToWebPush(){
+async function subscribeToWebPush(options={}){
   if(!currentUser||!("serviceWorker" in navigator)||!("PushManager" in window))return false;
+  const statusId=options.statusId||"class-notification-status";
   const publicKey=await loadWebPushPublicKey();
   if(!publicKey||publicKey==="YOUR_VAPID_PUBLIC_KEY")return false;
   try{
@@ -1601,21 +1694,29 @@ async function subscribeToWebPush(){
     const p256dh=subscriptionData.keys?.p256dh;
     const auth=subscriptionData.keys?.auth;
     if(!endpoint||!p256dh||!auth)throw new Error("The browser returned an incomplete push subscription.");
-    const {error}=await db.from("push_subscriptions").upsert({
+    const {data:existingSubscription,error:existingSubscriptionError}=await db.from("push_subscriptions")
+      .select("announcement_enabled").eq("user_id",currentUser.id).eq("endpoint",endpoint).maybeSingle();
+    if(existingSubscriptionError)throw existingSubscriptionError;
+    const announcementEnabled=typeof options.announcementEnabled==="boolean"
+      ?options.announcementEnabled:existingSubscription?.announcement_enabled===true;
+    const subscriptionRecord={
       user_id:currentUser.id,
       endpoint,
       p256dh,
       auth,
+      announcement_enabled:announcementEnabled,
       user_agent:navigator.userAgent,
       updated_at:new Date().toISOString()
-    },{
+    };
+    const {error}=await db.from("push_subscriptions").upsert(subscriptionRecord,{
       onConflict:"user_id,endpoint"
     });
     if(error)throw error;
     return true;
   }catch(error){
     console.error("Could not register closed-app Web Push.",error);
-    message("class-notification-status","Browser alerts work, but closed-app Web Push could not be registered: "+error.message,true);
+    if(options.throwOnFailure)throw error;
+    message(statusId,"Could not register device notifications: "+error.message,true);
     return false;
   }
 }
@@ -2221,6 +2322,7 @@ function applyFeatureSettings(){
   $("admin-notification-form").closest(".admin-section").classList.toggle("hidden",!featureEnabled("announcements"));
   $("class-notification-controls").classList.toggle("hidden",!featureEnabled("phone_class_notifications"));
   updateClassNotificationControls();
+  updateAnnouncementPushControls();
   if(!featureEnabled("group_chat"))closeGroupChat();
   renderDailyQuestion();
   const activePage=document.querySelector(".page:not(.hidden)");
@@ -2446,6 +2548,7 @@ $("admin-feature-settings").addEventListener("change",async event=>{
   finally{toggle.disabled=false}
 });
 $("enable-class-phone-notifications").addEventListener("click",toggleClassPhoneNotifications);
+ $("enable-announcement-push").addEventListener("click",toggleAnnouncementPushNotifications);
  $("home-section-options").addEventListener("change",event=>{
   const toggle=event.target.closest("[data-home-section-toggle]");if(!toggle)return;
   const key=toggle.dataset.homeSectionToggle;
@@ -5569,6 +5672,7 @@ async function saveUserSettings(event){
   userPreferences={...DEFAULT_USER_PREFERENCES,...next};
   if(!userPreferences.activityConsent)activityPendingSeconds=0;
   applyUserPreferences();
+  updateAnnouncementPushControls();
   let localError=null,profileError=null,birthdayError=null,profileSyncNotice="",profileSyncWarning=false;
   try{localStorage.setItem(userPreferencesKey(),JSON.stringify(userPreferences))}
   catch(error){localError=error;console.error("Could not save device settings.",error)}
@@ -6516,10 +6620,23 @@ $("admin-notification-form").addEventListener("submit",async event=>{
     const {error}=await db.from("notifications").insert({title,body});
     if(error){message("admin-notification-message",error.message,true);return}
     $("admin-notification-form").reset();
+    let pushData=null,pushError=null;
+    try{
+      const result=await db.functions.invoke("process-web-push");
+      pushData=result.data;pushError=result.error;
+    }catch(error){pushError=error}
     const refreshed=await loadNotifications();
+    if(pushError){
+      console.error("Announcement was saved, but device notifications were not processed.",pushError);
+      message("admin-notification-message",`Announcement sent to the in-app centre, but device notifications could not be processed: ${pushError.message||pushError}`,true);
+      return;
+    }
+    const sent=Number(pushData?.sent)||0,failed=Number(pushData?.failed)||0;
+    const delivery=sent?` Device alerts sent to ${sent} device${sent===1?"":"s"}.`:" No devices are currently opted in for announcement alerts.";
+    const failures=failed?` ${failed} device${failed===1?"":"s"} could not be reached.`:"";
     message("admin-notification-message",refreshed
-      ?"Announcement sent to everyone. It will be available for 7 days."
-      :"Announcement sent, but the notification list could not be refreshed.",!refreshed);
+      ?`Announcement sent to everyone. It will be available for 7 days.${delivery}${failures}`
+      :`Announcement was sent, but the notification list could not be refreshed.${delivery}${failures}`,!refreshed||failed>0);
   }catch(error){message("admin-notification-message","Could not send announcement: "+error.message,true)}
   finally{submit.disabled=false}
 });
@@ -7073,6 +7190,17 @@ async function init(){
       updateViaCache:"none"
     }).then(registration=>{
       navigator.serviceWorker.addEventListener("message",event=>{
+        if(event.data?.type==="MEDSTUDY_NAVIGATE_TO_PAGE"&&event.data.page==="classes"){
+          if(currentUser)showPage("classes");
+          return;
+        }
+        if(event.data?.type==="MEDSTUDY_OPEN_NOTIFICATIONS"){
+          if(currentUser&&currentProfileRole!=="guest"){
+            if($("notification-panel").classList.contains("hidden"))void toggleNotificationPanel();
+            else void loadNotifications();
+          }
+          return;
+        }
         if(event.data?.type==="MEDSTUDY_PUSH_SUBSCRIPTION_CHANGED"){
           void subscribeToWebPush();
         }

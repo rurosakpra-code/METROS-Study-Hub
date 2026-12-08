@@ -106,6 +106,10 @@
         </details>
         <details class="settings-section"><summary>Notifications</summary>
           <label class="settings-switch"><span>Group announcements</span><input id="settings-announcements" type="checkbox"></label>
+          <div id="announcement-push-controls">
+            <button id="enable-announcement-push" class="button button-outline" type="button">Enable announcement device notifications</button>
+            <p id="announcement-push-status" class="field-help" role="status" aria-live="polite"></p>
+          </div>
           <label class="settings-switch"><span>Class and exam reminders</span><input id="settings-schedule-reminders" type="checkbox"></label>
           <label class="settings-switch"><span>Quiet hours for reminder popups</span><input id="settings-quiet-enabled" type="checkbox"></label>
           <div class="settings-time-row"><label>Quiet hours start<input id="settings-quiet-start" type="time" value="22:00"></label><label>Quiet hours end<input id="settings-quiet-end" type="time" value="07:00"></label></div>
@@ -730,7 +734,7 @@
       <form id="admin-notification-form">
         <label>Announcement title<input id="admin-notification-title" type="text" maxlength="120" required placeholder="e.g. Physiology test on Friday"></label>
         <label>Message for everyone<textarea id="admin-notification-body" rows="3" maxlength="1200" required placeholder="Share what to read, when to meet, or what students should know."></textarea></label>
-        <p class="field-help">Visible to all signed-in users for 7 days. This is an in-app announcement, not a push notification or email.</p>
+        <p class="field-help">Visible to all signed-in users for 7 days. Device notifications go only to users who enable them in Settings.</p>
         <button class="button button-primary" type="submit">Send announcement</button><p id="admin-notification-message" class="message" role="status"></p>
       </form>
       <h3 class="admin-notification-list-heading">Current announcements</h3><div id="admin-notification-list" class="admin-notification-list"></div>

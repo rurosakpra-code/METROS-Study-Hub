@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v50";
+const CACHE_NAME = "metros-study-hub-v52";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -85,11 +85,21 @@ self.addEventListener("fetch", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || "./";
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
+  const data = event.notification?.data || {};
+  const targetUrl = data.url || "./";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async clients => {
     for (const client of clients) {
       if (new URL(client.url).origin === self.location.origin) {
-        return client.navigate(targetUrl).then(navigatedClient => navigatedClient?.focus());
+        if (data.page === "classes" || data.page === "notifications") {
+          await client.focus();
+          client.postMessage({
+            type: data.page === "classes" ? "MEDSTUDY_NAVIGATE_TO_PAGE" : "MEDSTUDY_OPEN_NOTIFICATIONS",
+            page: data.page
+          });
+          return;
+        }
+        const navigatedClient = await client.navigate(targetUrl);
+        return navigatedClient?.focus();
       }
     }
     return self.clients.openWindow(new URL(targetUrl, self.registration.scope).href);
@@ -106,11 +116,13 @@ self.addEventListener("push", event => {
   const title = typeof payload.title === "string" ? payload.title : "METROS Study Hub";
   const body = typeof payload.body === "string" ? payload.body : "You have a new study notification.";
   const url = typeof payload.url === "string" ? payload.url : "./";
+  const data = { url };
+  if (payload.page === "notifications") data.page = "notifications";
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: "./icon-192.png",
     badge: "./icon-192.png",
-    data: { url },
+    data,
     tag: typeof payload.tag === "string" ? payload.tag : "metros-study-notification"
   }));
 });

@@ -977,11 +977,14 @@ create table if not exists public.push_subscriptions (
   endpoint text not null,
   p256dh text not null,
   auth text not null,
+  announcement_enabled boolean not null default false,
   user_agent text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(user_id,endpoint)
 );
+alter table public.push_subscriptions
+  add column if not exists announcement_enabled boolean not null default false;
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from public,anon,authenticated;
 drop policy if exists "Users manage own push subscriptions" on public.push_subscriptions;
@@ -1012,7 +1015,13 @@ as $$
 begin
   insert into public.push_notification_queue(subscription_id,notification_id,title,body,url)
   select s.id,new.id,coalesce(new.title,'METROS Study Hub'),coalesce(new.body,''),'./'
-  from public.push_subscriptions s;
+  from public.push_subscriptions s
+  where s.announcement_enabled=true
+    and exists(
+      select 1 from public.profiles p
+      where p.id=s.user_id
+        and coalesce(p.preferences->'announcementAlerts','true'::jsonb)<>'false'::jsonb
+    );
   return new;
 end;
 $$;
