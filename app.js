@@ -3139,6 +3139,7 @@ $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
 async function checkAdmin(){
   const {data,error}=await db.rpc("is_current_user_admin");
   isAdmin=!error&&data===true;
+  renderAdminFeatureSettings();
   $("admin-nav").classList.toggle("hidden",!isAdmin);$("settings-admin-link").classList.toggle("hidden",!isAdmin);
   renderSeasonalThemeAdmin();
 }
