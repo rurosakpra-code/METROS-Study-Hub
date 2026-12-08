@@ -6650,11 +6650,19 @@ $("admin-notification-form").addEventListener("submit",async event=>{
       return;
     }
     const sent=Number(pushData?.sent)||0,failed=Number(pushData?.failed)||0;
-    const delivery=sent?` Device alerts sent to ${sent} device${sent===1?"":"s"}.`:" No devices are currently opted in for announcement alerts.";
+    const skipped=Number(pushData?.skipped)||0,processed=Number(pushData?.processed)||0;
+    const delivery=sent
+      ?` Device alerts sent to ${sent} device${sent===1?"":"s"}.`
+      :processed
+        ?` No device alerts were sent from ${processed} queued alert${processed===1?"":"s"}.`
+        :" No eligible devices were queued for this announcement.";
+    const skippedSummary=skipped
+      ?` ${skipped} queued device alert${skipped===1?" was":"s were"} skipped because the device or account preference is off.`
+      :"";
     const failures=failed?` ${failed} device${failed===1?"":"s"} could not be reached.`:"";
     message("admin-notification-message",refreshed
-      ?`Announcement sent to everyone. It will be available for 7 days.${delivery}${failures}`
-      :`Announcement was sent, but the notification list could not be refreshed.${delivery}${failures}`,!refreshed||failed>0);
+      ?`Announcement sent to everyone. It will be available for 7 days.${delivery}${skippedSummary}${failures}`
+      :`Announcement was sent, but the notification list could not be refreshed.${delivery}${skippedSummary}${failures}`,!refreshed||failed>0||skipped>0);
   }catch(error){message("admin-notification-message","Could not send announcement: "+error.message,true)}
   finally{submit.disabled=false}
 });
