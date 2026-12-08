@@ -1,8 +1,30 @@
-const CACHE_NAME = "metros-study-hub-v38";
-const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./shopCatalog.js", "./ethora-config.js", "./ethora-widget.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./icon-1024.png"];
+const CACHE_NAME = "metros-study-hub-v40";
+const APP_SHELL = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./shopCatalog.js",
+  "./ethora-config.js",
+  "./ethora-widget.js",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-512-maskable.png",
+  "./icon-1024.png"
+];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.all(APP_SHELL.map(path =>
+        cache.add(path).catch(error => {
+          console.warn("Could not cache app-shell asset:", path, error);
+        })
+      ))
+    )
+  );
   self.skipWaiting();
 });
 
@@ -35,10 +57,40 @@ self.addEventListener("fetch", event => {
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
+  const targetUrl = event.notification?.data?.url || "./";
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
     for (const client of clients) {
-      if (new URL(client.url).origin === self.location.origin) return client.focus();
+      if (new URL(client.url).origin === self.location.origin) {
+        return client.navigate(targetUrl).then(navigatedClient => navigatedClient?.focus());
+      }
     }
-    return self.clients.openWindow(new URL("./", self.registration.scope).href);
+    return self.clients.openWindow(new URL(targetUrl, self.registration.scope).href);
   }));
+});
+
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_error) {
+    payload = { title: "METROS Study Hub", body: "You have a new study notification.", url: "./" };
+  }
+  const title = typeof payload.title === "string" ? payload.title : "METROS Study Hub";
+  const body = typeof payload.body === "string" ? payload.body : "You have a new study notification.";
+  const url = typeof payload.url === "string" ? payload.url : "./";
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "./icon-192.png",
+    badge: "./icon-192.png",
+    data: { url },
+    tag: typeof payload.tag === "string" ? payload.tag : "metros-study-notification"
+  }));
+});
+
+self.addEventListener("pushsubscriptionchange", event => {
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clients => {
+      clients.forEach(client => client.postMessage({ type: "MEDSTUDY_PUSH_SUBSCRIPTION_CHANGED" }));
+    })
+  );
 });

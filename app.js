@@ -106,6 +106,10 @@ let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}}
 let seasonalCalendarSetting=null,birthdayPreference=null,birthdaySettingAvailable=true,seasonalCalendarFormDirty=false,seasonalPopupOpeningKey="",seasonalCelebrationShownKey="",seasonalCelebrationClaimedKey="";
 let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
 let onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};
+let achievementRenderInProgress=false;
+let quizCompletionRefreshTimer=null;
+const WEB_PUSH_PUBLIC_KEY="";
+let webPushPublicKey=WEB_PUSH_PUBLIC_KEY;
 const SEASONAL_THEME_SETTING_KEY="seasonal_theme_override";
 const SEASONAL_CALENDAR_SETTING_KEY="seasonal_theme_calendar";
 const BUILTIN_SEASONAL_EVENTS=[
@@ -947,6 +951,10 @@ function startSessionExpiryTimer(userId){
 window.addEventListener("focus",()=>{
   if(currentUser&&Date.now()-getSessionStartedAt(currentUser.id)>=SESSION_MAX_AGE)void expireAuthSession();
   else if(currentUser)void syncActivityResetMarker(true);
+  if(currentUser&&currentProfileRole!=="guest"){
+    if(quizCompletionRefreshTimer)clearTimeout(quizCompletionRefreshTimer);
+    quizCompletionRefreshTimer=setTimeout(()=>void loadAttempts(),1500);
+  }
 });
 function addCalendarNotice(id,title,body,expiresAt){
   if(calendarNotifications.some(item=>item.id===id)||loadDismissedCalendarNoticeIds().has(String(id)))return;
@@ -1191,7 +1199,10 @@ async function toggleClassPhoneNotifications(){
   if(!featureEnabled("phone_class_notifications"))return;
   try{
     if(localStorage.getItem(classPhoneAlertsKey())==="true"){
-      localStorage.removeItem(classPhoneAlertsKey());updateClassNotificationControls();return;
+      await unsubscribeFromWebPush();
+      localStorage.removeItem(classPhoneAlertsKey());updateClassNotificationControls();
+      message("class-notification-status","Phone alerts have been disabled.");
+      return;
     }
     if(!("Notification" in window)){message("class-notification-status","This browser does not support phone notifications.",true);return}
     if(!window.isSecureContext){message("class-notification-status","Phone notifications require a secure (HTTPS) connection.",true);return}
@@ -1205,10 +1216,78 @@ async function toggleClassPhoneNotifications(){
       console.error("Could not display the class notification test.",error);
       message("class-notification-status","Alerts are enabled on this browser, but the test notification could not be displayed: "+error.message,true);return;
     }
-    message("class-notification-status","Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery requires Web Push.");
+    const pushStatus=await subscribeToWebPush();
+    message("class-notification-status",pushStatus
+      ?"Phone alerts are enabled. Closed-app delivery is active when the server Web Push service is configured."
+      :"Browser alerts are enabled while the hub is open. Closed-app Web Push is not configured yet.");
   }catch(error){
     console.error("Could not enable phone class notifications.",error);updateClassNotificationControls();
     message("class-notification-status","Could not enable notifications: "+error.message,true);
+  }
+}
+function urlBase64ToUint8Array(base64String){
+  const padding="=".repeat((4-(base64String.length%4))%4);
+  const base64=(base64String+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=window.atob(base64);
+  return Uint8Array.from([...raw].map(character=>character.charCodeAt(0)));
+}
+async function loadWebPushPublicKey(){
+  if(webPushPublicKey)return webPushPublicKey;
+  try{
+    const {data,error}=await db.from("app_settings").select("value").eq("key","web_push_vapid_public_key").maybeSingle();
+    if(!error&&typeof data?.value==="string")webPushPublicKey=data.value.trim();
+  }catch(error){
+    console.warn("Could not load the Web Push public key.",error);
+  }
+  return webPushPublicKey;
+}
+async function subscribeToWebPush(){
+  if(!currentUser||!("serviceWorker" in navigator)||!("PushManager" in window))return false;
+  const publicKey=await loadWebPushPublicKey();
+  if(!publicKey||publicKey==="YOUR_VAPID_PUBLIC_KEY")return false;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    let subscription=await registration.pushManager.getSubscription();
+    if(!subscription){
+      subscription=await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:urlBase64ToUint8Array(publicKey)
+      });
+    }
+    const subscriptionData=subscription.toJSON();
+    const endpoint=subscriptionData.endpoint;
+    const p256dh=subscriptionData.keys?.p256dh;
+    const auth=subscriptionData.keys?.auth;
+    if(!endpoint||!p256dh||!auth)throw new Error("The browser returned an incomplete push subscription.");
+    const {error}=await db.from("push_subscriptions").upsert({
+      user_id:currentUser.id,
+      endpoint,
+      p256dh,
+      auth,
+      user_agent:navigator.userAgent,
+      updated_at:new Date().toISOString()
+    },{
+      onConflict:"user_id,endpoint"
+    });
+    if(error)throw error;
+    return true;
+  }catch(error){
+    console.error("Could not register closed-app Web Push.",error);
+    message("class-notification-status","Browser alerts work, but closed-app Web Push could not be registered: "+error.message,true);
+    return false;
+  }
+}
+async function unsubscribeFromWebPush(){
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    const subscription=await registration.pushManager.getSubscription();
+    if(subscription){
+      const endpoint=subscription.endpoint;
+      await db.from("push_subscriptions").delete().eq("user_id",currentUser.id).eq("endpoint",endpoint);
+      await subscription.unsubscribe();
+    }
+  }catch(error){
+    console.warn("Could not remove the Web Push subscription.",error);
   }
 }
 function loadNotificationReadIds(){
@@ -2065,16 +2144,18 @@ $("achievement-form").addEventListener("submit",async event=>{
   if(!isAdmin)return;
   const id=$("achievement-id").value;
   const requirementType=$("achievement-requirement-type").value;
-  const row={
-    title:$("achievement-title").value.trim(),description:$("achievement-description").value.trim(),
-    icon:$("achievement-icon").value.trim()||"🏅",gem_reward:Number($("achievement-gems").value)||0,
-    difficulty:$("achievement-difficulty").value,
-    requirement_type:requirementType,
-    requirement_value:requirementType==="weekly_top_scorer"?1:Number($("achievement-requirement-value").value)||0,
-    requirement_scope:["quiz_podium","course_podium"].includes(requirementType)?$("achievement-requirement-scope").value.trim():null,
-    is_default:false
-  };
-  const result=id?await db.from("achievements").update(row).eq("id",id):await db.from("achievements").insert(row);
+  const {error}=await db.rpc("admin_save_achievement",{
+    p_achievement_id:id||null,
+    p_title:$("achievement-title").value.trim(),
+    p_description:$("achievement-description").value.trim(),
+    p_icon:$("achievement-icon").value.trim()||"🏅",
+    p_gem_reward:Number($("achievement-gems").value)||0,
+    p_difficulty:$("achievement-difficulty").value,
+    p_requirement_type:requirementType,
+    p_requirement_value:requirementType==="weekly_top_scorer"?1:Number($("achievement-requirement-value").value)||0,
+    p_requirement_scope:["quiz_podium","course_podium"].includes(requirementType)?$("achievement-requirement-scope").value.trim():null
+  });
+  const result={error};
   message("achievement-admin-status",result.error?result.error.message:(id?"Achievement updated.":"Achievement saved."),!!result.error);
   if(!result.error){event.target.reset();$("achievement-id").value="";configureAchievementRequirementFields();await loadAchievementAdmin()}
 });
@@ -2150,7 +2231,7 @@ $("achievement-admin-list").addEventListener("click",async event=>{
     $("achievement-form").scrollIntoView({behavior:"smooth"});
   }else if(del){
     if(!confirm("Delete this achievement?"))return;
-    const {error}=await db.from("achievements").delete().eq("id",del.dataset.deleteAchievement);
+    const {error}=await db.rpc("admin_delete_achievement",{p_achievement_id:del.dataset.deleteAchievement});
     if(error){message("achievement-admin-status",error.message,true);return}
     await loadAchievementAdmin();
   }
@@ -2592,7 +2673,7 @@ function renderBulkQuizRows(){
 }
 renderBulkQuizRows();
 async function loadContent(){
-  const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at";
+  const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,google_form_id,created_at";
   const quizRequest=db.from("quizzes").select(quizSelect)
     .eq("is_published",true).order("created_at",{ascending:false});
   const resourceRequest=currentProfileRole==="guest"
@@ -2964,9 +3045,11 @@ function closePublicProfile(){
 $("public-profile-close").addEventListener("click",closePublicProfile);
 $("public-profile-modal").addEventListener("click",event=>{if(event.target.id==="public-profile-modal")closePublicProfile()});
 function quizAttemptsFor(quiz){
+  const normalizeText=value=>String(value||"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const targetTitle=normalizeText(quiz.title),targetCourse=normalizeText(quiz.course);
   return attempts.filter(attempt=>{
     if(attempt.quiz_id!==null&&attempt.quiz_id!==undefined)return String(attempt.quiz_id)===String(quiz.id);
-    return attempt.course===quiz.course&&String(attempt.quiz_title||"").trim().toLocaleLowerCase()===String(quiz.title||"").trim().toLocaleLowerCase();
+    return normalizeText(attempt.course)===targetCourse&&normalizeText(attempt.quiz_title)===targetTitle;
   });
 }
 function renderQuizzes(){
@@ -3009,7 +3092,7 @@ function renderQuizzes(){
     const prerequisiteLocked=Boolean(quiz.prerequisite_quiz_id)&&(!prerequisiteQuiz||quizAttemptsFor(prerequisiteQuiz).length===0);
     const alreadyUnlocked=unlockedQuizIds.has(String(quiz.id));
     const gemLocked=!guest&&gemCost>0&&!alreadyUnlocked;
-    const completedAccess=completed&&(guest||alreadyUnlocked);
+    const completedAccess=completed;
     const locked=!completedAccess&&(levelLocked||prerequisiteLocked||gemLocked);
     const requirements=[
       currentProfileRole==="guest"?"Sign in with a member account to unlock":"",
@@ -3555,6 +3638,9 @@ function renderChart(){
   chart=new Chart(ctx,{type:"line",data:{labels,datasets},options:{responsive:true,interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true,max:100,title:{display:true,text:"Average score (%)"}}},plugins:{legend:{position:"bottom"}}}});
 }
 async function renderAchievements(){
+  if(achievementRenderInProgress)return;
+  achievementRenderInProgress=true;
+  try{
   if(!currentUser||currentProfileRole==="guest"){
     $("achievement-list").textContent="";$("achievement-completed-list").textContent="";$("daily-achievement-list").textContent="";return;
   }
@@ -3599,6 +3685,9 @@ async function renderAchievements(){
     return `<article class="achievement earned" data-achievement-card="${esc(item.id)}"><strong>${esc(item.icon)} ${esc(item.title)}</strong><p>${esc(item.description)}</p><div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div>${action}</article>`;
   }).join(""):'<p class="muted">Complete a milestone to see it here.</p>';
   await renderDailyAchievements();
+  }finally{
+    achievementRenderInProgress=false;
+  }
 }
 async function syncUnlockedAchievements(){
   if(!currentUser||currentProfileRole==="guest")return;
@@ -6152,7 +6241,17 @@ async function init(){
   populateTimeZones();
   if(!navigator.onLine)showNetworkNotice();
   if("serviceWorker" in navigator){
-    navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Could not register the app service worker.",error));
+    navigator.serviceWorker.register("./service-worker.js",{
+      scope:"./",
+      updateViaCache:"none"
+    }).then(registration=>{
+      navigator.serviceWorker.addEventListener("message",event=>{
+        if(event.data?.type==="MEDSTUDY_PUSH_SUBSCRIPTION_CHANGED"){
+          void subscribeToWebPush();
+        }
+      });
+      void registration.update();
+    }).catch(error=>console.warn("Could not register the app service worker.",error));
   }
   if(!configured){message("auth-message","Setup needed: connect Supabase using the README instructions.");return}
   if(!db){message("auth-message","The Supabase client could not load. Connect to the internet and refresh to access your study data.",true);return}
@@ -6187,6 +6286,7 @@ async function init(){
 }
 function refreshVisibleLeaderboards(){
   if(!currentUser||currentProfileRole==="guest")return;
+  if(document.hidden)return;
   leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
   publicProfileVisuals.clear();
   if(leaderboardRefreshTimer)clearTimeout(leaderboardRefreshTimer);
@@ -6194,7 +6294,7 @@ function refreshVisibleLeaderboards(){
     leaderboardRefreshTimer=null;
     if(!$("page-progress").classList.contains("hidden")&&featureEnabled("leaderboards"))void renderLeaderboard();
     if(!$("page-home").classList.contains("hidden")&&featureEnabled("leaderboards"))void renderHomeLeaderboard();
-  },150);
+  },1200);
 }
 function setupLeaderboardRealtime(){
   if(!db)return;

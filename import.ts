@@ -26,13 +26,14 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const email = String(body.email || "").trim().toLowerCase();
+    const emailVerified = body.email_verified === true;
     const course = String(body.course || "");
     const title = String(body.quiz_title || "").trim();
     const score = Number(body.score), total = Number(body.total_marks);
     const externalId = String(body.external_source_id || "").trim();
     const rawAnswerSummary = body.answer_summary === undefined ? [] : body.answer_summary;
     const allowed = ["Biochemistry","Histology","Physiology","Embryology","Gross Anatomy"];
-    if (!email || !allowed.includes(course) || !title || !externalId ||
+    if (!emailVerified || !email || !allowed.includes(course) || !title || !externalId ||
         !Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0 || score > total ||
         !Array.isArray(rawAnswerSummary) || rawAnswerSummary.length > 100) {
       return Response.json({ error: "Invalid score payload" }, { status: 400 });

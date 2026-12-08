@@ -3,7 +3,11 @@ begin;
 alter table public.daily_question_bank
   add column if not exists topic text;
 update public.daily_question_bank
-set topic=case when course='Gross Anatomy' then 'General Anatomy' else course end
+set topic=case
+  when course='Gross Anatomy' then 'General Anatomy'
+  when course='General Anatomy' then 'Gross Anatomy'
+  else course
+end
 where topic is null;
 alter table public.daily_question_bank
   alter column topic set default 'General Anatomy',
@@ -13,6 +17,7 @@ alter table public.daily_question_bank
 alter table public.daily_question_bank
   add constraint daily_question_bank_topic_course_check check (
     (course='Gross Anatomy' and topic in ('General Anatomy','Embryology','Histology'))
+    or (course='General Anatomy' and topic in ('Gross Anatomy','Embryology','Histology'))
     or (course in ('Biochemistry','Physiology') and topic=course)
   );
 
@@ -22,7 +27,7 @@ set topic=case when course='Gross Anatomy' then 'General Anatomy' else course en
 where topic is null;
 
 insert into public.daily_question_bank(course,topic,question,options,correct_option,explanation)
-select v.course,v.topic,v.question,
+select mapped.course,v.topic,v.question,
   jsonb_build_object('A',v.option_a,'B',v.option_b,'C',v.option_c,'D',v.option_d),
   v.correct_option,v.explanation
 from (values
@@ -57,13 +62,26 @@ from (values
   ('Gross Anatomy','Histology','The exocrine pancreas is organized mainly into:','Serous acini','Mucous tubules','Thyroid follicles','Hepatic plates','A','Serous acinar cells produce digestive enzymes; endocrine islets are scattered among the acini.'),
   ('Gross Anatomy','Histology','A typical skeletal muscle fiber has:','Multiple peripheral nuclei and striations','One central nucleus and intercalated discs','No visible contractile organization','Branching cells joined by gap junctions','A','Skeletal muscle fibers are long, striated, multinucleated cells with nuclei near the periphery.')
 ) as v(course,topic,question,option_a,option_b,option_c,option_d,correct_option,explanation)
+cross join lateral (
+  select case
+    when exists(
+      select 1
+      from pg_catalog.pg_constraint c
+      where c.conrelid='public.daily_question_bank'::regclass
+        and c.conname='daily_question_bank_course_check'
+        and pg_catalog.pg_get_constraintdef(c.oid) like '%General Anatomy%'
+        and pg_catalog.pg_get_constraintdef(c.oid) not like '%Gross Anatomy%'
+    ) and v.course='Gross Anatomy' then 'General Anatomy'
+    else v.course
+  end as course
+) mapped
 where not exists(
   select 1 from public.daily_question_bank b
   where lower(btrim(b.question))=lower(btrim(v.question))
 );
 
-drop function if exists public.admin_save_daily_question_bank(bigint,text,text,jsonb,text,text,boolean);
-create function public.admin_save_daily_question_bank(
+drop function if exists public.admin_save_daily_question_bank(bigint,text,text,text,jsonb,text,text,boolean);
+create or replace function public.admin_save_daily_question_bank(
   p_question_id bigint,
   p_course text,
   p_topic text,
@@ -83,11 +101,11 @@ declare
   v_option text;
 begin
   if not public.is_current_user_admin() then raise exception 'Administrator access required'; end if;
-  if p_course is null or p_course not in ('Gross Anatomy','Biochemistry','Physiology') then
-    raise exception 'Choose Gross Anatomy, Biochemistry or Physiology';
+  if p_course is null or p_course not in ('Gross Anatomy','General Anatomy','Biochemistry','Physiology') then
+    raise exception 'Choose General Anatomy, Biochemistry or Physiology';
   end if;
   if not (
-    (p_course='Gross Anatomy' and p_topic in ('General Anatomy','Embryology','Histology'))
+    (p_course in ('Gross Anatomy','General Anatomy') and p_topic in ('General Anatomy','Gross Anatomy','Embryology','Histology'))
     or (p_course in ('Biochemistry','Physiology') and p_topic=p_course)
   ) then raise exception 'Choose a valid topic for the selected course'; end if;
   if char_length(btrim(coalesce(p_question,''))) not between 1 and 1000 then

@@ -1,0 +1,10 @@
+{
+  "name": "metros-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix \"./MedStudy_Hub_Final\" start",
+    "check": "npm --prefix \"./MedStudy_Hub_Final\" run check",
+    "install-app": "npm --prefix \"./MedStudy_Hub_Final\" install"
+  }
+}
