@@ -6629,7 +6629,19 @@ $("admin-notification-form").addEventListener("submit",async event=>{
     const refreshed=await loadNotifications();
     if(pushError){
       console.error("Announcement was saved, but device notifications were not processed.",pushError);
-      message("admin-notification-message",`Announcement sent to the in-app centre, but device notifications could not be processed: ${pushError.message||pushError}`,true);
+      let pushErrorMessage=pushError.message||String(pushError);
+      const errorResponse=pushError&&typeof pushError==="object"&&"context" in pushError?pushError.context:null;
+      if(errorResponse instanceof Response){
+        try{
+          const responseBody=await errorResponse.clone().json();
+          const serverMessage=responseBody&&typeof responseBody==="object"
+            ?responseBody.error||responseBody.message
+            :null;
+          if(typeof serverMessage==="string"&&serverMessage.trim())pushErrorMessage=serverMessage.trim();
+        }catch(parseError){console.warn("Could not read the Edge Function error response.",parseError)}
+        pushErrorMessage+=` (HTTP ${errorResponse.status})`;
+      }
+      message("admin-notification-message",`Announcement sent to the in-app centre, but device notifications could not be processed: ${pushErrorMessage}`,true);
       return;
     }
     const sent=Number(pushData?.sent)||0,failed=Number(pushData?.failed)||0;
