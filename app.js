@@ -6623,7 +6623,12 @@ $("admin-notification-form").addEventListener("submit",async event=>{
     $("admin-notification-form").reset();
     let pushData=null,pushError=null;
     try{
-      const result=await db.functions.invoke("process-web-push");
+      const {data:{session},error:sessionError}=await db.auth.getSession();
+      if(sessionError)throw sessionError;
+      if(!session?.access_token)throw new Error("Your admin session is missing. Sign out and sign in again.");
+      const result=await db.functions.invoke("process-web-push",{
+        headers:{Authorization:`Bearer ${session.access_token}`}
+      });
       pushData=result.data;pushError=result.error;
     }catch(error){pushError=error}
     const refreshed=await loadNotifications();
