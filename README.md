@@ -421,7 +421,8 @@ The function source is included in `supabase/functions/admin-user-management/` a
 
 This feature sends Web Push notifications for new group announcements to members who opt in on that browser/device. It does not send email or retroactively notify users about older announcements. Never add the VAPID private key or Supabase service-role key to website files.
 
-1. Apply `supabase/migrations/28_group_announcement_web_push.sql` in the Supabase SQL Editor after migrations 1–27. If creating a new database, apply `schema.sql` first and then migrations 1–28 in order.
+1. Apply `supabase/migrations/28_group_announcement_web_push.sql` in the Supabase SQL Editor after migrations 1–27, then apply `supabase/migrations/29_security_hardening.sql`. If creating a new database, apply `schema.sql` first and then migrations 1–29 in order.
+   Migration 29 restricts profile reads and daily-question RPCs, and stores the trusted shop prices. When adding or repricing a `SHOP_CATALOG` item, update `shop_catalog_prices` in a new migration as well; the purchase RPC ignores prices supplied by the browser.
 2. From a trusted computer with Node.js, generate one VAPID key pair:
    ```bash
    npx --yes web-push generate-vapid-keys

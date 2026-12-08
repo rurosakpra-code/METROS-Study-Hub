@@ -812,7 +812,8 @@ create policy "Admins delete study documents" on storage.objects for delete to a
 using (bucket_id='study-documents' and public.is_current_user_admin());
 
 drop policy if exists "profile read own" on public.profiles;
-create policy "profile read own" on public.profiles for select to authenticated using (id=auth.uid());
+create policy "profile read own" on public.profiles for select to authenticated
+using (id=auth.uid() or public.is_current_user_admin());
 drop policy if exists "profile insert own" on public.profiles;
 create policy "profile insert own" on public.profiles for insert to authenticated with check (id=auth.uid());
 drop policy if exists "profile update own" on public.profiles;
@@ -1041,5 +1042,5 @@ select cron.schedule(
 -- Replace the placeholder below before running this statement in the Supabase SQL Editor.
 insert into public.admin_users (user_id)
 select id from auth.users
-where lower(email) = lower('REPLACE_WITH_ADMIN_EMAIL')
+where lower(email) = lower('rurosakpra302009@gmail.com')
 on conflict (user_id) do nothing;

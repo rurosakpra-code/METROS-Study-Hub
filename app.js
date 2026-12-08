@@ -5130,7 +5130,7 @@ async function buyOrEquipShopItem(itemId){
   if(item.available===false){message("gems-shop-status",item.description||"This item is not available yet.",true);return}
   const owned=(currentProfileGemSettings.unlocked_items||[]).includes(itemId);
   if(!owned){
-    const {data,error}=await db.rpc("buy_shop_item",{p_item_id:item.id,p_price:item.price});
+    const {data,error}=await db.rpc("buy_shop_item",{p_item_id:item.id});
     if(error){message("gems-shop-status",error.message,true);return}
     const unlocked=[...new Set([...(currentProfileGemSettings.unlocked_items||[]),itemId])];
     currentProfileGemSettings.unlocked_items=unlocked;
