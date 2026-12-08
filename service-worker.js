@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v48";
+const CACHE_NAME = "metros-study-hub-v50";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -14,16 +14,29 @@ const APP_SHELL = [
   "./icon-512-maskable.png",
   "./icon-1024.png"
 ];
+const EXTERNAL_APP_ASSETS = [
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  "https://cdn.jsdelivr.net/npm/chart.js"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.all(APP_SHELL.map(path =>
+    caches.open(CACHE_NAME).then(cache => Promise.all([
+      ...APP_SHELL.map(path =>
         cache.add(path).catch(error => {
           console.warn("Could not cache app-shell asset:", path, error);
         })
-      ))
-    )
+      ),
+      ...EXTERNAL_APP_ASSETS.map(async url => {
+        try {
+          const request = new Request(url, { mode: "cors" });
+          const response = await fetch(request);
+          if (response.ok) await cache.put(request, response);
+        } catch (error) {
+          console.warn("Could not cache external app-shell asset:", url, error);
+        }
+      })
+    ]))
   );
   self.skipWaiting();
 });
@@ -37,7 +50,22 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+  if (EXTERNAL_APP_ASSETS.includes(request.url)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    }));
+    return;
+  }
+  if (new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
       const copy = response.clone();

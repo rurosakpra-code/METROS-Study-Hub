@@ -17,6 +17,8 @@ const PROFILE_PHOTO_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 const PROFILE_PHOTO_MAX_BYTES = 512 * 1024;
 const PROFILE_PHOTO_MAX_DIMENSION = 512;
 const PAGE_STATE_TTL = 30 * 60 * 1000;
+const APP_HISTORY_STATE_KEY = "metrosStudyHubNavigation";
+const OFFLINE_DB_NAME = "metros-study-hub-offline";
 const DOCUMENT_BUCKET = "study-documents";
 const NOTIFICATION_TTL_DAYS = 14;
 const SESSION_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -67,6 +69,84 @@ const DEFAULT_USER_PREFERENCES={
 const DEFAULT_ONBOARDING_PROGRESS={quizzes:false,task:false,studyTools:false,resources:false,progress:false,enabled:false,dismissed:true};
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let suppressAppHistory=false,activeHistoryOverlay="",appOverlayClosing=false,offlineDbPromise=null,offlineSyncInProgress=false,offlineConnectionState=navigator.onLine?"online":"offline";
+function activeAppPage(){
+  const page=document.querySelector(".page:not(.hidden)");
+  return page?.id.replace(/^page-/,"")||"home";
+}
+function appNavigationState(){return history.state?.[APP_HISTORY_STATE_KEY]||null}
+function replaceAppHistoryState(state){
+  history.replaceState({...history.state,[APP_HISTORY_STATE_KEY]:state},"",location.href);
+}
+function clearAppHistoryState(){
+  const state={...history.state};delete state[APP_HISTORY_STATE_KEY];
+  history.replaceState(state,"",location.href);
+}
+function recordAppPageHistory(page){
+  if(suppressAppHistory)return;
+  let state=appNavigationState();
+  if(!state){
+    replaceAppHistoryState({kind:"page",page:"home"});
+    state=appNavigationState();
+    if(page==="home")return;
+  }
+  if(state.kind==="page"&&state.page===page)return;
+  history.pushState({...history.state,[APP_HISTORY_STATE_KEY]:{kind:"page",page}},"",location.href);
+}
+function prepareAppHistoryForPageChange(page){
+  const state=appNavigationState();
+  if(state?.kind==="overlay"){
+    replaceAppHistoryState({kind:"page",page});
+    activeHistoryOverlay="";
+  }
+}
+function pushAppOverlayHistory(overlay){
+  if(suppressAppHistory)return;
+  let state=appNavigationState();
+  if(!state){
+    const page=activeAppPage();
+    replaceAppHistoryState({kind:"page",page});
+    state=appNavigationState();
+  }
+  const overlayState={kind:"overlay",overlay,page:state.page||activeAppPage()};
+  if(state.kind==="overlay")replaceAppHistoryState(overlayState);
+  else history.pushState({...history.state,[APP_HISTORY_STATE_KEY]:overlayState},"",location.href);
+  activeHistoryOverlay=overlay;
+}
+function closeAppOverlayHistory(overlay){
+  const state=appNavigationState();
+  if(state?.kind==="overlay"&&state.overlay===overlay&&!suppressAppHistory){
+    activeHistoryOverlay="";
+    appOverlayClosing=true;
+    history.back();
+  }
+}
+window.addEventListener("popstate",event=>{
+  const state=event.state?.[APP_HISTORY_STATE_KEY];
+  if(state?.kind==="page"){
+    suppressAppHistory=true;
+    const overlay=activeHistoryOverlay;activeHistoryOverlay="";
+    if(overlay)appOverlayClosing=true;
+    if(overlay==="navigation")closeNavigation(false);
+    else if(overlay==="settings")closeSettings(false,false);
+    else if(overlay==="notifications")closeNotificationPanel(false);
+    else if(overlay==="focus")closeFocusMode();
+    else if(overlay==="daily-question")closeDailyQuestionPopup();
+    else if(overlay==="streak")closeStreakCelebration();
+    else if(overlay==="public-profile")closePublicProfile();
+    else if(overlay==="seasonal-theme")closeSeasonalThemeCelebration();
+    else if(overlay==="group-chat")closeGroupChat(false);
+    if(state.page!==activeAppPage())showPage(state.page,true);
+    suppressAppHistory=false;
+    if(appOverlayClosing){appOverlayClosing=false;maybeOpenNextAutomaticPopup()}
+  }else if(state?.kind==="overlay"){
+    suppressAppHistory=true;
+    activeHistoryOverlay=state.overlay;
+    if(state.overlay==="navigation")openNavigation();
+    if(state.overlay==="settings")openSettings();
+    suppressAppHistory=false;
+  }
+});
 const loadingMessage = text => `<p class="muted loading-inline skeleton-loading" role="status" aria-live="polite"><span class="sr-only">${esc(text)}</span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line-short"></span></p>`;
 let appLoadingHideTimer=null;
 function setAppLoading(active){
@@ -162,6 +242,220 @@ function userPreferencesKey(){return currentUser?"medstudy:preferences:"+current
 function studyStreakCacheKey(){return currentUser?"medstudy:study-streak:"+currentUser.id:null}
 function studyTasksKey(){return currentUser?"medstudy:study-tasks:"+currentUser.id:null}
 function activityResetMarkerKey(){return currentUser?"medstudy:activity-reset-at:"+currentUser.id:null}
+function openOfflineDatabase(){
+  if(!("indexedDB" in window))return Promise.reject(new Error("Offline storage is not available in this browser."));
+  if(!offlineDbPromise)offlineDbPromise=new Promise((resolve,reject)=>{
+    const request=indexedDB.open(OFFLINE_DB_NAME,1);
+    request.onupgradeneeded=()=>{
+      const database=request.result;
+      if(!database.objectStoreNames.contains("snapshots"))database.createObjectStore("snapshots",{keyPath:"key"});
+      if(!database.objectStoreNames.contains("queue"))database.createObjectStore("queue",{keyPath:"id"});
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error||new Error("Could not open offline storage."));
+  });
+  return offlineDbPromise;
+}
+async function readOfflineRecord(storeName,key){
+  const database=await openOfflineDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=database.transaction(storeName,"readonly"),request=transaction.objectStore(storeName).get(key);
+    request.onsuccess=()=>resolve(request.result||null);
+    request.onerror=()=>reject(request.error||new Error("Could not read offline storage."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Offline storage read was interrupted."));
+  });
+}
+async function writeOfflineRecord(storeName,record){
+  const database=await openOfflineDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=database.transaction(storeName,"readwrite");
+    transaction.objectStore(storeName).put(record);
+    transaction.oncomplete=()=>resolve();
+    transaction.onerror=()=>reject(transaction.error||new Error("Could not save offline data."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Offline data could not be saved."));
+  });
+}
+async function deleteOfflineRecord(storeName,key){
+  const database=await openOfflineDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=database.transaction(storeName,"readwrite");
+    transaction.objectStore(storeName).delete(key);
+    transaction.oncomplete=()=>resolve();
+    transaction.onerror=()=>reject(transaction.error||new Error("Could not remove offline data."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Offline data could not be removed."));
+  });
+}
+async function readAllOfflineRecords(storeName){
+  const database=await openOfflineDatabase();
+  return new Promise((resolve,reject)=>{
+    const transaction=database.transaction(storeName,"readonly"),request=transaction.objectStore(storeName).getAll();
+    request.onsuccess=()=>resolve(request.result||[]);
+    request.onerror=()=>reject(request.error||new Error("Could not read the offline queue."));
+    transaction.onabort=()=>reject(transaction.error||new Error("Offline queue read was interrupted."));
+  });
+}
+function offlineSnapshotKey(name,userId=currentUser?.id){return userId?`${userId}:${name}`:null}
+async function saveOfflineSnapshot(name,value,userId=currentUser?.id){
+  const key=offlineSnapshotKey(name,userId);
+  if(!key)return;
+  await writeOfflineRecord("snapshots",{key,userId,name,value,updatedAt:Date.now()});
+}
+async function loadOfflineSnapshot(name,userId=currentUser?.id){
+  const key=offlineSnapshotKey(name,userId);
+  if(!key)return null;
+  const record=await readOfflineRecord("snapshots",key);
+  return record&&record.userId===userId?record:null;
+}
+async function queueOfflineAction(action){
+  if(!currentUser)throw new Error("Sign in before saving an offline action.");
+  const id=action.id||`${currentUser.id}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+  await writeOfflineRecord("queue",{...action,id,userId:currentUser.id,createdAt:Date.now()});
+  return id;
+}
+function createOfflineEventId(){
+  if(crypto.randomUUID)return crypto.randomUUID();
+  const bytes=new Uint8Array(16);
+  if(crypto.getRandomValues)crypto.getRandomValues(bytes);
+  else for(let index=0;index<bytes.length;index++)bytes[index]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=[...bytes].map(value=>value.toString(16).padStart(2,"0")).join("");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+}
+async function queueOfflineActivity(eventType,page=null,activeSeconds=0){
+  if(!currentUser||!userPreferences.activityConsent||!["page_view","active_time"].includes(eventType))return;
+  const allowedPages=["home","classes","quizzes","progress","resources","study-tools","profile","admin"];
+  const clientEventId=createOfflineEventId();
+  await queueOfflineAction({
+    id:`${currentUser.id}:activity:${clientEventId}`,
+    type:"activity",clientEventId,eventType,
+    page:allowedPages.includes(page)?page:null,
+    activeSeconds
+  });
+}
+async function queueOfflineActiveTime(seconds,page){
+  let remaining=Math.max(0,Math.floor(seconds));
+  while(remaining>0){
+    const chunk=Math.min(60,remaining);remaining-=chunk;
+    await queueOfflineActivity("active_time",page,chunk);
+  }
+}
+async function storeOfflineActivity(eventType,page,activeSeconds=0){
+  try{
+    if(eventType==="active_time")await queueOfflineActiveTime(activeSeconds,page);
+    else await queueOfflineActivity(eventType,page);
+  }catch(error){
+    console.error("Could not save an offline activity event.",error);
+    setOfflineStatus("Offline activity could not be saved on this device.");
+  }
+}
+async function syncOfflineQueue(){
+  if(!currentUser||!db||isOfflineMode()||offlineSyncInProgress)return;
+  offlineSyncInProgress=true;
+  let pending=[];
+  try{
+    pending=(await readAllOfflineRecords("queue"))
+      .filter(record=>record.userId===currentUser.id)
+      .sort((a,b)=>a.createdAt-b.createdAt);
+    if(!pending.length)return;
+    setOfflineStatus(`Syncing ${pending.length} saved change${pending.length===1?"":"s"}…`);
+    for(const record of pending){
+      if(isOfflineMode())break;
+      if(record.type==="activity"){
+        if(!userPreferences.activityConsent){
+          await deleteOfflineRecord("queue",record.id);continue;
+        }
+        const {error}=await db.rpc("sync_offline_activity",{
+          p_client_event_id:record.clientEventId,p_event_type:record.eventType,
+          p_page:record.page,p_active_seconds:record.activeSeconds||0
+        });
+        if(error)throw error;
+      }else if(record.type==="profile-photo"){
+        const path=`${currentUser.id}/avatar.webp`;
+        const {error:uploadError}=await db.storage.from(PROFILE_PHOTO_BUCKET).upload(path,record.blob,{
+          contentType:"image/webp",upsert:true,cacheControl:"0"
+        });
+        if(uploadError)throw uploadError;
+        const {error:profileError}=await db.from("profiles").update({
+          avatar_url:path,equipped_items:record.equippedItems||{}
+        }).eq("id",currentUser.id);
+        if(profileError)throw profileError;
+        const signedPhoto=await signedProfilePhotoUrl(currentUser.id,path);
+        currentProfileGemSettings.equipped_items=record.equippedItems||{};
+        currentProfileVisuals={avatar_url:signedPhoto,equipped_items:record.equippedItems||{}};
+        selectedPresetAvatar="";renderPresetAvatars();setProfilePhoto(signedPhoto);
+        try{localStorage.removeItem(profilePhotoKey(currentUser.id))}
+        catch(error){console.warn("Could not clear the local profile-photo preview.",error)}
+      }
+      await deleteOfflineRecord("queue",record.id);
+    }
+    const remaining=(await readAllOfflineRecords("queue")).filter(record=>record.userId===currentUser.id);
+    if(remaining.length)setOfflineStatus(`${remaining.length} saved change${remaining.length===1?"":"s"} waiting to sync.`);
+    else setOfflineStatus("");
+  }catch(error){
+    console.error("Could not sync saved offline changes.",error);
+    setOfflineStatus("Some saved changes could not sync. They will retry when you reconnect.");
+  }finally{offlineSyncInProgress=false}
+}
+function isOfflineMode(){return offlineConnectionState!=="online"||!navigator.onLine}
+function setOfflineStatus(text){
+  const status=$("offline-status");
+  if(!status)return;
+  status.textContent=text;status.hidden=!text;status.classList.toggle("hidden",!text);
+}
+function showOfflineSnapshotAge(record){
+  if(!isOfflineMode()||!record?.updatedAt)return;
+  const savedAt=new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(record.updatedAt));
+  setOfflineStatus(`Offline · saved content last synced ${savedAt}`);
+}
+function applyOfflineRestrictions(){
+  const offline=isOfflineMode();
+  document.documentElement.classList.toggle("is-offline",offline);
+  if(offline){
+    $("drive-preview-frame").src="";
+    $("drive-viewer").classList.add("hidden");
+  }
+  const shopTab=document.querySelector('[data-profile-tab="shop"]');
+  if(offline&&shopTab?.classList.contains("active")){
+    const defaultTab=document.querySelector('[data-profile-tab]:not([data-profile-tab="shop"])');
+    if(defaultTab)defaultTab.click();
+  }
+}
+function setOfflineConnectionState(state){
+  offlineConnectionState=state;
+  applyOfflineRestrictions();
+  if(state==="offline")setOfflineStatus("Offline — showing saved content");
+  else setOfflineStatus("");
+}
+async function verifyOnlineConnection(){
+  if(!navigator.onLine||!configured)return false;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+  try{
+    const response=await window.fetch(`${SUPABASE_URL}/auth/v1/health`,{cache:"no-store",signal:controller.signal});
+    return response.ok;
+  }catch(_error){return false}
+  finally{clearTimeout(timeout)}
+}
+async function handleNetworkRestored(){
+  setOfflineStatus("Reconnecting…");
+  for(let attempt=0;attempt<3;attempt++){
+    if(await verifyOnlineConnection()){
+      setOfflineConnectionState("online");
+      await syncOfflineQueue();
+      if(currentUser){
+        const reloads=[loadContent(),loadAttempts()];
+        if(currentProfileRole!=="guest"&&activeAppPage()==="study-tools")reloads.push(loadStudySchedules(),loadFlashcardDecks());
+        await Promise.allSettled(reloads);
+        if(activeAppPage()==="resources"){
+          await renderResources();
+          if(activeResourceTab==="textbook")void loadDriveFiles(true);
+        }
+      }
+      return;
+    }
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1500));
+  }
+  setOfflineStatus("Waiting for the study hub connection…");
+}
 function loadStudyTasks(){
   studyTasks=[];studyTasksAvailable=true;
   const key=studyTasksKey();
@@ -286,7 +580,7 @@ function hasOpenPopup(){
   return !!document.querySelector(".streak-modal.is-open,#public-profile-modal.is-open,#focus-modal.is-open,#seasonal-theme-modal.is-open,#settings-drawer[aria-hidden='false']");
 }
 function maybeOpenNextAutomaticPopup(){
-  if(!currentUser||!seasonalThemeSettingReady||streakCheckPending||hasOpenPopup())return;
+  if(!currentUser||appOverlayClosing||!seasonalThemeSettingReady||streakCheckPending||hasOpenPopup())return;
   if(seasonalPopupOpeningKey)return;
   const celebration=activeSeasonalCelebration();
   if(seasonalCelebrationPending&&celebration){void openSeasonalThemeCelebration(celebration);return}
@@ -338,12 +632,14 @@ async function openDailyQuestionPopup(automatic=false){
   }
   dailyQuestionPopupPending=false;dailyQuestionPopupManualKey="";
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  pushAppOverlayHistory("daily-question");
   $("daily-question-close").focus();
 }
 function closeDailyQuestionPopup(){
   const modal=$("daily-question-modal");if(!modal)return;
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
   if(!document.querySelector(".streak-modal.is-open"))document.body.classList.remove("dialog-open");
+  closeAppOverlayHistory("daily-question");
   maybeOpenNextAutomaticPopup();
 }
 function maybeOpenDailyQuestionPopup(){
@@ -798,6 +1094,13 @@ function applyNotificationResetMarker(resetAt,force=false){
 }
 async function recordUserActivity(eventType,page=null,activeSeconds=0){
   if(!currentUser||!db||activityLoggingUnavailable||!userPreferences.activityConsent)return;
+  if(isOfflineMode()){
+    if(eventType==="page_view"){
+      try{await queueOfflineActivity("page_view",page)}
+      catch(error){console.error("Could not save an offline activity event.",error);setOfflineStatus("Offline activity could not be saved on this device.")}
+    }
+    return;
+  }
   try{
     const {error}=await db.from("user_activity_log").insert({
       user_id:currentUser.id,event_type:eventType,page,
@@ -805,19 +1108,31 @@ async function recordUserActivity(eventType,page=null,activeSeconds=0){
     });
     if(error){
       console.error("Could not record website activity.",error);
+      if(isOfflineMode()&&eventType==="page_view")await storeOfflineActivity("page_view",page);
       if(error.code==="PGRST205")activityLoggingUnavailable=true;
     }
-  }catch(error){console.error("Could not record website activity.",error)}
+  }catch(error){
+    console.error("Could not record website activity.",error);
+    if(isOfflineMode()&&eventType==="page_view")await storeOfflineActivity("page_view",page);
+  }
 }
 async function recordActiveTime(seconds,page){
   if(!currentUser||!db||activityLoggingUnavailable||!userPreferences.activityConsent)return;
+  if(isOfflineMode()){
+    await storeOfflineActivity("active_time",page,seconds);
+    return;
+  }
   try{
     const {error}=await db.rpc("record_user_active_time",{p_active_seconds:seconds,p_page:page});
     if(error){
       console.error("Could not record active website time.",error);
+      if(isOfflineMode())await storeOfflineActivity("active_time",page,seconds);
       if(error.code==="PGRST202")activityLoggingUnavailable=true;
     }
-  }catch(error){console.error("Could not record active website time.",error)}
+  }catch(error){
+    console.error("Could not record active website time.",error);
+    if(isOfflineMode())await storeOfflineActivity("active_time",page,seconds);
+  }
 }
 function flushActivityTime(final=false){
   const writes=[];
@@ -914,11 +1229,12 @@ function flushQueuedLiveNotices(){
   if(queuedLiveNotices.length)setTimeout(flushQueuedLiveNotices,8100);
 }
 function showNetworkNotice(){
-  showLiveNotice("Connection problem","Your session may have expired. Check your network connection, then log in again if needed.");
+  setOfflineConnectionState("offline");
 }
 window.addEventListener("offline",showNetworkNotice);
 window.addEventListener("medstudy:network-error",showNetworkNotice);
-window.addEventListener("online",()=>showLiveNotice("Connection restored","Your network is back. You can retry the action."));
+window.addEventListener("online",()=>void handleNetworkRestored());
+setOfflineConnectionState(offlineConnectionState);
 function getSessionStartedAt(userId){
   const key=authSessionKey(userId);
   try{
@@ -990,9 +1306,11 @@ function addCalendarNotice(id,title,body,expiresAt){
 }
 function closeStreakCelebration(){
   const modal=$("streak-modal");if(!modal)return;
+  const wasOpen=modal.classList.contains("is-open");
   modal.querySelector("[data-streak-mascot]")?.classList.remove("is-celebrating");
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
   if(!document.querySelector(".streak-modal.is-open"))document.body.classList.remove("dialog-open");
+  if(wasOpen)closeAppOverlayHistory("streak");
   flushQueuedLiveNotices();
   maybeOpenNextAutomaticPopup();
 }
@@ -1050,6 +1368,7 @@ function showStreakCelebration(shouldShow,wasReset=false){
   if(restore)restore.classList.toggle("hidden",!wasReset);
   const modal=$("streak-modal"),modalMascot=modal.querySelector("[data-streak-mascot]");
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  pushAppOverlayHistory("streak");
   modalMascot.classList.remove("is-celebrating");void modalMascot.offsetWidth;modalMascot.classList.add("is-celebrating");
   const countDisplay=$("streak-modal-count");
   countDisplay.classList.remove("is-celebrating");void countDisplay.offsetWidth;countDisplay.classList.add("is-celebrating");
@@ -1480,6 +1799,10 @@ async function loadProfilePhotoForUser(userId,storedUrl){
       message("profile-photo-message","Your saved profile picture could not be displayed. Choose a new image or remove it.",true);
       localPhoto=null;
     }
+    if(isOfflineMode()){
+      setProfilePhoto(localPhoto);
+      return;
+    }
     const remotePhoto=await signedProfilePhotoUrl(userId,storedUrl);
     if(currentUser?.id!==userId)return;
     setProfilePhoto(remotePhoto||localPhoto,remotePhoto?localPhoto:null);
@@ -1801,6 +2124,7 @@ async function playChatVoice(button){
 function openGroupChat(){
   if(currentProfileRole==="guest"||!featureEnabled("group_chat"))return;
   $("group-chat-panel").classList.remove("hidden");$("chat-launch").setAttribute("aria-expanded","true");
+  pushAppOverlayHistory("group-chat");
   void cleanExpiredChatAudio();void updateGroupChatPresence(false);
   void loadGroupChatMessages();void loadGroupChatPresence();$("chat-message-input").focus();
   if(chatRefreshTimer)clearInterval(chatRefreshTimer);
@@ -1810,7 +2134,7 @@ function openGroupChat(){
   if(chatHeartbeatTimer)clearInterval(chatHeartbeatTimer);
   chatHeartbeatTimer=setInterval(()=>void updateGroupChatPresence(!!$("chat-message-input").value.trim()),15000);
 }
-function closeGroupChat(){
+function closeGroupChat(historyBack=true){
   const panel=$("group-chat-panel"),wasOpen=panel&&!panel.classList.contains("hidden");if(panel)panel.classList.add("hidden");
   if($("chat-launch"))$("chat-launch").setAttribute("aria-expanded","false");
   if(chatRefreshTimer){clearInterval(chatRefreshTimer);chatRefreshTimer=null}
@@ -1821,10 +2145,27 @@ function closeGroupChat(){
   if(chatRecorder?.state==="recording"){chatRecordingCancelled=true;chatRecorder.stop()}
   chatRecordingStream?.getTracks().forEach(track=>track.stop());chatRecordingStream=null;
   resetChatVoiceDraft();
+  if(wasOpen&&historyBack)closeAppOverlayHistory("group-chat");
 }
 async function loadFeatureSettings(){
+  const userId=currentUser?.id;
+  if(isOfflineMode()){
+    const snapshot=await loadOfflineSnapshot("feature-settings",userId);
+    const cached=snapshot?.value;
+    if(cached&&cached.settings&&typeof cached.settings==="object"){
+      FEATURE_OPTIONS.forEach(([key])=>featureSettings[key]=cached.settings[key]!==false);
+      dailyQuestionFeatureAvailable=!!cached.dailyQuestionFeatureAvailable;
+      showOfflineSnapshotAge(snapshot);
+    }else{
+      FEATURE_OPTIONS.forEach(([key])=>featureSettings[key]=true);
+      featureSettings.daily_question=false;dailyQuestionFeatureAvailable=false;
+    }
+    renderAdminFeatureSettings();applyFeatureSettings();renderOnboardingChecklist();
+    return !!cached;
+  }
   const {data,error}=await db.from("feature_settings").select("key,enabled");
   if(error){
+    if(isOfflineMode())return loadFeatureSettings();
     console.error("Could not load feature settings.",error);
     dailyQuestionFeatureAvailable=false;featureSettings.daily_question=false;
     if(isAdmin){
@@ -1838,13 +2179,15 @@ async function loadFeatureSettings(){
   (data||[]).forEach(item=>{if(Object.prototype.hasOwnProperty.call(featureSettings,item.key))featureSettings[item.key]=!!item.enabled});
   dailyQuestionFeatureAvailable=(data||[]).some(item=>item.key==="daily_question");
   if(!dailyQuestionFeatureAvailable)featureSettings.daily_question=false;
+  void saveOfflineSnapshot("feature-settings",{settings:featureSettings,dailyQuestionFeatureAvailable},userId)
+    .catch(cacheError=>console.warn("Could not save feature settings for offline viewing.",cacheError));
   renderAdminFeatureSettings();applyFeatureSettings();renderOnboardingChecklist();
   if(isAdmin&&!dailyQuestionFeatureAvailable){
     const toggle=$("admin-feature-settings").querySelector('[data-feature-switch="daily_question"]');
     if(toggle)toggle.disabled=true;
     message("admin-feature-settings-message","Question of the Day toggle is unavailable. Apply migration 14 to enable it.",true);
   }
-  if(currentUser&&currentProfileRole!=="guest"&&featureEnabled("daily_question")){
+  if(currentUser&&!isOfflineMode()&&currentProfileRole!=="guest"&&featureEnabled("daily_question")){
     void loadDailyQuestion().catch(loadError=>{
       console.error("Could not initialize the Question of the Day.",loadError);
       message("daily-question-status",`Could not load today’s question: ${loadError.message}`,true);
@@ -1923,12 +2266,13 @@ async function loadNotifications(){
   notificationReadIds=new Set([...notificationReadIds].filter(id=>activeIds.has(id)));
   saveNotificationReadIds();renderNotifications();return true;
 }
-function closeNavigation(){
+function closeNavigation(historyBack=true){
   $("main-navigation").classList.remove("is-open");
   $("main-navigation").setAttribute("aria-hidden","true");
   $("nav-menu-toggle").setAttribute("aria-expanded","false");
   $("nav-menu-toggle").setAttribute("aria-label","Open menu");
   updateDrawerBackdrop();
+  if(historyBack)closeAppOverlayHistory("navigation");
 }
 function updateDrawerBackdrop(){
   const open=$("main-navigation").classList.contains("is-open")||$("settings-drawer").classList.contains("is-open");
@@ -1936,36 +2280,41 @@ function updateDrawerBackdrop(){
   document.body.classList.toggle("drawer-open",open);
 }
 function openNavigation(){
-  closeSettings();closeNotificationPanel();
+  closeSettings(false,false);closeNotificationPanel(false);
   $("main-navigation").classList.remove("hidden");
   $("main-navigation").classList.add("is-open");
   $("main-navigation").setAttribute("aria-hidden","false");
   $("nav-menu-toggle").setAttribute("aria-expanded","true");
   $("nav-menu-toggle").setAttribute("aria-label","Close menu");
+  pushAppOverlayHistory("navigation");
   updateDrawerBackdrop();$("nav-menu-close").focus();
 }
-function closeSettings(resumeAutomaticPopups=false){
+function closeSettings(resumeAutomaticPopups=false,historyBack=true){
   $("settings-drawer").classList.remove("is-open");
   $("settings-drawer").setAttribute("aria-hidden","true");
   $("settings-toggle").setAttribute("aria-expanded","false");
   $("settings-streak-mascot").value=userPreferences.streakMascot;
   updateStreakMascots(studyStreak.current,userPreferences.streakMascot);
   updateDrawerBackdrop();
+  if(historyBack)closeAppOverlayHistory("settings");
   if(resumeAutomaticPopups)maybeOpenNextAutomaticPopup();
 }
 function openSettings(){
   if(currentProfileRole==="guest")return;
-  closeNavigation();closeNotificationPanel();fillSettingsForm();
+  closeNavigation(false);closeNotificationPanel(false);fillSettingsForm();
   $("settings-drawer").classList.add("is-open");
   $("settings-drawer").setAttribute("aria-hidden","false");
   $("settings-toggle").setAttribute("aria-expanded","true");
+  pushAppOverlayHistory("settings");
   updateDrawerBackdrop();$("settings-close").focus();
 }
-function closeNotificationPanel(){
+function closeNotificationPanel(historyBack=true){
+  const wasOpen=!$("notification-panel").classList.contains("hidden");
   $("notification-panel").classList.add("hidden");
   $("notification-panel").classList.remove("is-open");
   $("notification-toggle").setAttribute("aria-expanded","false");
   if(notificationRefreshTimer){clearInterval(notificationRefreshTimer);notificationRefreshTimer=null}
+  if(wasOpen&&historyBack)closeAppOverlayHistory("notifications");
 }
 async function toggleNotificationPanel(){
   if(currentProfileRole==="guest")return;
@@ -1975,6 +2324,7 @@ async function toggleNotificationPanel(){
   panel.classList.remove("hidden");
   requestAnimationFrame(()=>panel.classList.add("is-open"));
   $("notification-toggle").setAttribute("aria-expanded","true");
+  pushAppOverlayHistory("notifications");
   const loaded=await loadNotifications();
   if(loaded&&!notificationRefreshTimer)notificationRefreshTimer=setInterval(()=>{
     if(!$("notification-panel").classList.contains("hidden"))loadNotifications();
@@ -2347,7 +2697,11 @@ document.addEventListener("click",event=>{
   const publicProfile=event.target.closest("[data-public-profile]");
   if(publicProfile)void openPublicProfile(publicProfile.dataset.publicProfile,Number(publicProfile.dataset.publicRank)||null);
   const openQuiz=event.target.closest("[data-open-quiz]");
-  if(openQuiz){event.preventDefault();void openQuizForm(openQuiz.dataset.openQuiz,openQuiz)}
+  if(openQuiz){
+    event.preventDefault();
+    if(isOfflineMode()){setOfflineStatus("Google Forms quizzes need an internet connection.");return}
+    void openQuizForm(openQuiz.dataset.openQuiz,openQuiz);
+  }
   const recentLink=event.target.closest("[data-recent-kind][data-recent-id]");
   if(recentLink)recordRecentItem(recentLink.dataset.recentKind,recentLink.dataset.recentId);
 },true);
@@ -2398,12 +2752,14 @@ function openFocusMode(){
   if(!focusSessionStarted&&!focusTimerInterval&&focusTimerPhase==="focus")focusRemainingSeconds=userPreferences.focusDurationMinutes*60;
   renderFocusTimer();
   $("focus-modal").classList.add("is-open");$("focus-modal").setAttribute("aria-hidden","false");
+  pushAppOverlayHistory("focus");
   if($("focus-floating-bar"))$("focus-floating-bar").classList.toggle("is-active",!!focusTimerInterval||focusSessionStarted);
   $("focus-start").focus();
 }
 function closeFocusMode(){
   const modal=$("focus-modal");if(!modal?.classList.contains("is-open"))return;
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  closeAppOverlayHistory("focus");
   if($("focus-floating-bar"))$("focus-floating-bar").classList.toggle("is-active",!!focusTimerInterval||focusSessionStarted||focusTimerStarting);
   $("focus-mode-open").focus({preventScroll:true});
   maybeOpenNextAutomaticPopup();
@@ -2421,7 +2777,7 @@ async function startFocusTimer(){
     message("focus-save-status","Choose a valid focus duration before starting.",true);return;
   }
   const isFocusPhase=focusTimerPhase==="focus";
-  if(isFocusPhase&&!activeFocusSessionId){
+  if(isFocusPhase&&!activeFocusSessionId&&!isOfflineMode()){
     const requestGeneration=++focusSessionRequestGeneration;
     focusTimerStarting=true;renderFocusTimer();
     try{
@@ -2430,6 +2786,8 @@ async function startFocusTimer(){
         if(!error&&typeof data==="string"&&data)await cancelFocusSession(data);
         return;
       }
+      if(isFocusPhase&&!activeFocusSessionId&&isOfflineMode())
+        message("focus-save-status","Focus timer is running offline. Its study time will sync when you reconnect.");
       if(error)message("focus-save-status",`Focus timer is running, but achievement tracking could not start: ${error.message}`,true);
       else if(typeof data==="string"&&data)activeFocusSessionId=data;
       else message("focus-save-status","Focus timer is running, but the server did not confirm achievement tracking.",true);
@@ -2450,7 +2808,8 @@ async function startFocusTimer(){
       activeFocusSessionId=null;
       clearInterval(focusTimerInterval);focusTimerInterval=null;focusSessionStarted=false;
       if(completedFocus&&completedSessionId)void completeFocusSession(completedSessionId);
-      else if(completedFocus)message("focus-save-status","Focus timer completed, but achievement tracking was not available for this session.",true);
+      else if(completedFocus&&!isOfflineMode())message("focus-save-status","Focus timer completed, but achievement tracking was not available for this session.",true);
+      else if(completedFocus)message("focus-save-status","Focus session completed offline. Its study time will sync when you reconnect.");
       playFocusTimerChime();
     }
     renderFocusTimer();
@@ -2493,8 +2852,10 @@ function showPage(page,skipDataLoad=false){
   if((page==="quizzes"&&!featureEnabled("quizzes"))||(page==="resources"&&!featureEnabled("resources"))||
     (page==="classes"&&!featureEnabled("classes")&&!featureEnabled("exams"))||
     (page==="progress"&&currentProfileRole!=="guest"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))){showPage("home");return}
-  if(page!=="home")closeGroupChat();
-  closeNavigation();closeSettings();
+  prepareAppHistoryForPageChange(page);
+  recordAppPageHistory(page);
+  if(page!=="home")closeGroupChat(false);
+  closeNavigation(false);closeSettings(false,false);closeNotificationPanel(false);
   if(page==="achievements"){
     const workspace=$("achievement-workspace");
     const loading=$("achievement-loading");
@@ -2541,6 +2902,7 @@ function showPage(page,skipDataLoad=false){
   }
 }
 function signedOut(){
+  clearAppHistoryState();
   setAppLoading(false);
   if(seasonalThemeRefreshTimer){clearInterval(seasonalThemeRefreshTimer);seasonalThemeRefreshTimer=null}
   seasonalThemeSetting=null;seasonalThemeSettingReady=false;seasonalCelebrationPending=false;
@@ -2601,10 +2963,19 @@ async function signedIn(user){
   streakCelebrationPending=false;streakCelebrationPendingReset=false;dailyQuestionPopupPending=false;
   dailyQuestionPopupClaimKey="";dailyQuestionPopupClaimedKey="";dailyQuestionPopupManualKey="";
   try{
-    const {data,error}=await db.from("profiles").select("role").eq("id",user.id).single();
-    if(error)throw error;
-    if(!["member","admin","guest"].includes(data.role))throw new Error("The account has no valid access role.");
-    currentProfileRole=data.role;
+    let profileAccess=null;
+    if(!isOfflineMode()){
+      const {data,error}=await db.from("profiles").select("role").eq("id",user.id).single();
+      if(error&&!isOfflineMode())throw error;
+      if(!error)profileAccess=data;
+    }
+    if(!profileAccess){
+      const cached=await loadOfflineSnapshot("profile-access",user.id);
+      profileAccess=cached?.value||null;
+    }
+    if(!["member","admin","guest"].includes(profileAccess?.role))throw new Error("Could not verify this account offline. Connect once while online to prepare offline access.");
+    currentProfileRole=profileAccess.role;
+    if(!isOfflineMode())void saveOfflineSnapshot("profile-access",profileAccess,user.id).catch(error=>console.warn("Could not save offline account access.",error));
   }catch(error){
     console.error("Could not verify the account access role.",error);
     signedOut();message("auth-message","Could not verify account access. Check your connection and try again.",true);return;
@@ -2658,6 +3029,7 @@ async function signedIn(user){
   if(leaderboardResults[0].status==="rejected")console.error("Could not load the home leaderboard.",leaderboardResults[0].reason);
   if(streakResults[0].status==="rejected")console.error("Could not load the study streak.",streakResults[0].reason);
   if(currentProfileRole!=="guest")startScheduleNotifications();
+  if(currentUser?.id===user.id&&!isOfflineMode())void syncOfflineQueue();
   if(currentUser?.id===user.id)setAppLoading(false);
 }
 $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
@@ -2714,7 +3086,29 @@ function renderBulkQuizRows(){
   }));
 }
 renderBulkQuizRows();
+async function restoreOfflineContent(){
+  const userId=currentUser?.id;
+  try{
+    const [quizSnapshot,resourceSnapshot]=await Promise.all([
+      loadOfflineSnapshot("quizzes",userId),loadOfflineSnapshot("resources",userId)
+    ]);
+    if(currentUser?.id!==userId)return;
+    quizzes=Array.isArray(quizSnapshot?.value)?quizSnapshot.value:[];
+    resources=Array.isArray(resourceSnapshot?.value)?resourceSnapshot.value:[];
+    showOfflineSnapshotAge([quizSnapshot,resourceSnapshot].filter(Boolean).sort((a,b)=>b.updatedAt-a.updatedAt)[0]);
+    renderQuizzes();
+    if(currentProfileRole!=="guest")renderResources();
+    renderRecentItems();renderCourses();
+    if(!quizSnapshot)message("quiz-results-status","No saved quiz list is available yet. Connect once to load quizzes for offline viewing.",true);
+    if(!resourceSnapshot&&currentProfileRole!=="guest")console.info("No saved study-library list is available offline yet.");
+  }catch(error){
+    console.error("Could not restore saved study content.",error);
+    message("quiz-results-status",`Saved study content could not be opened: ${error.message}`,true);
+  }
+}
 async function loadContent(){
+  if(isOfflineMode()){await restoreOfflineContent();return}
+  const userId=currentUser?.id;
   const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at";
   const quizRequest=db.from("quizzes").select(quizSelect)
     .eq("is_published",true).order("created_at",{ascending:false});
@@ -2741,6 +3135,9 @@ async function loadContent(){
   else quizzes=q.data||[];
   if(r.error){console.error("Could not load study resources.",r.error);resources=[]}
   else resources=r.data||[];
+  if(!q.error)void saveOfflineSnapshot("quizzes",quizzes,userId).catch(error=>console.warn("Could not save the offline quiz list.",error));
+  if(!r.error)void saveOfflineSnapshot("resources",resources,userId).catch(error=>console.warn("Could not save the offline study-library list.",error));
+  if(isOfflineMode()){await restoreOfflineContent();return}
   renderQuizzes();
   if(currentProfileRole!=="guest")renderResources();
   renderRecentItems();renderCourses();
@@ -2780,6 +3177,7 @@ function scheduleRecentItemsExpiry(){
 async function openQuizForm(quizId,button){
   if(!currentUser||!/^\d+$/.test(String(quizId)))return;
   const statusId=button?.closest("#recent-items-list")?"recent-items-status":"quiz-results-status";
+  if(isOfflineMode()){message(statusId,"Google Forms quizzes need an internet connection.");return}
   const popup=window.open("about:blank","_blank");
   if(!popup){message(statusId,"Allow pop-ups for this site to open quizzes.",true);return}
   popup.opener=null;
@@ -2816,8 +3214,8 @@ async function renderRecentItems(){
   if(requestId!==recentRenderId)return;
   list.innerHTML=resolved.map(item=>{
     const link=item.kind==="quiz"
-      ?`<button class="button button-outline" type="button" data-open-quiz="${esc(item.id)}">Open again ↗</button>`
-      :item.url&&safeUrl(item.url)
+      ?`<button class="button button-outline" type="button" data-open-quiz="${esc(item.id)}" ${isOfflineMode()?"disabled":""}>${isOfflineMode()?"Available online":"Open again ↗"}</button>`
+      :item.url&&(safeUrl(item.url)||item.cachedOffline===true)
         ?`<a class="button button-outline" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="resource" data-recent-id="${esc(item.id)}">Open again ↗</a>`
         :'<span class="field-help">This item is no longer available.</span>';
     return `<article class="recent-item"><div><span class="tag">${esc(item.kind==="quiz"?"Quiz":"Resource")} • ${esc(item.data.course)}</span><h3>${esc(item.data.title)}</h3><time datetime="${esc(item.visitedAt)}">Opened ${esc(formatDateTime(item.visitedAt))}</time></div>${link}</article>`;
@@ -2825,12 +3223,34 @@ async function renderRecentItems(){
 }
 async function loadClassAndExamData(){
   if(!currentUser||currentProfileRole==="guest")return;
+  const userId=currentUser.id;
+  if(isOfflineMode()){
+    try{
+      const [classSnapshot,examSnapshot]=await Promise.all([
+        loadOfflineSnapshot("class-timetable",userId),loadOfflineSnapshot("mb-exams",userId)
+      ]);
+      if(currentUser?.id!==userId)return false;
+      scheduleDataLoaded=!!(classSnapshot||examSnapshot);
+      classSessions=Array.isArray(classSnapshot?.value)?classSnapshot.value:[];
+      mbExams=Array.isArray(examSnapshot?.value)?examSnapshot.value:[];
+      scheduleLoadError=scheduleDataLoaded?"Offline · showing your saved timetable and exams.":"No saved timetable is available offline yet.";
+      showOfflineSnapshotAge([classSnapshot,examSnapshot].filter(Boolean).sort((a,b)=>b.updatedAt-a.updatedAt)[0]);
+      renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();
+      return scheduleDataLoaded;
+    }catch(error){
+      console.error("Could not restore saved classes and exams.",error);
+      scheduleDataLoaded=false;scheduleLoadError=`Saved timetable could not be opened: ${error.message}`;
+      renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();return false;
+    }
+  }
   const [classes,exams]=await Promise.all([
     db.from("class_timetable").select("*").order("day_of_week").order("start_time"),
     db.from("mb_exams").select("*").order("starts_at")
   ]);
+  if(currentUser?.id!==userId)return false;
   if(classes.error||exams.error){
     const error=classes.error||exams.error;
+    if(isOfflineMode())return await loadClassAndExamData();
     scheduleDataLoaded=false;classSessions=[];mbExams=[];
     console.error("Could not load class and exam schedules.",error);
     const detail=error.code==="PGRST205"
@@ -2840,6 +3260,8 @@ async function loadClassAndExamData(){
     return false;
   }
   scheduleDataLoaded=true;scheduleLoadError=null;classSessions=classes.data||[];mbExams=exams.data||[];
+  void saveOfflineSnapshot("class-timetable",classSessions,userId).catch(cacheError=>console.warn("Could not save classes for offline viewing.",cacheError));
+  void saveOfflineSnapshot("mb-exams",mbExams,userId).catch(cacheError=>console.warn("Could not save exams for offline viewing.",cacheError));
   if(!document.querySelector(".day-tab[aria-selected='true']"))activeTimetableDay=weekdayIndex();
   renderTimetable();renderExams();renderExamStudyPlan();renderExamReadiness();
   return true;
@@ -2991,6 +3413,7 @@ function startScheduleNotifications(){
   check();liveNoticeTimer=setInterval(()=>{check();if(scheduleDataLoaded){renderTimetable();renderExams()}},15000);
 }
 async function renderHomeLeaderboard(){
+  if(isOfflineMode())return;
   const box=$("home-leaderboard-content");if(!box||!currentUser||currentProfileRole==="guest")return;
   box.setAttribute("aria-busy","true");if(!box.textContent.trim())box.innerHTML=loadingMessage("Loading rankings…");
   try{
@@ -3078,10 +3501,13 @@ async function openPublicProfile(userId,rank){
     <section class="public-profile-academic" aria-label="Academic profile"><h3>Academic profile</h3><div class="public-profile-academic-grid"><article><span>School</span><strong>${esc(data.school||"Not set")}</strong></article><article><span>Clinical interests</span><strong>${esc(data.clinical_interests||"Not set")}</strong></article></div></section>
   </div>`;
   const modal=$("public-profile-modal");modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  pushAppOverlayHistory("public-profile");
 }
 function closePublicProfile(){
   const modal=$("public-profile-modal");if(!modal)return;
+  const wasOpen=modal.classList.contains("is-open");
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");document.body.classList.remove("dialog-open");
+  if(wasOpen)closeAppOverlayHistory("public-profile");
   maybeOpenNextAutomaticPopup();
 }
 $("public-profile-close").addEventListener("click",closePublicProfile);
@@ -3145,8 +3571,8 @@ function renderQuizzes(){
       gemLocked?`Spend ${gemCost} Gems to unlock`:""
     ].filter(Boolean);
     const action=locked
-      ?`<button class="button button-outline" type="button" data-unlock-quiz="${esc(quiz.id)}" ${currentProfileRole==="guest"||gemCost===0?"disabled":""}>${currentProfileRole==="guest"?"Member access required":gemCost?`Unlock for ${gemCost} Gems`:"Locked"}</button>`
-      :`${completed?'<button class="button button-outline" type="button" data-quiz-progress>Review scores &amp; answers</button>':""}<button class="button button-primary" type="button" data-open-quiz="${esc(quiz.id)}">${completed?"Retake quiz":"Open Google Form ↗"}</button>`;
+      ?`<button class="button button-outline" type="button" data-unlock-quiz="${esc(quiz.id)}" ${currentProfileRole==="guest"||gemCost===0||isOfflineMode()?"disabled":""}>${isOfflineMode()?"Connect to unlock":currentProfileRole==="guest"?"Member access required":gemCost?`Unlock for ${gemCost} Gems`:"Locked"}</button>`
+      :`${completed?'<button class="button button-outline" type="button" data-quiz-progress>Review scores &amp; answers</button>':""}<button class="button button-primary" type="button" data-open-quiz="${esc(quiz.id)}" ${isOfflineMode()?"disabled":""}>${isOfflineMode()?"Available online":completed?"Retake quiz":"Open Google Form ↗"}</button>`;
     const latest=quizAttempts[0],resultSummary=latest?`<p class="quiz-completion-summary">Latest result: ${Number(latest.score)} / ${Number(latest.total_marks)} (${(100*Number(latest.score)/Number(latest.total_marks)).toFixed(1)}%) · ${quizAttempts.length} attempt${quizAttempts.length===1?"":"s"}</p>`:"";
     const typeLabel=quiz.is_mock_exam?"Mock examination":"Practice quiz";
     const quizQuestionCount=Number(quiz.question_count),quizEstimatedMinutes=Number(quiz.estimated_minutes);
@@ -3230,6 +3656,8 @@ async function unlockQuiz(quizId){
   if(error){message("quiz-results-status",error.message,true);return}
   if(!data||data.unlocked!==true){message("quiz-results-status","The server did not confirm the quiz unlock.",true);return}
   unlockedQuizIds.add(String(quizId));
+  void saveOfflineSnapshot("unlocked-quizzes",[...unlockedQuizIds],currentUser.id)
+    .catch(cacheError=>console.warn("Could not save quiz access for offline viewing.",cacheError));
   if(data.charged===true)syncGemBalance(data.gems,Math.max(0,currentProfileGems-QUIZ_UNLOCK_GEM_COST));
   message("quiz-results-status",data.charged===true?"Quiz unlocked for 10 Gems.":"Quiz was already unlocked.");
   renderQuizzes();renderGemsShop();
@@ -3294,6 +3722,14 @@ async function fetchDriveFolderEntries(folderId,requestId,apiKey){
   return requestId===driveRequestId?files:[];
 }
 async function loadDriveFiles(force=false){
+  if(isOfflineMode()){
+    driveFiles=[];driveFilesLoaded=false;
+    $("drive-search-error").textContent="Google Drive is unavailable offline. Other study-library items saved on this device may still open.";
+    $("drive-search-error").classList.remove("hidden");$("drive-search-retry").classList.add("hidden");
+    $("drive-search-status").textContent="Connect to the internet to browse Google Drive.";
+    $("drive-search-results").textContent="";
+    return;
+  }
   if(driveFilesLoaded&&!force){renderDriveSearchResults();return}
   const errorBox=$("drive-search-error"),retry=$("drive-search-retry");
   const apiKey=GOOGLE_DRIVE_API_KEY.trim(),folderId=GOOGLE_DRIVE_FOLDER_ID.trim();
@@ -3345,6 +3781,10 @@ async function loadDriveFiles(force=false){
   }
 }
 function openDrivePreview(fileId,fileName){
+  if(isOfflineMode()){
+    $("drive-search-status").textContent="Google Drive is unavailable offline. Connect to the internet to preview this document.";
+    return;
+  }
   const encodedId=encodeURIComponent(fileId);
   $("drive-preview-title").textContent=fileName;
   $("drive-preview-frame").src=`https://drive.google.com/file/d/${encodedId}/preview`;
@@ -3362,6 +3802,12 @@ $("drive-preview-close").addEventListener("click",()=>{
 });
 $("drive-search-retry").addEventListener("click",()=>void loadDriveFiles(true));
 async function getResourceLink(resource){
+  if(isOfflineMode()){
+    if(!resource.storage_path)return {url:null,error:"This linked resource needs an internet connection."};
+    const snapshot=await loadOfflineSnapshot(`resource-file-${resource.id}`);
+    if(snapshot?.value instanceof Blob)return {url:URL.createObjectURL(snapshot.value),error:null,cachedOffline:true};
+    return {url:null,error:"This document has not been saved for offline use yet."};
+  }
   if(!resource.storage_path)return {url:resource.url,error:null};
   const cached=resourceLinkCache.get(resource.storage_path);
   if(cached&&cached.expiresAt>Date.now())return {url:cached.url,error:null};
@@ -3384,7 +3830,8 @@ async function renderResources(){
   if(requestId!==resourceRenderId)return;
   const visibleCourses=c==="all"?COURSES:[c];
   const card=entry=>{
-    const r=entry.resource,link=entry.url&&safeUrl(entry.url)?`<a class="button button-outline" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="resource" data-recent-id="${esc(r.id)}">${r.storage_path?"Download document ↗":r.resource_type==="video"?"Watch video ↗":"Open resource ↗"}</a>`:`<p class="message error">Could not load this document: ${esc(entry.error||"Invalid resource URL")}</p>`;
+    const r=entry.resource,validLink=entry.url&&(safeUrl(entry.url)||entry.cachedOffline===true);
+    const link=validLink?`<a class="button button-outline" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="resource" data-recent-id="${esc(r.id)}"${r.storage_path?` data-cache-resource="${esc(r.id)}"`:""}>${r.storage_path?(entry.cachedOffline?"Open saved document ↗":"Download document ↗"):r.resource_type==="video"?"Watch video ↗":"Open resource ↗"}</a>`:`<p class="message ${isOfflineMode()?"":"error"}">${esc(entry.error||"Invalid resource URL")}</p>`;
     return `<article class="content-card"><span class="tag">${esc(r.course)} • ${esc(r.resource_type)}</span><h4>${esc(r.title)}</h4><p>${esc(r.description||"")}</p><div class="resource-card-actions">${link}</div></article>`;
   };
   $("resource-list").innerHTML=visibleCourses.map(course=>{
@@ -3407,6 +3854,18 @@ async function renderResources(){
   }).join("");
   $("resource-list").removeAttribute("aria-busy");
 }
+$("resource-list").addEventListener("click",event=>{
+  const link=event.target.closest("[data-cache-resource]");
+  if(!link||isOfflineMode()||!currentUser)return;
+  const resourceId=link.dataset.cacheResource,userId=currentUser.id;
+  void window.fetch(link.href,{cache:"no-store"}).then(response=>{
+    if(!response.ok)throw new Error(`Document download returned HTTP ${response.status}.`);
+    return response.blob();
+  }).then(blob=>{
+    if(blob.size>25*1024*1024)throw new Error("This document is too large to save for offline use.");
+    return saveOfflineSnapshot(`resource-file-${resourceId}`,blob,userId);
+  }).catch(error=>console.warn("Could not save this study document for offline use.",error));
+});
 $("resource-course-filter").onchange=renderResources;
 document.querySelectorAll("[data-resource-tab]").forEach(button=>button.addEventListener("click",()=>{
   activeResourceTab=button.dataset.resourceTab;
@@ -3488,12 +3947,34 @@ $("score-form").addEventListener("submit",async e=>{
   $("score-form").reset();message("score-message","Saved to your private record. This manually entered score is not included in official rankings.");await loadAttempts();
 });
 async function loadAttempts(){
-  if(!currentUser)return;const {data,error}=await db.from("quiz_attempts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+  if(!currentUser)return;
+  const userId=currentUser.id;
+  if(isOfflineMode()){
+    try{
+      const snapshot=await loadOfflineSnapshot("attempts",userId);
+      if(currentUser?.id!==userId)return;
+      attempts=Array.isArray(snapshot?.value)?snapshot.value:[];
+      showOfflineSnapshotAge(snapshot);
+      renderPersonalStats();renderQuizzes();
+      if(!snapshot)message("quiz-results-status","No saved results are available offline yet. Connect once to load your progress.",true);
+    }catch(error){console.error("Could not restore saved quiz results.",error);message("quiz-results-status",`Saved quiz results could not be opened: ${error.message}`,true)}
+    return;
+  }
+  const {data,error}=await db.from("quiz_attempts").select("*").eq("user_id",userId).order("created_at",{ascending:false});
   if(error){
     console.error("Could not load quiz attempts.",error);
+    if(isOfflineMode()){
+      try{
+        const snapshot=await loadOfflineSnapshot("attempts",userId);
+        if(currentUser?.id!==userId)return;
+        if(snapshot){attempts=Array.isArray(snapshot.value)?snapshot.value:[];showOfflineSnapshotAge(snapshot);renderPersonalStats();renderQuizzes();return}
+      }catch(cacheError){console.error("Could not restore saved quiz results.",cacheError)}
+    }
     if(activeQuizCategory==="completed")message("quiz-results-status",`Could not refresh completed quizzes: ${error.message}`,true);
     return;
   }
+  if(currentUser?.id!==userId)return;
+  void saveOfflineSnapshot("attempts",data||[],userId).catch(cacheError=>console.warn("Could not save quiz results for offline viewing.",cacheError));
   attempts=data||[];renderPersonalStats();renderQuizzes();
   if(currentProfileRole==="guest"){$("topic-analytics-list").innerHTML='<p class="muted">Topic analytics are available to member accounts.</p>';message("topic-analytics-status","")}
   else void loadTopicAnalytics();
@@ -3715,24 +4196,70 @@ async function renderAchievements(){
   if(!currentUser||currentProfileRole==="guest"){
     $("achievement-list").textContent="";$("achievement-completed-list").textContent="";$("daily-achievement-list").textContent="";return;
   }
-  try{await syncUnlockedAchievements()}catch(error){console.info("Achievement sync unavailable.",error)}
-  const [achievementResult,userResult]=await Promise.all([
-    db.from("achievements").select("*").order("gem_reward"),
-    db.from("user_achievements").select("achievement_id,claimed,unlocked_at").eq("user_id",currentUser.id)
-  ]);
-  if(achievementResult.error||userResult.error){
-    message("achievement-status","Achievements could not be loaded. Apply the latest migration.",!!(achievementResult.error||userResult.error));
-    return;
+  const userId=currentUser.id;
+  let achievements=[],userRows=[],progressRows=[],dailyData=null;
+  if(isOfflineMode()){
+    const snapshot=await loadOfflineSnapshot("achievements",userId);
+    if(currentUser?.id!==userId)return;
+    if(!snapshot){
+      message("achievement-status","No saved achievements are available offline yet. Connect once to load them.",true);
+      return;
+    }
+    const cached=snapshot.value||{};
+    achievements=Array.isArray(cached.achievements)?cached.achievements:[];
+    userRows=Array.isArray(cached.userRows)?cached.userRows:[];
+    progressRows=Array.isArray(cached.progressRows)?cached.progressRows:[];
+    dailyData=cached.dailyData||null;
+    showOfflineSnapshotAge(snapshot);
+  }else{
+    try{await syncUnlockedAchievements()}catch(error){console.info("Achievement sync unavailable.",error)}
+    const [achievementResult,userResult]=await Promise.all([
+      db.from("achievements").select("*").order("gem_reward"),
+      db.from("user_achievements").select("achievement_id,claimed,unlocked_at").eq("user_id",userId)
+    ]);
+    if(achievementResult.error||userResult.error){
+      if(!isOfflineMode()){
+        message("achievement-status","Achievements could not be loaded. Apply the latest migration.",true);
+        return;
+      }
+      const snapshot=await loadOfflineSnapshot("achievements",userId);
+      if(!snapshot){
+        message("achievement-status","No saved achievements are available offline yet. Connect once to load them.",true);
+        return;
+      }
+      const cached=snapshot.value||{};
+      achievements=Array.isArray(cached.achievements)?cached.achievements:[];
+      userRows=Array.isArray(cached.userRows)?cached.userRows:[];
+      progressRows=Array.isArray(cached.progressRows)?cached.progressRows:[];
+      dailyData=cached.dailyData||null;
+      showOfflineSnapshotAge(snapshot);
+    }else{
+      achievements=achievementResult.data||[];
+      userRows=userResult.data||[];
+      const progressResult=await db.rpc("get_achievement_progress");
+      if(progressResult.error){
+        console.error("Could not load permanent achievement progress.",progressResult.error);
+        message("achievement-status",`Achievement progress is unavailable: ${progressResult.error.message}. Apply migration 15 to enable it.`,true);
+        if(isOfflineMode()){
+          const snapshot=await loadOfflineSnapshot("achievements",userId);
+          if(snapshot){
+            const cached=snapshot.value||{};
+            achievements=Array.isArray(cached.achievements)?cached.achievements:achievements;
+            userRows=Array.isArray(cached.userRows)?cached.userRows:userRows;
+            progressRows=Array.isArray(cached.progressRows)?cached.progressRows:[];
+            dailyData=cached.dailyData||null;
+            showOfflineSnapshotAge(snapshot);
+          }
+        }
+      }else{
+        progressRows=Array.isArray(progressResult.data)?progressResult.data:[];
+        message("achievement-status","");
+      }
+    }
   }
-  const claimed=new Map((userResult.data||[]).map(row=>[row.achievement_id,row]));
-  const achievements=achievementResult.data||[];
+  const claimed=new Map(userRows.map(row=>[row.achievement_id,row]));
   const locked=achievements.filter(item=>!claimed.has(item.id));
   const completed=achievements.filter(item=>claimed.has(item.id));
-  const {data:progressRows,error:progressError}=await db.rpc("get_achievement_progress");
-  if(progressError){
-    console.error("Could not load permanent achievement progress.",progressError);
-    message("achievement-status",`Achievement progress is unavailable: ${progressError.message}. Apply migration 15 to enable it.`,true);
-  }else message("achievement-status","");
   const progressById=new Map((Array.isArray(progressRows)?progressRows:[]).map(item=>[item.achievement_id,item]));
   $("achievement-list").innerHTML=locked.length?locked.map(item=>{
     const progressData=progressById.get(item.id)||{};
@@ -3751,11 +4278,16 @@ async function renderAchievements(){
   $("achievement-completed-list").innerHTML=completed.length?completed.map(item=>{
     const progress=claimed.get(item.id);
     const action=!progress.claimed
-      ?`<button class="button button-primary" type="button" data-claim-achievement="${esc(item.id)}">Claim ${item.gem_reward} Gems + ${item.gem_reward} XP</button>`
+      ?`<button class="button button-primary" type="button" data-claim-achievement="${esc(item.id)}" ${isOfflineMode()?"disabled":""}>${isOfflineMode()?"Connect to claim":`Claim ${item.gem_reward} Gems + ${item.gem_reward} XP`}</button>`
       :'<span class="status-pill status-published">Reward claimed</span>';
     return `<article class="achievement earned" data-achievement-card="${esc(item.id)}"><strong>${esc(item.icon)} ${esc(item.title)}</strong><p>${esc(item.description)}</p><div class="achievement-meta"><span class="achievement-pill">${esc(item.difficulty||"Medium")}</span><span class="achievement-pill">${item.gem_reward} Gems + ${item.gem_reward} XP</span></div>${action}</article>`;
   }).join(""):'<p class="muted">Complete a milestone to see it here.</p>';
-  await renderDailyAchievements();
+  if(isOfflineMode())await renderDailyAchievements(dailyData);
+  else{
+    dailyData=await renderDailyAchievements();
+    void saveOfflineSnapshot("achievements",{achievements,userRows,progressRows,dailyData},userId)
+      .catch(cacheError=>console.warn("Could not save achievements for offline viewing.",cacheError));
+  }
   }finally{
     if(achievementLoadingStartedAt!==null){
       const loadingDuration=performance.now()-achievementLoadingStartedAt;
@@ -3778,14 +4310,22 @@ async function syncUnlockedAchievements(){
   const {error}=await db.rpc("sync_unlocked_achievements");
   if(error)throw error;
 }
-async function renderDailyAchievements(){
+async function renderDailyAchievements(cachedData=null){
   if(!currentUser||currentProfileRole==="guest")return;
-  let rpcResult;
-  try{rpcResult=await db.rpc("get_daily_achievements")}
-  catch(error){message("daily-achievement-status",error.message,true);return}
-  const {data,error}=rpcResult;
-  if(error){message("daily-achievement-status",error.message,true);return}
-  const dailyData=data&&typeof data==="object"&&!Array.isArray(data)?data:{};
+  let dailyData=cachedData;
+  if(!dailyData&&isOfflineMode()){
+    const snapshot=await loadOfflineSnapshot("achievements");
+    dailyData=snapshot?.value?.dailyData||null;
+    if(snapshot)showOfflineSnapshotAge(snapshot);
+    if(!dailyData){message("daily-achievement-status","No saved daily achievements are available offline yet.",true);return null}
+  }else if(!dailyData){
+    let rpcResult;
+    try{rpcResult=await db.rpc("get_daily_achievements")}
+    catch(error){message("daily-achievement-status",error.message,true);return null}
+    const {data,error}=rpcResult;
+    if(error){message("daily-achievement-status",error.message,true);return null}
+    dailyData=data&&typeof data==="object"&&!Array.isArray(data)?data:{};
+  }
   const items=Array.isArray(dailyData.items)?dailyData.items:[];
   if(Number.isFinite(Number(dailyData.xp))&&Number(dailyData.xp)!==currentProfileXp){
     currentProfileXp=Number(dailyData.xp);renderProfileProgression();
@@ -3803,6 +4343,7 @@ async function renderDailyAchievements(){
   }).join(""):'<p class="muted">No daily achievements are available right now.</p>';
   message("daily-achievement-status",items.some(item=>item.reward_awarded)?"Completed daily rewards are credited automatically as XP.":"Complete these challenges before the daily reset.");
   startDailyAchievementCountdown(dailyData.reset_at);
+  return dailyData;
 }
 function startDailyAchievementCountdown(resetAt){
   if(dailyAchievementTimer)clearInterval(dailyAchievementTimer);
@@ -3863,7 +4404,13 @@ async function loadProfile(){
       ?["display_name","full_name","class_name","medical_school"]
       :["display_name","leaderboard_opt_in","public_streak_opt_in","full_name","class_name","favorite_subject","quiz_rank","medical_school","specialty_interest","avatar_url","equipped_items"];
     let fields=guest?[...baseFields]:[...baseFields,"preferences","activity_reset_at"];
-    let profile=await db.from("profiles").select(fields.join(",")).eq("id",userId).single();
+    let profile;
+    if(isOfflineMode()){
+      const cached=await loadOfflineSnapshot("profile",userId);
+      if(!cached)throw new Error("No saved profile is available offline yet.");
+      profile={data:cached.value,error:null};
+      showOfflineSnapshotAge(cached);
+    }else profile=await db.from("profiles").select(fields.join(",")).eq("id",userId).single();
     let preferencesAvailable=!guest,resetMarkerAvailable=!guest,academicFieldsAvailable=true,avatarColumnsAvailable=!guest;
     for(let retry=0;profile.error&&retry<5;retry++){
       const errorText=profile.error.message||"";
@@ -3884,6 +4431,7 @@ async function loadProfile(){
     if(profile.error)throw profile.error;
     const {data}=profile;
     if(currentUser?.id!==userId)return;
+    if(!isOfflineMode())void saveOfflineSnapshot("profile",data,userId).catch(cacheError=>console.warn("Could not save your profile for offline viewing.",cacheError));
     activityResetSyncAvailable=resetMarkerAvailable;
     profileAcademicFieldsAvailable=academicFieldsAvailable;
     if(avatarColumnsAvailable){
@@ -4295,6 +4843,7 @@ async function openSeasonalThemeCelebration(setting){
   confetti.innerHTML=Array.from({length:22},(_,index)=>`<span style="--confetti-x:${(index*37+11)%100}%;--confetti-delay:${(index%7)*45}ms;--confetti-hue:${(index*53)%360}deg"></span>`).join("");
   seasonalReturnFocus=document.activeElement;
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
+  pushAppOverlayHistory("seasonal-theme");
   $("seasonal-theme-done").focus();
   seasonalCelebrationPending=false;if(seasonalPopupOpeningKey===sessionKey)seasonalPopupOpeningKey="";seasonalCelebrationClaimedKey="";
   return true;
@@ -4305,6 +4854,7 @@ function maybeShowSeasonalThemeCelebration(){
 function closeSeasonalThemeCelebration(){
   const modal=$("seasonal-theme-modal");if(!modal?.classList.contains("is-open"))return;
   modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");
+  closeAppOverlayHistory("seasonal-theme");
   if(!document.querySelector(".streak-modal.is-open,#public-profile-modal.is-open,#focus-modal.is-open"))document.body.classList.remove("dialog-open");
   if(seasonalReturnFocus?.isConnected)seasonalReturnFocus.focus({preventScroll:true});
   seasonalReturnFocus=null;
@@ -4667,8 +5217,23 @@ async function loadGemsProfile(){
     if(boosterRefreshTimer){clearInterval(boosterRefreshTimer);boosterRefreshTimer=null}
     applyGuestMode();renderGemBalance();renderQuizzes();return;
   }
-  const {data,error}=await db.from("profiles").select("gems,gems_enabled,unlocked_items,equipped_items,banner_blur,role,level,xp,avatar_url").eq("id",currentUser.id).single();
-  if(error)return;
+  const userId=currentUser.id,offline=isOfflineMode();
+  let data;
+  if(offline){
+    const snapshot=await loadOfflineSnapshot("gem-profile",userId);
+    if(currentUser?.id!==userId)return;
+    data=snapshot?.value;
+    if(!data)return false;
+    showOfflineSnapshotAge(snapshot);
+  }else{
+    const result=await db.from("profiles").select("gems,gems_enabled,unlocked_items,equipped_items,banner_blur,role,level,xp,avatar_url").eq("id",userId).single();
+    if(result.error){
+      if(isOfflineMode())return loadGemsProfile();
+      return false;
+    }
+    data=result.data;
+    void saveOfflineSnapshot("gem-profile",data,userId).catch(cacheError=>console.warn("Could not save your Gem profile for offline quiz access.",cacheError));
+  }
   if(data.role==="guest"){
     if(shopPreviewTimer){clearTimeout(shopPreviewTimer);shopPreviewTimer=null}
     activeShopPreview=null;
@@ -4693,13 +5258,23 @@ async function loadGemsProfile(){
   document.documentElement.style.setProperty("--profile-banner-blur",`${blur}px`);
   if(document.documentElement.style.getPropertyValue("--profile-banner-blur")===""){document.documentElement.style.setProperty("--profile-banner-blur",`${Math.min(20,Math.max(0,Number(data.banner_blur)||4))}px`)}
   applyGuestMode();applyCurrentShopTheme();renderCurrentAvatar();renderGemBalance();renderGemsShop();
-  await loadBoosterStatus();
-  const unlockResult=await db.from("user_unlocked_quizzes").select("quiz_id").eq("user_id",currentUser.id);
-  if(unlockResult.error){
-    unlockedQuizIds.clear();console.error("Could not load quiz unlocks.",unlockResult.error);
-    message("quiz-results-status","Could not load your quiz unlocks: "+unlockResult.error.message,true);renderQuizzes();return;
+  if(offline){
+    userBoosterStatus={};hintableQuizzes=[];boosterStatusLoaded=false;boosterStatusUserId=userId;
+  }else await loadBoosterStatus();
+  let unlockedIds;
+  if(offline){
+    const snapshot=await loadOfflineSnapshot("unlocked-quizzes",userId);
+    unlockedIds=Array.isArray(snapshot?.value)?snapshot.value:[];
+  }else{
+    const unlockResult=await db.from("user_unlocked_quizzes").select("quiz_id").eq("user_id",userId);
+    if(unlockResult.error){
+      unlockedQuizIds.clear();console.error("Could not load quiz unlocks.",unlockResult.error);
+      message("quiz-results-status","Could not load your quiz unlocks: "+unlockResult.error.message,true);renderQuizzes();return;
+    }
+    unlockedIds=(unlockResult.data||[]).map(row=>String(row.quiz_id));
+    void saveOfflineSnapshot("unlocked-quizzes",unlockedIds,userId).catch(cacheError=>console.warn("Could not save quiz access for offline viewing.",cacheError));
   }
-  unlockedQuizIds=new Set((unlockResult.data||[]).map(row=>String(row.quiz_id)));
+  unlockedQuizIds=new Set(unlockedIds.map(String));
   renderQuizzes();
 }
 window.medstudyCanUseAi=()=>currentUser&&currentProfileRole==="member"&&currentProfileGemsEnabled;
@@ -4738,7 +5313,7 @@ document.addEventListener("click",event=>{
   }
 });
 $("gem-balance-button").addEventListener("click",()=>{
-  if(currentProfileRole==="guest")return;
+  if(currentProfileRole==="guest"||isOfflineMode())return;
   showPage("profile");
   $("profile-tab-button-shop").click();
 });
@@ -4747,9 +5322,9 @@ $("gem-achievements-shortcut").addEventListener("click",()=>{
   showPage("achievements");
   $("achievement-tab-completed").click();
 });
-$("profile-tab-button-shop").addEventListener("click",()=>{shopCategory="themes";shopThemeStyle="all";renderGemsShop()});
+$("profile-tab-button-shop").addEventListener("click",()=>{if(isOfflineMode())return;shopCategory="themes";shopThemeStyle="all";renderGemsShop()});
 document.querySelectorAll("[data-open-theme-shop]").forEach(button=>button.addEventListener("click",()=>{
-  if(currentProfileRole==="guest")return;
+  if(currentProfileRole==="guest"||isOfflineMode())return;
   showPage("profile");$("profile-tab-button-shop").click();
 }));
 $("banner-blur").addEventListener("input",()=>{
@@ -4796,18 +5371,58 @@ function compressProfilePhoto(file){
     image.src=objectUrl;
   });
 }
+async function savePendingProfilePhoto(blob,userId){
+  if(currentUser?.id!==userId)throw new Error("Your signed-in account changed before the photo could be saved.");
+  const dataUrl=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>typeof reader.result==="string"?resolve(reader.result):reject(new Error("The optimized image could not be read."));
+    reader.onerror=()=>reject(reader.error||new Error("Could not read the optimized image."));
+    reader.readAsDataURL(blob);
+  });
+  const equippedItems={...(currentProfileGemSettings.equipped_items||{})};delete equippedItems.avatar;
+  await queueOfflineAction({id:`${userId}:profile-photo`,type:"profile-photo",blob,equippedItems});
+  localStorage.setItem(profilePhotoKey(userId),dataUrl);
+  return dataUrl;
+}
 async function uploadProfilePhoto(file,onProgress=()=>{}){
   onProgress("Optimizing your profile picture…");
-  const blob=await compressProfilePhoto(file);
+  const blob=await compressProfilePhoto(file),userId=currentUser?.id;
+  if(db&&userId&&isOfflineMode()){
+    onProgress("Saving your picture to this device until you reconnect…");
+    return await savePendingProfilePhoto(blob,userId);
+  }
   if(db&&currentUser){
     onProgress("Uploading your profile picture…");
     const path=`${currentUser.id}/avatar.webp`;
-    const {error}=await db.storage.from(PROFILE_PHOTO_BUCKET).upload(path,blob,{
-      contentType:"image/webp",upsert:true,cacheControl:"0"
-    });
-    if(error)throw error;
+    let uploadResult;
+    try{
+      uploadResult=await db.storage.from(PROFILE_PHOTO_BUCKET).upload(path,blob,{
+        contentType:"image/webp",upsert:true,cacheControl:"0"
+      });
+    }catch(error){
+      if(isOfflineMode()){
+        onProgress("Saving your picture to this device until you reconnect…");
+        return await savePendingProfilePhoto(blob,userId);
+      }
+      throw error;
+    }
+    const {error}=uploadResult;
+    if(error){
+      if(isOfflineMode()){
+        onProgress("Saving your picture to this device until you reconnect…");
+        return await savePendingProfilePhoto(blob,userId);
+      }
+      throw error;
+    }
     profilePhotoUrlCache.delete(path);
-    return await signedProfilePhotoUrl(currentUser.id,path);
+    try{return await signedProfilePhotoUrl(currentUser.id,path)}
+    catch(error){
+      if(isOfflineMode()){
+        onProgress("Saving your picture to this device until you reconnect…");
+        return await savePendingProfilePhoto(blob,userId);
+      }
+      throw error;
+    }
   }
   onProgress("Saving your profile picture…");
   const dataUrl=await new Promise((resolve,reject)=>{
@@ -4839,6 +5454,13 @@ $("profile-picture").addEventListener("change",async event=>{
     const photo=await uploadProfilePhoto(file,text=>message("profile-photo-message",text));
     if(currentUser?.id!==userId)return;
     const equipped={...(currentProfileGemSettings.equipped_items||{})};delete equipped.avatar;
+    if(isOfflineMode()){
+      selectedPresetAvatar="";currentProfileGemSettings.equipped_items=equipped;
+      currentProfileVisuals={avatar_url:photo,equipped_items:equipped};
+      invalidatePublicProfileVisuals(userId);renderPresetAvatars();setProfilePhoto(photo);
+      message("profile-photo-message","Saved on this device. It will upload automatically when you reconnect.");
+      return;
+    }
     const storedPhoto=photo.startsWith("data:image/")?photo:`${currentUser.id}/avatar.webp`;
     const {error:profileError}=await db.from("profiles").update({avatar_url:storedPhoto,equipped_items:equipped}).eq("id",currentUser.id);
     if(profileError)throw profileError;
@@ -5146,7 +5768,7 @@ async function hydratePublicProfileVisuals(rows){
   }catch(error){console.warn("Could not load leaderboard profile visuals.",error)}
 }
 async function renderLeaderboard(forceRefresh=false){
-  if(currentProfileRole==="guest")return;
+  if(currentProfileRole==="guest"||isOfflineMode())return;
   const box=$("leaderboard-content"),board=activeBoard,generation=++leaderboardRenderGeneration;
   const cached=leaderboardHtmlCache.get(board);
   if(cached){
@@ -5217,6 +5839,23 @@ function renderAdminUsers(){
     return `<tr><td>${esc(user.display_name||"Student")}</td><td>${esc(user.email)}</td><td>${esc(user.class_name||"—")}</td><td>${esc(status)}${controls}</td><td>${esc(lastSignIn)}</td><td>${esc(lastActivity)}</td><td><div class="admin-actions">${actions}</div></td></tr>`;
   }).join("")}</tbody></table></div>`;
 }
+function renderAdminLeaderboardControl(user){
+  const control=$("admin-user-leaderboard-control");
+  if(user.role!=="member"||user.is_admin){
+    control.innerHTML=user.role==="guest"
+      ?'<p class="muted">Guest accounts are excluded from leaderboards and have no participation control.</p>'
+      :"";
+    return;
+  }
+  control.innerHTML=`<div class="admin-member-leaderboard-control">
+    <label class="settings-switch"><span>Include this member on the group leaderboard</span>
+      <input type="checkbox" data-admin-leaderboard="${esc(user.id)}" ${user.leaderboard_opt_in===true?"checked":""}
+        aria-describedby="admin-user-leaderboard-help">
+    </label>
+    <p id="admin-user-leaderboard-help" class="muted">Only verified results are shown. The leaderboard feature and its eligibility rules still apply.</p>
+    <p id="admin-user-leaderboard-status" class="message" role="status"></p>
+  </div>`;
+}
 async function loadAdminUsers(append=false){
   if(!isAdmin)return;
   const button=$("admin-users-refresh"),more=$("admin-users-load-more");
@@ -5250,6 +5889,7 @@ async function showAdminUserActivity(userId){
   const user=adminUserRows.find(item=>item.id===userId);if(!user)return;
   const panel=$("admin-user-activity");panel.classList.remove("hidden");
   $("admin-user-activity-heading").textContent=`Recent activity — ${user.display_name||user.email}`;
+  renderAdminLeaderboardControl(user);
   $("admin-user-activity-content").innerHTML='<p class="muted">Loading activity…</p>';
   panel.scrollIntoView({behavior:"smooth",block:"nearest"});
   const cutoff=new Date(Date.now()-29*DAY_MILLISECONDS).toISOString().slice(0,10);
@@ -5366,6 +6006,37 @@ $("admin-user-list").addEventListener("click",event=>{
   else if(remove)manageAdminUser("delete",remove.dataset.userDelete);
 });
 $("admin-user-activity-close").addEventListener("click",()=>$("admin-user-activity").classList.add("hidden"));
+$("admin-user-activity").addEventListener("change",async event=>{
+  const toggle=event.target.closest("[data-admin-leaderboard]");
+  if(!toggle)return;
+  const user=adminUserRows.find(item=>item.id===toggle.dataset.adminLeaderboard);
+  if(!isAdmin||!user||user.role!=="member"||user.is_admin){
+    if(user)toggle.checked=user.leaderboard_opt_in===true;
+    return;
+  }
+  const enabled=toggle.checked,previous=user.leaderboard_opt_in===true;
+  toggle.disabled=true;message("admin-user-leaderboard-status","Saving leaderboard participation…");
+  try{
+    const {data,error}=await db.rpc("admin_set_member_leaderboard_opt_in",{
+      p_user_id:user.id,p_enabled:enabled
+    });
+    if(error)throw error;
+    if(data!==enabled)throw new Error("The database did not confirm the requested leaderboard setting.");
+    user.leaderboard_opt_in=enabled;
+    message("admin-user-leaderboard-status",enabled
+      ?"Member included in leaderboard eligibility."
+      :"Member removed from leaderboard eligibility.");
+    leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
+    if(featureEnabled("leaderboards")){
+      if(activeAppPage()==="progress")void renderLeaderboard(true);
+      else if(activeAppPage()==="home")void renderHomeLeaderboard();
+    }
+  }catch(error){
+    console.error("Could not update member leaderboard participation.",error);
+    toggle.checked=previous;
+    message("admin-user-leaderboard-status",`Could not update leaderboard participation: ${error.message}`,true);
+  }finally{if(toggle.isConnected)toggle.disabled=false}
+});
 async function loadAdmin(){
   if(!isAdmin)return;
   restoreAdminTab();
@@ -6019,23 +6690,48 @@ function resetStudyScheduleForm(){
 }
 async function loadStudySchedules(){
   if(!currentUser||currentProfileRole==="guest")return;
+  const userId=currentUser.id;
+  if(isOfflineMode()){
+    try{
+      const snapshot=await loadOfflineSnapshot("study-schedules",userId);
+      studySchedules=Array.isArray(snapshot?.value)?snapshot.value:[];
+      showOfflineSnapshotAge(snapshot);
+      renderStudyScheduleGrid();
+      if(!snapshot)message("study-schedule-status","No saved study timetable is available offline yet.",true);
+    }catch(error){console.error("Could not restore the saved study timetable.",error);message("study-schedule-status",error.message,true)}
+    return;
+  }
   const {data,error}=await db.from("study_schedules").select("*").eq("user_id",currentUser.id).order("day_of_week").order("start_time");
-  if(error){message("study-schedule-status",error.message,true);return}
+  if(currentUser?.id!==userId)return;
+  if(error){
+    if(isOfflineMode()){
+      try{
+        const snapshot=await loadOfflineSnapshot("study-schedules",userId);
+        if(snapshot){studySchedules=Array.isArray(snapshot.value)?snapshot.value:[];showOfflineSnapshotAge(snapshot);renderStudyScheduleGrid();return}
+      }catch(cacheError){console.error("Could not restore the saved study timetable.",cacheError)}
+    }
+    message("study-schedule-status",error.message,true);return
+  }
   studySchedules=data||[];
+  void saveOfflineSnapshot("study-schedules",studySchedules,userId).catch(cacheError=>console.warn("Could not save the study timetable for offline viewing.",cacheError));
+  renderStudyScheduleGrid();
+}
+function renderStudyScheduleGrid(){
   $("study-schedule-grid").innerHTML=studySchedules.length?studySchedules.map(row=>{
     const color=/^#[0-9a-f]{6}$/i.test(row.color||"")?row.color:"#087f8c";
     return `<tr class="${row.completed?"is-complete":""}" style="--schedule-color:${color}">
       <td><span class="schedule-color-mark" aria-hidden="true"></span>${esc(plannerDayNames[Number(row.day_of_week)]||"Unknown")}</td>
       <td>${esc(String(row.start_time||"").slice(0,5))}–${esc(String(row.end_time||"").slice(0,5))}</td>
       <td>${esc(row.subject)}</td>
-      <td><label class="schedule-status-check"><input type="checkbox" data-schedule-complete="${esc(row.id)}"${row.completed?" checked":""}> Complete</label></td>
-      <td><button class="text-button" type="button" data-schedule-edit="${esc(row.id)}">Edit</button> <button class="text-button" type="button" data-schedule-delete="${esc(row.id)}">Delete</button></td>
+      <td><label class="schedule-status-check"><input type="checkbox" data-schedule-complete="${esc(row.id)}"${row.completed?" checked":""}${isOfflineMode()?" disabled":""}> Complete</label></td>
+      <td><button class="text-button" type="button" data-schedule-edit="${esc(row.id)}"${isOfflineMode()?" disabled":""}>Edit</button> <button class="text-button" type="button" data-schedule-delete="${esc(row.id)}"${isOfflineMode()?" disabled":""}>Delete</button></td>
     </tr>`;
   }).join(""):'<tr><td colspan="5" class="muted">No study blocks yet. Create a timetable entry to see it here.</td></tr>';
 }
 $("study-schedule-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest")return;
+  if(isOfflineMode()){message("study-schedule-status","Editing your study timetable needs an internet connection.",true);return}
   if($("schedule-end").value<=$("schedule-start").value){message("study-schedule-status","End time must be after start time.",true);return}
   const row={subject:$("schedule-subject").value.trim(),day_of_week:Number($("schedule-day").value),
     start_time:$("schedule-start").value,end_time:$("schedule-end").value,color:$("schedule-color").value,
@@ -6052,9 +6748,32 @@ $("study-schedule-form").addEventListener("submit",async event=>{
 document.querySelectorAll("[data-schedule-view]").forEach(button=>button.addEventListener("click",()=>setScheduleView(button.dataset.scheduleView)));
 $("study-schedule-cancel").addEventListener("click",resetStudyScheduleForm);
 async function loadFlashcardCards(deckId){
+  const userId=currentUser?.id;
+  if(isOfflineMode()){
+    try{
+      const snapshot=await loadOfflineSnapshot(`flashcards-${deckId}`,userId);
+      if(currentUser?.id!==userId)return false;
+      flashcardCards=Array.isArray(snapshot?.value)?snapshot.value:[];
+      showOfflineSnapshotAge(snapshot);
+      if(!snapshot)message("flashcard-status","No saved cards are available offline yet.",true);
+      return !!snapshot;
+    }catch(error){console.error("Could not restore saved flashcards.",error);message("flashcard-status",error.message,true);return false}
+  }
   const {data,error}=await db.from("flashcards").select("*").eq("deck_id",deckId).order("created_at");
-  if(error){message("flashcard-status",error.message,true);return false}
-  flashcardCards=data||[];return true;
+  if(currentUser?.id!==userId)return false;
+  if(error){
+    if(isOfflineMode()){
+      try{
+        const snapshot=await loadOfflineSnapshot(`flashcards-${deckId}`,userId);
+        if(currentUser?.id!==userId)return false;
+        if(snapshot){flashcardCards=Array.isArray(snapshot.value)?snapshot.value:[];return true}
+      }catch(cacheError){console.error("Could not restore saved flashcards.",cacheError)}
+    }
+    message("flashcard-status",error.message,true);return false
+  }
+  flashcardCards=data||[];
+  void saveOfflineSnapshot(`flashcards-${deckId}`,flashcardCards,userId).catch(cacheError=>console.warn("Could not save flashcards for offline use.",cacheError));
+  return true;
 }
 function setFlashcardView(view){
   document.querySelectorAll("[data-flashcard-view]").forEach(button=>{
@@ -6079,8 +6798,8 @@ function renderFlashcardBuilder(){
     <article class="flashcard-created-card">
       <div class="flashcard-created-card-content"><span class="flashcard-card-number">Card ${index+1}</span><strong>${esc(card.front)}</strong><p>${esc(card.back)}</p></div>
       <div class="flashcard-card-actions">
-        <button class="button button-outline" type="button" data-edit-card="${esc(card.id)}" aria-label="Edit flashcard ${index+1}">Edit</button>
-        <button class="button button-light flashcard-card-delete" type="button" data-delete-card="${esc(card.id)}" aria-label="Delete flashcard ${index+1}">Delete</button>
+        <button class="button button-outline" type="button" data-edit-card="${esc(card.id)}" aria-label="Edit flashcard ${index+1}"${isOfflineMode()?" disabled":""}>Edit</button>
+        <button class="button button-light flashcard-card-delete" type="button" data-delete-card="${esc(card.id)}" aria-label="Delete flashcard ${index+1}"${isOfflineMode()?" disabled":""}>Delete</button>
       </div>
     </article>`).join(""):'<p class="muted">No cards yet. Add your first question and answer above.</p>';
 }
@@ -6092,22 +6811,42 @@ function resetFlashcardCardEditor(){
 }
 async function loadFlashcardDecks(){
   if(!currentUser||currentProfileRole==="guest")return;
-  const {data,error}=await db.from("flashcard_decks").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){message("flashcard-status",error.message,true);return}
+  const userId=currentUser.id;
+  let data,error;
+  if(isOfflineMode()){
+    try{
+      const snapshot=await loadOfflineSnapshot("flashcard-decks",userId);
+      if(currentUser?.id!==userId)return;
+      data=snapshot?.value||[];
+      showOfflineSnapshotAge(snapshot);
+      if(!snapshot)message("flashcard-status","No saved flashcard decks are available offline yet.",true);
+    }
+    catch(cacheError){console.error("Could not restore saved flashcard decks.",cacheError);message("flashcard-status",cacheError.message,true);return}
+  }else{
+    ({data,error}=await db.from("flashcard_decks").select("*").eq("user_id",userId).order("created_at",{ascending:false}));
+    if(error){
+      if(isOfflineMode()){
+        try{data=(await loadOfflineSnapshot("flashcard-decks",userId))?.value||[]}
+        catch(cacheError){console.error("Could not restore saved flashcard decks.",cacheError)}
+      }
+      if(!data){message("flashcard-status",error.message,true);return}
+    }else void saveOfflineSnapshot("flashcard-decks",data||[],userId).catch(cacheError=>console.warn("Could not save flashcard decks for offline use.",cacheError));
+  }
   flashcardDecks=data||[];
   $("flashcard-deck-list").innerHTML=flashcardDecks.length?flashcardDecks.map(deck=>`
     <article class="flashcard-deck">
       <div><span class="tag">${esc(deck.subject||"Other")}</span><h3>${esc(deck.title)}</h3><p>${esc(deck.description||"Custom medical flashcards")}</p></div>
       <div class="flashcard-deck-actions">
         <button class="button button-primary" type="button" data-study-deck="${esc(deck.id)}">Study</button>
-        <button class="button button-outline" type="button" data-edit-deck="${esc(deck.id)}">Edit</button>
-        <button class="button button-light" type="button" data-delete-deck="${esc(deck.id)}">Delete</button>
+        <button class="button button-outline" type="button" data-edit-deck="${esc(deck.id)}" ${isOfflineMode()?"disabled":""}>Edit</button>
+        <button class="button button-light" type="button" data-delete-deck="${esc(deck.id)}" ${isOfflineMode()?"disabled":""}>Delete</button>
       </div>
     </article>`).join(""):'<p class="muted">No saved decks yet. Create a deck for 5 Gems to get started.</p>';
 }
 $("flashcard-deck-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest")return;
+  if(isOfflineMode()){message("flashcard-status","Creating or editing decks needs an internet connection.",true);return}
   const id=$("flashcard-deck-id").value,title=$("flashcard-deck-title").value.trim(),
     subject=$("flashcard-deck-subject").value,description=$("flashcard-deck-description").value.trim()||null;
   if(id){
@@ -6147,22 +6886,23 @@ async function openFlashcardDeck(deckId){
 function renderFlashcardStudio(){
   const studio=$("flashcard-study-studio");
   if(!flashcardCards.length){
-    studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards>Add cards · Free</button></div><p class="muted">This deck has no cards yet. Add questions from Create flashcards.</p>`;
+    studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards${isOfflineMode()?" disabled":""}>Add cards · Free</button></div><p class="muted">This deck has no cards yet. Add questions from Create flashcards.</p>`;
     return;
   }
   flashcardIndex=((flashcardIndex%flashcardCards.length)+flashcardCards.length)%flashcardCards.length;
   const card=flashcardCards[flashcardIndex];
-  studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards>Add cards · Free</button></div>
+  studio.innerHTML=`<div class="flashcard-studio-heading"><h3>${esc(activeFlashcardDeckTitle)}</h3><button class="button button-outline" type="button" data-add-cards${isOfflineMode()?" disabled":""}>Add cards · Free</button></div>
     <div class="flashcard-navigation"><button class="button button-outline" type="button" data-card-prev ${flashcardCards.length<2?"disabled":""}>Previous</button><span class="flashcard-progress">Card ${flashcardIndex+1} of ${flashcardCards.length}</span><button class="button button-outline" type="button" data-card-next ${flashcardCards.length<2?"disabled":""}>Next</button></div>
     <button id="flashcard-flip" class="flashcard-3d" type="button" aria-label="Flip flashcard to view the answer" aria-pressed="false">
       <span class="flashcard-face flashcard-front-face">${esc(card.front)}${card.hint?`<small>Hint: ${esc(card.hint)}</small>`:""}</span>
       <span class="flashcard-face flashcard-back-face">${card.image_url?`<img src="${esc(card.image_url)}" alt="">`:""}${esc(card.back)}</span>
     </button>
-    <div class="flashcard-grading"><button class="button button-light" type="button" data-grade="again">Again</button><button class="button button-outline" type="button" data-grade="hard">Hard</button><button class="button button-primary" type="button" data-grade="good">Good</button><button class="button button-light" type="button" data-grade="easy">Easy</button></div>`;
+    <div class="flashcard-grading"><button class="button button-light" type="button" data-grade="again"${isOfflineMode()?" disabled":""}>Again</button><button class="button button-outline" type="button" data-grade="hard"${isOfflineMode()?" disabled":""}>Hard</button><button class="button button-primary" type="button" data-grade="good"${isOfflineMode()?" disabled":""}>Good</button><button class="button button-light" type="button" data-grade="easy"${isOfflineMode()?" disabled":""}>Easy</button></div>`;
 }
 $("study-schedule-grid").addEventListener("click",async event=>{
   const edit=event.target.closest("[data-schedule-edit]");
   if(edit){
+    if(isOfflineMode()){message("study-schedule-status","Editing your study timetable needs an internet connection.",true);return}
     const row=studySchedules.find(item=>String(item.id)===edit.dataset.scheduleEdit);if(!row)return;
     $("study-schedule-id").value=row.id;$("schedule-subject").value=row.subject;$("schedule-day").value=String(row.day_of_week);
     $("schedule-start").value=String(row.start_time).slice(0,5);$("schedule-end").value=String(row.end_time).slice(0,5);
@@ -6172,6 +6912,7 @@ $("study-schedule-grid").addEventListener("click",async event=>{
   }
   const del=event.target.closest("[data-schedule-delete]");
   if(del){
+    if(isOfflineMode()){message("study-schedule-status","Editing your study timetable needs an internet connection.",true);return}
     const row=studySchedules.find(item=>String(item.id)===del.dataset.scheduleDelete);
     if(!row||!confirm(`Delete the ${plannerDayNames[Number(row.day_of_week)]} study block for ${row.subject}?`))return;
     const {error}=await db.from("study_schedules").delete().eq("id",del.dataset.scheduleDelete);
@@ -6182,6 +6923,7 @@ $("study-schedule-grid").addEventListener("click",async event=>{
 $("study-schedule-grid").addEventListener("change",async event=>{
   const toggle=event.target.closest("[data-schedule-complete]");
   if(!toggle)return;
+  if(isOfflineMode()){toggle.checked=!toggle.checked;message("study-schedule-status","Updating your timetable needs an internet connection.",true);return}
   const {error}=await db.from("study_schedules").update({completed:toggle.checked}).eq("id",toggle.dataset.scheduleComplete);
   if(error){toggle.checked=!toggle.checked;message("study-schedule-status",error.message,true);return}
   const row=studySchedules.find(item=>String(item.id)===toggle.dataset.scheduleComplete);
@@ -6222,6 +6964,7 @@ $("flashcard-edit-cancel").addEventListener("click",resetFlashcardCardEditor);
 $("flashcard-add-form").addEventListener("submit",async event=>{
   event.preventDefault();
   if(!currentUser||currentProfileRole==="guest"||!activeFlashcardDeckId)return;
+  if(isOfflineMode()){message("flashcard-status","Adding or editing cards needs an internet connection.",true);return}
   const row={deck_id:activeFlashcardDeckId,front:$("flashcard-front").value.trim(),back:$("flashcard-back").value.trim(),
     hint:$("flashcard-hint").value.trim()||null,image_url:$("flashcard-image").value.trim()||null};
   const submit=$("flashcard-add-submit"),editingId=editingFlashcardId;submit.disabled=true;

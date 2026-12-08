@@ -12,8 +12,8 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>METROS Study Hub</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
   <script src="shopCatalog.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -154,6 +154,7 @@
     </div>
   </aside>
 </header>
+<div id="offline-status" class="offline-status hidden" role="status" aria-live="polite" hidden></div>
 <button id="drawer-backdrop" class="drawer-backdrop" type="button" tabindex="-1" aria-hidden="true"></button>
 <main>
 <section id="auth-view" class="auth-layout">
@@ -564,6 +565,7 @@
     <button class="button button-outline hidden" id="admin-users-load-more" type="button">Load more users</button>
     <section id="admin-user-activity" class="admin-user-activity hidden" aria-live="polite">
       <div class="leaderboard-heading"><div><h3 id="admin-user-activity-heading">Recent activity</h3><p class="muted">Up to 100 recent events and daily active-time totals for the last 30 days. Time is approximate.</p></div><button class="button button-light" id="admin-user-activity-close" type="button">Close</button></div>
+      <div id="admin-user-leaderboard-control"></div>
       <div id="admin-user-activity-content"></div>
     </section>
   </details>
