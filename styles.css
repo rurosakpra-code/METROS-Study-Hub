@@ -46,6 +46,16 @@
 .achievement-panel{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
 .achievement-panel>h2{margin:0 0 5px}
 .achievement-panel>.achievement-grid{margin-top:14px}
+.achievement-workspace{position:relative;min-height:320px}
+.achievement-workspace.is-loading{min-height:104px}
+.achievement-workspace.is-loading>.achievement-tabs,.achievement-workspace.is-loading>.achievement-panel{display:none!important}
+.achievement-loading{position:absolute;top:0;left:0;z-index:5;display:flex;align-items:center;justify-content:flex-start;gap:12px;width:min(360px,100%);min-height:88px;margin:0;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--muted);font-size:13px;font-weight:600;opacity:1;transition:opacity 300ms ease}
+.achievement-loading.is-hiding{opacity:0;pointer-events:none}
+.achievement-loading .app-loading-animation{width:3.5rem;height:3.5rem;margin:0}
+.achievement-loading .app-loading-ring{border-width:2px}
+.achievement-loading .app-loading-character{font-size:1.9rem}
+.achievement-workspace.achievement-revealing>.achievement-tabs,.achievement-workspace.achievement-revealing>.achievement-panel:not([hidden]){animation:achievement-panel-reveal 500ms cubic-bezier(.2,.7,.25,1) both}
+@keyframes achievement-panel-reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .daily-achievement-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .daily-achievement-heading h2{margin:0 0 5px}
 .daily-achievement-heading p{margin:0}
@@ -1456,3 +1466,19 @@ body.reduce-motion .seasonal-confetti{display:none}
   .flashcard-card-actions{justify-content:flex-start}
   .gems-shop-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
 }
+.app-loading-screen{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:24px;background:var(--paper);color:var(--ink);text-align:center;opacity:1;transition:opacity 700ms ease}
+.app-loading-screen.is-hiding{opacity:0;pointer-events:none}
+.app-loading-card{width:min(360px,100%);padding:2rem 1.5rem;border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:var(--shadow)}
+.app-loading-card h2{margin:0 0 .6rem;font-size:1.35rem}
+.app-loading-card p{margin:0;color:var(--muted);line-height:1.5}
+.app-loading-animation{position:relative;display:grid;width:5.5rem;height:5.5rem;margin:0 auto 1rem;place-items:center}
+.app-loading-ring{position:absolute;inset:0;border:3px solid #dce5eb;border-top-color:var(--teal);border-radius:50%;animation:app-loading-spin .9s linear infinite}
+.app-loading-character{font-size:3rem;line-height:1;animation:app-loading-bob 1.4s ease-in-out infinite}
+body.theme-dark .app-loading-card{background:#17242c}
+body.theme-dark .app-loading-ring{border-color:#394b55;border-top-color:var(--teal)}
+body.reduce-motion .app-loading-ring,body.reduce-motion .app-loading-character{animation:none}
+@keyframes app-loading-spin{to{transform:rotate(360deg)}}
+@keyframes app-loading-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+#app-view.app-view-reveal{animation:app-dashboard-reveal 900ms cubic-bezier(.2,.7,.25,1) both}
+@keyframes app-dashboard-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.app-loading-ring,.app-loading-character{animation:none}.app-loading-screen{transition:none}#app-view.app-view-reveal{animation:none}}

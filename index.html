@@ -18,6 +18,16 @@
   <script src="app.js" defer></script>
 </head>
 <body>
+<div id="app-loading-screen" class="app-loading-screen hidden" hidden role="status" aria-live="polite" aria-busy="true">
+  <div class="app-loading-card">
+    <div class="app-loading-animation" aria-hidden="true">
+      <span class="app-loading-ring"></span>
+      <span class="app-loading-character">🩺</span>
+    </div>
+    <h2>Getting your study space ready</h2>
+    <p>Please wait while we load your dashboard.</p>
+  </div>
+</div>
 <header class="site-header">
   <div id="topbar" class="topbar">
     <button id="nav-menu-toggle" class="icon-button mobile-menu-toggle hidden" type="button" aria-label="Open menu" aria-controls="main-navigation" aria-expanded="false">
@@ -307,23 +317,32 @@
 <section id="page-achievements" class="page hidden" data-member-only aria-labelledby="achievements-heading">
   <div class="page-heading"><div><p class="eyebrow">MILESTONES &amp; REWARDS</p><h1 id="achievements-heading">Achievements</h1><p>Complete permanent milestones and rotating daily challenges to earn Gems and XP.</p></div></div>
   <p id="achievement-status" class="message" role="status" aria-live="polite"></p>
-  <div class="achievement-tabs" role="tablist" aria-label="Achievement categories">
-    <button id="achievement-tab-locked" class="achievement-tab active" type="button" role="tab" aria-selected="true" aria-controls="achievement-locked-panel" data-achievement-tab="locked">Locked Achievements</button>
-    <button id="achievement-tab-completed" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-completed-panel" data-achievement-tab="completed">Completed Achievements</button>
-    <button id="achievement-tab-daily" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-daily-panel" data-achievement-tab="daily">Daily Achievements</button>
-  </div>
-  <section id="achievement-locked-panel" class="achievement-panel" role="tabpanel" aria-labelledby="achievement-tab-locked">
-    <h2>Locked Achievements</h2><p class="muted">See what is needed to earn each permanent reward.</p>
-    <div id="achievement-list" class="achievement-grid"></div>
-  </section>
-  <section id="achievement-completed-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-completed" hidden>
-    <h2>Completed Achievements</h2><p class="muted">Your earned milestones and any rewards still available to claim.</p>
-    <div id="achievement-completed-list" class="achievement-grid"></div>
-  </section>
-  <section id="achievement-daily-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-daily" hidden>
-    <div class="daily-achievement-heading"><div><h2>Daily Achievements</h2><p class="muted">Fresh challenges every day. Rewards are XP only.</p></div><strong>Resets in <span id="daily-achievement-countdown">--:--:--</span></strong></div>
-    <p id="daily-achievement-status" class="message" role="status" aria-live="polite"></p>
-    <div id="daily-achievement-list" class="achievement-grid"></div>
+  <div id="achievement-workspace" class="achievement-workspace" aria-busy="false">
+    <div class="achievement-tabs" role="tablist" aria-label="Achievement categories">
+      <button id="achievement-tab-locked" class="achievement-tab active" type="button" role="tab" aria-selected="true" aria-controls="achievement-locked-panel" data-achievement-tab="locked">Locked Achievements</button>
+      <button id="achievement-tab-completed" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-completed-panel" data-achievement-tab="completed">Completed Achievements</button>
+      <button id="achievement-tab-daily" class="achievement-tab" type="button" role="tab" aria-selected="false" aria-controls="achievement-daily-panel" data-achievement-tab="daily">Daily Achievements</button>
+    </div>
+    <section id="achievement-locked-panel" class="achievement-panel" role="tabpanel" aria-labelledby="achievement-tab-locked">
+      <h2>Locked Achievements</h2><p class="muted">See what is needed to earn each permanent reward.</p>
+      <div id="achievement-list" class="achievement-grid"></div>
+    </section>
+    <section id="achievement-completed-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-completed" hidden>
+      <h2>Completed Achievements</h2><p class="muted">Your earned milestones and any rewards still available to claim.</p>
+      <div id="achievement-completed-list" class="achievement-grid"></div>
+    </section>
+    <section id="achievement-daily-panel" class="achievement-panel hidden" role="tabpanel" aria-labelledby="achievement-tab-daily" hidden>
+      <div class="daily-achievement-heading"><div><h2>Daily Achievements</h2><p class="muted">Fresh challenges every day. Rewards are XP only.</p></div><strong>Resets in <span id="daily-achievement-countdown">--:--:--</span></strong></div>
+      <p id="daily-achievement-status" class="message" role="status" aria-live="polite"></p>
+      <div id="daily-achievement-list" class="achievement-grid"></div>
+    </section>
+    <div id="achievement-loading" class="achievement-loading hidden" hidden role="status" aria-live="polite" aria-busy="true">
+      <div class="app-loading-animation" aria-hidden="true">
+        <span class="app-loading-ring"></span>
+        <span class="app-loading-character">🩺</span>
+      </div>
+      <span>Loading achievements…</span>
+    </div>
   </section>
 </section>
 

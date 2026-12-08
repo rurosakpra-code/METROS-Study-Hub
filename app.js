@@ -68,6 +68,29 @@ const DEFAULT_ONBOARDING_PROGRESS={quizzes:false,task:false,studyTools:false,res
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const loadingMessage = text => `<p class="muted loading-inline skeleton-loading" role="status" aria-live="polite"><span class="sr-only">${esc(text)}</span><span class="skeleton-line"></span><span class="skeleton-line skeleton-line-short"></span></p>`;
+let appLoadingHideTimer=null;
+function setAppLoading(active){
+  const screen=$("app-loading-screen");
+  if(!screen)return;
+  const appView=$("app-view");
+  if(appLoadingHideTimer){clearTimeout(appLoadingHideTimer);appLoadingHideTimer=null}
+  if(active){
+    screen.hidden=false;screen.classList.remove("hidden","is-hiding");
+    appView?.classList.remove("app-view-reveal");
+    return;
+  }
+  if(screen.hidden)return;
+  if(appView&&!appView.classList.contains("hidden")){
+    appView.classList.remove("app-view-reveal");
+    appView.classList.add("app-view-reveal");
+  }
+  screen.classList.add("is-hiding");
+  appLoadingHideTimer=setTimeout(()=>{
+    screen.hidden=true;screen.classList.add("hidden");screen.classList.remove("is-hiding");
+    appView?.classList.remove("app-view-reveal");
+    appLoadingHideTimer=null;
+  },700);
+}
 const LEVEL_TITLE_MILESTONES=[
   {level:1,title:"Novice Scholar"},
   {level:10,title:"Committed Scholar"},
@@ -106,7 +129,7 @@ let currentProfileXp=0,currentProfileVisuals={avatar_url:null,equipped_items:{}}
 let seasonalCalendarSetting=null,birthdayPreference=null,birthdaySettingAvailable=true,seasonalCalendarFormDirty=false,seasonalPopupOpeningKey="",seasonalCelebrationShownKey="",seasonalCelebrationClaimedKey="";
 let recentItemsExpiryTimer=null,lastStreakCelebrationKey=null;
 let onboardingProgress={...DEFAULT_ONBOARDING_PROGRESS};
-let achievementRenderInProgress=false;
+let achievementRenderInProgress=false,achievementLoadingStartedAt=null;
 let quizCompletionRefreshTimer=null;
 const WEB_PUSH_PUBLIC_KEY="";
 let webPushPublicKey=WEB_PUSH_PUBLIC_KEY;
@@ -1962,13 +1985,14 @@ $("show-login").onclick=()=>setAuthMode("login");$("show-signup").onclick=()=>se
 $("auth-form").addEventListener("submit",async e=>{
   e.preventDefault();if(!db){message("auth-message","Add your Supabase URL and anon key in app.js, then refresh.",true);return}
   const email=$("email").value.trim(),password=$("password").value,button=$("auth-submit"),label=authMode==="login"?"Log in":"Create account";
+  if(authMode==="login")setAppLoading(true);
   button.disabled=true;button.setAttribute("aria-busy","true");button.innerHTML=`<span class="refresh-spinner" aria-hidden="true"></span>${authMode==="login"?"Signing in…":"Creating account…"}`;
   try{
     if(authMode==="signup"){
       const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("full-name").value.trim()}}});if(error)throw error;
       message("auth-message",data.session?"Account created.":"Account created. Check your email to confirm, then log in.");
     }else{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error}
-  }catch(err){message("auth-message",err.message,true)}finally{button.disabled=false;button.removeAttribute("aria-busy");button.textContent=label}
+  }catch(err){setAppLoading(false);message("auth-message",err.message,true)}finally{button.disabled=false;button.removeAttribute("aria-busy");button.textContent=label}
 });
 $("forgot-password").onclick=async()=>{
   if(!db){message("auth-message","Connect Supabase first.",true);return}
@@ -2471,6 +2495,15 @@ function showPage(page,skipDataLoad=false){
     (page==="progress"&&currentProfileRole!=="guest"&&!featureEnabled("leaderboards")&&!featureEnabled("practice_scores"))){showPage("home");return}
   if(page!=="home")closeGroupChat();
   closeNavigation();closeSettings();
+  if(page==="achievements"){
+    const workspace=$("achievement-workspace");
+    const loading=$("achievement-loading");
+    workspace.classList.add("is-loading");workspace.setAttribute("aria-busy","true");
+    if(loading.hidden){
+      achievementLoadingStartedAt=performance.now();
+      loading.hidden=false;loading.classList.remove("hidden","is-hiding");
+    }
+  }
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage=$("page-"+page);targetPage.classList.remove("hidden");targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");
   if(currentUser&&["quizzes","study-tools","resources","progress"].includes(page))completeOnboardingStep(page==="study-tools"?"studyTools":page);
@@ -2490,7 +2523,7 @@ function showPage(page,skipDataLoad=false){
     if(active)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");
   });
   if(page==="progress"){if(!skipDataLoad){if(currentProfileRole!=="guest")void syncActivityResetMarker();loadAttempts()}if(currentProfileRole!=="guest"&&featureEnabled("leaderboards"))renderLeaderboard()}
-  if(page==="achievements"&&!skipDataLoad)void renderAchievements();
+  if(page==="achievements")void renderAchievements();
   if(page==="classes")void loadDailyQuestion().catch(error=>{
     console.error("Could not load the Question of the Day.",error);
     message("daily-question-status",`Could not load today’s question: ${error.message}`,true);
@@ -2508,6 +2541,7 @@ function showPage(page,skipDataLoad=false){
   }
 }
 function signedOut(){
+  setAppLoading(false);
   if(seasonalThemeRefreshTimer){clearInterval(seasonalThemeRefreshTimer);seasonalThemeRefreshTimer=null}
   seasonalThemeSetting=null;seasonalThemeSettingReady=false;seasonalCelebrationPending=false;
   seasonalCalendarSetting=null;birthdayPreference=null;birthdaySettingAvailable=true;seasonalCalendarFormDirty=false;seasonalPopupOpeningKey="";seasonalCelebrationShownKey="";seasonalCelebrationClaimedKey="";
@@ -2560,6 +2594,7 @@ async function signedIn(user){
     return;
   }
   if(currentUser?.id===user.id&&!$("app-view").classList.contains("hidden"))return;
+  setAppLoading(true);
   leaderboardHtmlCache.clear();leaderboardRenderGeneration++;
   currentUser=user;seasonalThemeSettingReady=false;seasonalCelebrationPending=false;
   seasonalThemeSetting=null;seasonalCalendarSetting=null;birthdayPreference=null;birthdaySettingAvailable=true;seasonalCalendarFormDirty=false;seasonalPopupOpeningKey="";seasonalCelebrationShownKey="";seasonalCelebrationClaimedKey="";
@@ -2583,6 +2618,7 @@ async function signedIn(user){
   renderOnboardingChecklist();
   startSessionExpiryTimer(user.id);
   if(user.user_metadata?.requires_password_setup){
+    setAppLoading(false);
     $("auth-view").classList.remove("hidden");$("app-view").classList.add("hidden");
     $("auth-form").classList.add("hidden");$("forgot-password").classList.add("hidden");
     $("password-update-form").classList.remove("hidden");
@@ -2611,12 +2647,18 @@ async function signedIn(user){
   setupResults.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish account setup.",result.reason));
   const initialPage=getLastPage();
   showPage(initialPage,true);updateClassNotificationControls();
-  if(initialPage==="home"&&featureEnabled("leaderboards"))renderHomeLeaderboard();
-  if(initialPage==="admin"&&isAdmin)loadAdmin();
-  Promise.all([dataLoads,streakLoad]).then(([results])=>{
-    results.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish loading study data.",result.reason));
-    if(currentProfileRole!=="guest")startScheduleNotifications();
-  });
+  const leaderboardLoad=initialPage==="home"&&featureEnabled("leaderboards")?renderHomeLeaderboard():Promise.resolve();
+  if(initialPage==="admin"&&isAdmin){
+    try{await loadAdmin()}catch(error){console.error("Could not load the admin dashboard.",error)}
+  }
+  const [results,leaderboardResults,streakResults]=await Promise.all([
+    dataLoads,Promise.allSettled([leaderboardLoad]),Promise.allSettled([streakLoad])
+  ]);
+  results.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish loading study data.",result.reason));
+  if(leaderboardResults[0].status==="rejected")console.error("Could not load the home leaderboard.",leaderboardResults[0].reason);
+  if(streakResults[0].status==="rejected")console.error("Could not load the study streak.",streakResults[0].reason);
+  if(currentProfileRole!=="guest")startScheduleNotifications();
+  if(currentUser?.id===user.id)setAppLoading(false);
 }
 $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
 async function checkAdmin(){
@@ -2673,7 +2715,7 @@ function renderBulkQuizRows(){
 }
 renderBulkQuizRows();
 async function loadContent(){
-  const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,google_form_id,created_at";
+  const quizSelect="id,course,title,description,topics,difficulty,question_count,estimated_minutes,is_published,required_level,gem_cost,prerequisite_quiz_id,is_mock_exam,scheduled_at,created_at";
   const quizRequest=db.from("quizzes").select(quizSelect)
     .eq("is_published",true).order("created_at",{ascending:false});
   const resourceRequest=currentProfileRole==="guest"
@@ -3049,7 +3091,9 @@ function quizAttemptsFor(quiz){
   const targetTitle=normalizeText(quiz.title),targetCourse=normalizeText(quiz.course);
   return attempts.filter(attempt=>{
     if(attempt.quiz_id!==null&&attempt.quiz_id!==undefined)return String(attempt.quiz_id)===String(quiz.id);
-    return normalizeText(attempt.course)===targetCourse&&normalizeText(attempt.quiz_title)===targetTitle;
+    const attemptTitle=normalizeText(attempt.quiz_title);
+    const titleMatches=attemptTitle===targetTitle||attemptTitle===`${targetTitle}s`||targetTitle===`${attemptTitle}s`;
+    return normalizeText(attempt.course)===targetCourse&&titleMatches;
   });
 }
 function renderQuizzes(){
@@ -3163,6 +3207,10 @@ document.querySelectorAll("[data-quiz-category]").forEach(button=>button.addEven
   if(activeQuizCategory==="mock-exams")$("quiz-favorites-only").checked=false;
   $("quiz-favorites-only").closest("label").classList.toggle("hidden",activeQuizCategory==="mock-exams");
   renderQuizzes();
+  if(activeQuizCategory==="completed"&&currentUser){
+    $("quiz-results-status").textContent="Refreshing completed quiz records…";
+    void loadAttempts();
+  }
   animateTabPanel($("quiz-list"));
 }));
 $("quiz-list").addEventListener("click",event=>{
@@ -3441,7 +3489,12 @@ $("score-form").addEventListener("submit",async e=>{
 });
 async function loadAttempts(){
   if(!currentUser)return;const {data,error}=await db.from("quiz_attempts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){console.error(error);return}attempts=data||[];renderPersonalStats();renderQuizzes();
+  if(error){
+    console.error("Could not load quiz attempts.",error);
+    if(activeQuizCategory==="completed")message("quiz-results-status",`Could not refresh completed quizzes: ${error.message}`,true);
+    return;
+  }
+  attempts=data||[];renderPersonalStats();renderQuizzes();
   if(currentProfileRole==="guest"){$("topic-analytics-list").innerHTML='<p class="muted">Topic analytics are available to member accounts.</p>';message("topic-analytics-status","")}
   else void loadTopicAnalytics();
   try{await syncUnlockedAchievements()}
@@ -3638,8 +3691,26 @@ function renderChart(){
   chart=new Chart(ctx,{type:"line",data:{labels,datasets},options:{responsive:true,interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true,max:100,title:{display:true,text:"Average score (%)"}}},plugins:{legend:{position:"bottom"}}}});
 }
 async function renderAchievements(){
-  if(achievementRenderInProgress)return;
+  const pageVisible=!$("page-achievements").classList.contains("hidden");
+  if(achievementRenderInProgress){
+    if(pageVisible){
+      const activeLoading=$("achievement-loading");
+      const workspace=$("achievement-workspace");
+      workspace.classList.add("is-loading");workspace.setAttribute("aria-busy","true");
+      if(activeLoading.hidden){
+        achievementLoadingStartedAt=performance.now();
+        activeLoading.hidden=false;activeLoading.classList.remove("hidden");
+      }
+    }
+    return;
+  }
   achievementRenderInProgress=true;
+  const loading=$("achievement-loading"),workspace=$("achievement-workspace");
+  achievementLoadingStartedAt=pageVisible?performance.now():null;
+  if(pageVisible){
+    workspace.classList.add("is-loading");workspace.setAttribute("aria-busy","true");
+    loading.hidden=false;loading.classList.remove("hidden","is-hiding");
+  }
   try{
   if(!currentUser||currentProfileRole==="guest"){
     $("achievement-list").textContent="";$("achievement-completed-list").textContent="";$("daily-achievement-list").textContent="";return;
@@ -3686,6 +3757,19 @@ async function renderAchievements(){
   }).join(""):'<p class="muted">Complete a milestone to see it here.</p>';
   await renderDailyAchievements();
   }finally{
+    if(achievementLoadingStartedAt!==null){
+      const loadingDuration=performance.now()-achievementLoadingStartedAt;
+      if(loadingDuration<650){
+        await new Promise(resolve=>setTimeout(resolve,650-loadingDuration));
+      }
+      loading.classList.add("is-hiding");
+      workspace.classList.remove("is-loading");
+      workspace.classList.add("achievement-revealing");
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    loading.hidden=true;loading.classList.add("hidden");loading.classList.remove("is-hiding");
+    workspace.classList.remove("is-loading","achievement-revealing");workspace.setAttribute("aria-busy","false");
+    achievementLoadingStartedAt=null;
     achievementRenderInProgress=false;
   }
 }
