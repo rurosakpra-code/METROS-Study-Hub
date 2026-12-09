@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v57";
+const CACHE_NAME = "metros-study-hub-v58";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -97,7 +97,7 @@ self.addEventListener("fetch", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const data = event.notification?.data || {};
-  const targetUrl = data.url || "./";
+  const targetUrl = data.page === "classes" ? "./?open=classes" : data.url || "./";
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async clients => {
     for (const client of clients) {
       if (new URL(client.url).origin === self.location.origin) {
@@ -128,6 +128,7 @@ self.addEventListener("push", event => {
   const body = typeof payload.body === "string" ? payload.body : "You have a new study notification.";
   const url = typeof payload.url === "string" ? payload.url : "./";
   const data = { url };
+  if (payload.page === "classes") data.page = "classes";
   if (payload.page === "notifications") data.page = "notifications";
   event.waitUntil(self.registration.showNotification(title, {
     body,

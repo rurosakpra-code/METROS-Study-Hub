@@ -1572,7 +1572,7 @@ function updateClassNotificationControls(){
     :!window.isSecureContext?"Phone notifications require a secure (HTTPS) connection."
     :!serviceWorkerSupported?"This browser does not support service-worker notifications."
     :Notification.permission==="denied"?"Notifications are blocked by your browser or operating system. Allow them for this site in browser settings; METROS Study Hub cannot bypass that."
-    :optedIn?"Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery requires Web Push.":"Allow notifications to receive class start/end alerts while the hub is open.";
+    :optedIn?"Alerts are enabled on this browser while METROS Study Hub is open. Closed-app delivery also requires the class push scheduler.":"Allow notifications to receive class start/end alerts while the hub is open.";
 }
 function announcementPushAlertsEnabled(){
   try{return localStorage.getItem(announcementPushAlertsKey())==="true"}
@@ -1605,7 +1605,17 @@ async function toggleClassPhoneNotifications(){
   if(!featureEnabled("phone_class_notifications"))return;
   try{
     if(localStorage.getItem(classPhoneAlertsKey())==="true"){
-      if(!announcementPushAlertsEnabled())await unsubscribeFromWebPush();
+      if(announcementPushAlertsEnabled()){
+        if("serviceWorker" in navigator&&"PushManager" in window){
+          const registration=await navigator.serviceWorker.ready;
+          const subscription=await registration.pushManager.getSubscription();
+          if(subscription){
+            const {error}=await db.from("push_subscriptions").update({class_enabled:false,class_time_zone:null})
+              .eq("user_id",currentUser.id).eq("endpoint",subscription.endpoint);
+            if(error)throw error;
+          }
+        }
+      }else await unsubscribeFromWebPush();
       localStorage.removeItem(classPhoneAlertsKey());updateClassNotificationControls();
       message("class-notification-status","Phone alerts have been disabled.");
       return;
@@ -1621,10 +1631,13 @@ async function toggleClassPhoneNotifications(){
     });
     localStorage.setItem(classPhoneAlertsKey(),"true");
     updateClassNotificationControls();
-    const pushStatus=await subscribeToWebPush();
-    message("class-notification-status",pushStatus
-      ?"Phone alerts are enabled. Closed-app delivery is active when the server Web Push service is configured."
-      :"Browser alerts are enabled while the hub is open. Closed-app Web Push is not configured yet.");
+    const pushRegistered=await subscribeToWebPush({
+      classEnabled:true,
+      classTimeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"
+    });
+    message("class-notification-status",pushRegistered
+      ?"Browser alerts are enabled. Closed-app class delivery also requires the server scheduler to be deployed."
+      :"Browser alerts are enabled while the hub is open. Closed-app Web Push could not be registered on this device.");
   }catch(error){
     console.error("Could not enable phone class notifications.",error);updateClassNotificationControls();
     message("class-notification-status","Could not enable notifications: "+error.message,true);
@@ -1707,9 +1720,9 @@ async function loadWebPushPublicKey(){
 async function subscribeToWebPush(options={}){
   if(!currentUser||!("serviceWorker" in navigator)||!("PushManager" in window))return false;
   const statusId=options.statusId||"class-notification-status";
-  const publicKey=await loadWebPushPublicKey();
-  if(!publicKey||publicKey==="YOUR_VAPID_PUBLIC_KEY")return false;
   try{
+    const publicKey=await loadWebPushPublicKey();
+    if(!publicKey||publicKey==="YOUR_VAPID_PUBLIC_KEY")return false;
     const registration=await navigator.serviceWorker.ready;
     let subscription=await registration.pushManager.getSubscription();
     if(!subscription){
@@ -1724,16 +1737,22 @@ async function subscribeToWebPush(options={}){
     const auth=subscriptionData.keys?.auth;
     if(!endpoint||!p256dh||!auth)throw new Error("The browser returned an incomplete push subscription.");
     const {data:existingSubscription,error:existingSubscriptionError}=await db.from("push_subscriptions")
-      .select("announcement_enabled").eq("user_id",currentUser.id).eq("endpoint",endpoint).maybeSingle();
+      .select("announcement_enabled,class_enabled,class_time_zone").eq("user_id",currentUser.id).eq("endpoint",endpoint).maybeSingle();
     if(existingSubscriptionError)throw existingSubscriptionError;
     const announcementEnabled=typeof options.announcementEnabled==="boolean"
       ?options.announcementEnabled:existingSubscription?.announcement_enabled===true;
+    const classEnabled=typeof options.classEnabled==="boolean"
+      ?options.classEnabled:existingSubscription?.class_enabled===true;
     const subscriptionRecord={
       user_id:currentUser.id,
       endpoint,
       p256dh,
       auth,
       announcement_enabled:announcementEnabled,
+      class_enabled:classEnabled,
+      class_time_zone:classEnabled
+        ?options.classTimeZone||existingSubscription?.class_time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"
+        :existingSubscription?.class_time_zone||null,
       user_agent:navigator.userAgent,
       updated_at:new Date().toISOString()
     };
@@ -1778,6 +1797,10 @@ function saveLastPage(page){
   catch(error){console.warn("Could not save the last visited page.",error)}
 }
 function getLastPage(){
+  if(new URLSearchParams(location.search).get("open")==="classes"&&currentProfileRole!=="guest"){
+    history.replaceState(history.state,"",location.pathname+location.hash);
+    return "classes";
+  }
   const key=pageStateKey();if(!key)return "home";
   try{
     const saved=JSON.parse(localStorage.getItem(key)||"null"),age=saved?Date.now()-saved.savedAt:Infinity;
@@ -3160,7 +3183,13 @@ async function signedIn(user){
   results.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish loading study data.",result.reason));
   if(leaderboardResults[0].status==="rejected")console.error("Could not load the home leaderboard.",leaderboardResults[0].reason);
   if(streakResults[0].status==="rejected")console.error("Could not load the study streak.",streakResults[0].reason);
-  if(currentProfileRole!=="guest")startScheduleNotifications();
+  if(currentProfileRole!=="guest"){
+    startScheduleNotifications();
+    if(phoneClassAlertsEnabled())void subscribeToWebPush({
+      classEnabled:true,
+      classTimeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"
+    });
+  }
   if(currentUser?.id===user.id&&!isOfflineMode())void syncOfflineQueue();
   if(currentUser?.id===user.id)setAppLoading(false);
 }
@@ -7257,7 +7286,12 @@ async function init(){
           return;
         }
         if(event.data?.type==="MEDSTUDY_PUSH_SUBSCRIPTION_CHANGED"){
-          void subscribeToWebPush();
+          const classEnabled=phoneClassAlertsEnabled();
+          void subscribeToWebPush({
+            announcementEnabled:announcementPushAlertsEnabled(),
+            classEnabled,
+            ...(classEnabled?{classTimeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"}:{})
+          });
         }
       });
       void registration.update();

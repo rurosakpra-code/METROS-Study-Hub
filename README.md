@@ -48,7 +48,7 @@
 - Users can permanently reset their own activity, active-time totals, streak and quiz results; admins can reset those records for all users with a typed confirmation. Profiles, accounts and course content are kept.
 - Admins can clear shared announcements and request clearing saved class/exam reminders for all users; browser-local reminders are removed the next time each user's notification centre syncs.
 - Admin switches for classes, exams, chat, quizzes, resources, leaderboards, manual scores, announcements and schedule/phone alerts.
-- Optional browser notifications for class start/end while the hub is open, plus separately opted-in Web Push notifications for group announcements. Browser/OS permission and the Web Push server setup are required for delivery while the hub is closed.
+- Optional class start/end notifications while the hub is open, with scheduled Web Push while it is closed after the class-push setup below. Group-announcement Web Push remains a separate opt-in.
 - A Monday–Friday class timetable with lecturer and live class status.
 - Admin-managed MB exam periods with Viva, MCQ or Theory type and countdown reminders.
 - Class start/end and 30-day, 7-day and 1-day exam reminders in the in-app notification centre.
@@ -125,8 +125,12 @@ The baseline `schema.sql` creates `record_daily_study_streak(text)` only when it
 26. `supabase/migrations/26_offline_activity_sync.sql` — Adds deduplicated server-side syncing for offline activity records.
 27. `supabase/migrations/27_admin_member_leaderboard_control.sql` — Adds an administrator-only control for member leaderboard participation.
 28. `supabase/migrations/28_group_announcement_web_push.sql` — Adds a per-device announcement opt-in and queues announcements only for opted-in devices.
+29. `supabase/migrations/29_security_hardening.sql` — Restricts profile reads and daily-question RPCs, and stores trusted shop prices.
+30. `supabase/migrations/30_protect_shop_ownership.sql` — Prevents direct changes to shop ownership and validates equipped items against purchased items.
+31. `supabase/migrations/31_restore_achievements_activity_logging.sql` — Restores activity tracking for the Achievements page, including offline event sync.
+32. `supabase/migrations/32_scheduled_class_web_push.sql` — Adds per-device class-alert subscriptions and deduplicated delivery tracking.
 
-Apply migrations 12 through 28 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
+Apply migrations 12 through 32 after migration 11 and before deploying these features. Migration 12 enables the quiz question-count/time fields and account-linked feedback. Feedback submissions are linked to the signed-in account; only administrators can read them from **Admin dashboard → Student feedback**. Students submit feedback from **Settings → Help & feedback**.
 
 Migration 13 keeps daily-question answer keys and responses behind database functions. Administrators schedule one single-answer multiple-choice question for each UTC date; students get one submission, with the answer and explanation revealed afterward. Migration 14 adds **Question of the Day** to **Admin dashboard → Feature settings**; disabling it pauses the popup and question while leaving its Classes / exams section visible. Migration 16 atomically claims the automatic popup once per signed-in account per UTC date, shared across devices; apply it before deploying for cross-device synchronization. The seasonal celebration has first priority in the popup queue, followed by the streak celebration and Question of the Day, and waits for any already-open dialog to close. Students can still open the question manually from Classes / exams. To enable topic-level results, administrators add each question's exact text and its topic in **Admin dashboard → Quizzes and study resources** using `question text | topic` lines; the topic must also appear in that quiz's Topics list. Results include only scored, tagged questions from recorded answer breakdowns. Manually entered overall scores do not contain question-level data. Exam plans add dated tasks to the existing browser-local study-task list. Readiness is an estimate based on each upcoming exam course's latest five recorded quiz percentages versus 70%, not a prediction or guarantee of exam performance.
 
@@ -324,7 +328,7 @@ Expired audio files are removed when chat is opened and the cleanup function run
 ### Classes and MB exams
 In **Admin dashboard**, use **Set up class timetable** to add weekday classes with their course, lecture title, lecturer, and start/end times. Use **Set up MB exam periods** to add the exam name, course, Viva/MCQ/Theory type, and start/end date and time. Students see the weekday timetable, the current class status, and a countdown to each upcoming exam under **Classes / exams**.
 
-When the portal is open, class start/end notices and exam reminders one month, one week, and one day before the exam appear as page popups and in the notification centre. Class notices catch up for classes scheduled earlier that day when the signed-in app is opened and expire 24 hours after they are created. Exam reminders remain in the current browser profile for up to 14 days; schedule reminders are not synchronized between devices. Students can opt in to phone notifications for class start/end in **Classes / exams**; the browser/phone must grant notification permission and retain this site's data. These native alerts are checked while the signed-in app is open. Browser and operating-system notification controls cannot be bypassed. Delivery while the app is fully closed requires a separately configured Web Push service and server credentials, which are not included.
+When the portal is open, class start/end notices and exam reminders one month, one week, and one day before the exam appear as page popups and in the notification centre. Class notices catch up for classes scheduled earlier that day when the signed-in app is opened and expire 24 hours after they are created. Exam reminders remain in the current browser profile for up to 14 days; schedule reminders are not synchronized between devices. Students can opt in to phone notifications for class start/end in **Classes / exams**; browser/OS permission is required. After the class Web Push setup below, opted-in devices can also receive start/end alerts while the hub is closed. Each device uses its own local timezone, recorded when class alerts are enabled; the **Settings → Time zone** preference does not change the timetable clock times. Push delivery still depends on browser/OS notification settings and the scheduled Edge Function being active.
 
 Admins can toggle each activity in **Admin dashboard → Activity and notification controls**. Access is backed by feature settings and database policies where applicable; turning a feature off hides or blocks it for students while preserving the admin's ability to manage its content.
 
@@ -421,8 +425,10 @@ The function source is included in `supabase/functions/admin-user-management/` a
 
 This feature sends Web Push notifications for new group announcements to members who opt in on that browser/device. It does not send email or retroactively notify users about older announcements. Never add the VAPID private key or Supabase service-role key to website files.
 
-1. Apply `supabase/migrations/28_group_announcement_web_push.sql` in the Supabase SQL Editor after migrations 1–27, then apply `supabase/migrations/29_security_hardening.sql`. If creating a new database, apply `schema.sql` first and then migrations 1–29 in order.
+1. Apply `supabase/migrations/28_group_announcement_web_push.sql` in the Supabase SQL Editor after migrations 1–27, then apply migrations 29–32 in order. If creating a new database, apply `schema.sql` first and then migrations 1–32 in order.
    Migration 29 restricts profile reads and daily-question RPCs, and stores the trusted shop prices. When adding or repricing a `SHOP_CATALOG` item, update `shop_catalog_prices` in a new migration as well; the purchase RPC ignores prices supplied by the browser.
+   Migration 30 prevents members from directly granting themselves shop ownership and requires equipped shop items to already be in their owned-item list. The eight free profile-avatar presets remain available.
+   Migration 31 accepts the Achievements route in active-time and offline-activity records. Without it, a database whose activity functions were replaced by the baseline schema rejects activity reported from that page.
 2. From a trusted computer with Node.js, generate one VAPID key pair:
    ```bash
    npx --yes web-push generate-vapid-keys
@@ -452,6 +458,49 @@ This feature sends Web Push notifications for new group announcements to members
 8. Post a short test from **Admin dashboard → Announcements**. The success message reports how many device alerts were sent and whether any failed. Check Supabase **Edge Functions → process-web-push → Logs** for server errors. A device only receives announcements posted after it has opted in.
 
 Use an HTTPS site and a browser that supports Push API/Web Push. On iPhone/iPad, use iOS/iPadOS 16.4 or newer, add the site to the Home Screen, open that installed web app, and enable notifications there. Browser/OS notification settings, Focus modes, and battery restrictions can still suppress visible alerts.
+
+### Enable closed-app class alerts
+
+This is separate from announcement pushes. A scheduler checks class start/end times every minute and sends an alert during the first five minutes of each event. Each browser/device must opt in separately. The device's IANA timezone is stored with its push subscription so the scheduler matches the weekday and clock time shown on that device.
+
+1. Apply `supabase/migrations/32_scheduled_class_web_push.sql` after migrations 1–31. This requires the Supabase `pg_cron` and `pg_net` extensions; the migration enables them.
+2. Create one random secret for the scheduled function. For example, run `node -p "require('crypto').randomBytes(32).toString('hex')"` on a trusted computer. Keep the output private.
+3. Add that same value to the Edge Function environment and Supabase Vault:
+   ```bash
+   supabase secrets set CLASS_PUSH_CRON_SECRET="PASTE_RANDOM_SECRET"
+   ```
+   In the Supabase SQL Editor, store it in Vault (replace the placeholder with the same value; do not commit or share it):
+   ```sql
+   select vault.create_secret('PASTE_RANDOM_SECRET', 'class_push_cron_secret', 'Scheduler authentication for class Web Push');
+   ```
+4. Deploy the scheduler function:
+   ```bash
+   supabase functions deploy process-class-web-push --no-verify-jwt --project-ref qiwqluwtmpflmekgjiob
+   ```
+   This endpoint authenticates every request with `CLASS_PUSH_CRON_SECRET`; never deploy it without setting that secret.
+5. In SQL Editor, schedule it once per minute:
+   ```sql
+   select cron.schedule(
+     'process-class-web-push-every-minute',
+     '* * * * *',
+     $$
+     select net.http_post(
+       url := 'https://qiwqluwtmpflmekgjiob.supabase.co/functions/v1/process-class-web-push',
+       headers := jsonb_build_object(
+         'Content-Type', 'application/json',
+         'Authorization', 'Bearer ' || (
+           select decrypted_secret from vault.decrypted_secrets
+           where name = 'class_push_cron_secret'
+           limit 1
+         )
+       ),
+       body := '{}'::jsonb
+     );
+     $$
+   );
+   ```
+   Check **Supabase → Integrations → Cron** and the `process-class-web-push` Edge Function logs for errors.
+6. Publish the updated `app.js`, sign in on each device, open **Classes / exams**, enable **Phone class alerts**, and allow notifications. Existing opt-ins are synced to the server the next time the hub is opened after migration 32.
 
 ## Part 10 — Deploy the website for your group
 
