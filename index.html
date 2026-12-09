@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
   <meta name="description" content="METROS Study Hub — collaborative medical learning and progress tracking">
   <meta name="theme-color" content="#f5f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="METROS">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-512.png" type="image/png" sizes="512x512">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>METROS Study Hub</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous" defer></script>
   <script src="shopCatalog.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -34,6 +36,7 @@
       <span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
     </button>
     <a class="brand" href="#" data-page="home">METROS Study <span>Hub</span></a>
+    <button id="app-refresh" class="app-refresh-button" type="button" aria-label="Refresh the study hub" title="Refresh">↻</button>
     <div id="user-tools" class="user-tools hidden">
       <div id="notification-wrap" class="notification-wrap" data-member-only>
         <button id="notification-toggle" class="icon-button notification-toggle" type="button" aria-label="Open notification centre" aria-controls="notification-panel" aria-expanded="false">

@@ -70,6 +70,35 @@ const DEFAULT_ONBOARDING_PROGRESS={quizzes:false,task:false,studyTools:false,res
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let suppressAppHistory=false,activeHistoryOverlay="",appOverlayClosing=false,offlineDbPromise=null,offlineSyncInProgress=false,offlineConnectionState=navigator.onLine?"online":"offline";
+document.addEventListener("contextmenu",event=>event.preventDefault());
+$("app-refresh").addEventListener("click",()=>window.location.reload());
+let touchStartY=0;
+document.addEventListener("touchstart",event=>{
+  touchStartY=event.touches[0]?.clientY||0;
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+  const touch=event.touches[0];
+  if(!touch)return;
+  const deltaY=touch.clientY-touchStartY;
+  if(Math.abs(deltaY)<2)return;
+  let element=event.target instanceof Element?event.target:null;
+  while(element&&element!==document.body){
+    const overflowY=getComputedStyle(element).overflowY;
+    if((overflowY==="auto"||overflowY==="scroll")&&element.scrollHeight>element.clientHeight){
+      if((deltaY>0&&element.scrollTop<=0)||
+        (deltaY<0&&element.scrollTop+element.clientHeight>=element.scrollHeight-1)){
+        event.preventDefault();
+      }
+      return;
+    }
+    element=element.parentElement;
+  }
+  const scrollingElement=document.scrollingElement;
+  if(!scrollingElement)return;
+  const atTop=scrollingElement.scrollTop<=0;
+  const atBottom=scrollingElement.scrollTop+window.innerHeight>=scrollingElement.scrollHeight-1;
+  if((deltaY>0&&atTop)||(deltaY<0&&atBottom))event.preventDefault();
+},{passive:false});
 function activeAppPage(){
   const page=document.querySelector(".page:not(.hidden)");
   return page?.id.replace(/^page-/,"")||"home";

@@ -1487,3 +1487,9 @@ body.reduce-motion .app-loading-ring,body.reduce-motion .app-loading-character{a
 #app-view.app-view-reveal{animation:app-dashboard-reveal 900ms cubic-bezier(.2,.7,.25,1) both}
 @keyframes app-dashboard-reveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.app-loading-ring,.app-loading-character{animation:none}.app-loading-screen{transition:none}#app-view.app-view-reveal{animation:none}}
+html,body{overscroll-behavior-y:none}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+.app-refresh-button{flex:0 0 auto;width:32px;height:32px;margin-left:auto;margin-right:12px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--teal);font-size:21px;line-height:1}
+.app-refresh-button:hover{background:var(--mint)}
+body.theme-dark .app-refresh-button{background:#17242c;border-color:#394b55;color:var(--teal)}

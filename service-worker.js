@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v56";
+const CACHE_NAME = "metros-study-hub-v57";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -20,25 +20,43 @@ const EXTERNAL_APP_ASSETS = [
   "https://cdn.jsdelivr.net/npm/chart.js"
 ];
 
+function fetchWithTimeout(request, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(new Request(request, { signal: controller.signal })).finally(() => clearTimeout(timeout));
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => Promise.all([
-      ...APP_SHELL.map(path =>
-        cache.add(path).catch(error => {
-          console.warn("Could not cache app-shell asset:", path, error);
-        })
-      ),
-      ...EXTERNAL_APP_ASSETS.map(async url => {
-        try {
-          const request = new Request(url, { mode: "cors" });
-          const response = await fetch(request);
-          if (response.ok) await cache.put(request, response);
-        } catch (error) {
-          console.warn("Could not cache external app-shell asset:", url, error);
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const previousCaches = await Promise.all(
+      (await caches.keys()).filter(key => key !== CACHE_NAME).map(key => caches.open(key))
+    );
+    const assets = [
+      ...APP_SHELL.map(path => ({ key: path, request: path })),
+      ...EXTERNAL_APP_ASSETS.map(url => ({ key: new Request(url, { mode: "cors" }), request: new Request(url, { mode: "cors" }) }))
+    ];
+    await Promise.all(assets.map(async asset => {
+      for (const previousCache of previousCaches) {
+        const previousResponse = await previousCache.match(asset.key);
+        if (previousResponse) {
+          await cache.put(asset.key, previousResponse);
+          break;
         }
-      })
-    ]))
-  );
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        const request = new Request(asset.request, { signal: controller.signal });
+        const response = await fetch(request);
+        if (response.ok) await cache.put(asset.key, response);
+      } catch (error) {
+        console.warn("Could not update app-shell asset:", asset.request, error);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }));
+  })());
   self.skipWaiting();
 });
 
@@ -52,36 +70,28 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
-  if (EXTERNAL_APP_ASSETS.includes(request.url)) {
-    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
-        return response;
-      } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        throw error;
-      }
-    }));
-    return;
-  }
-  if (new URL(request.url).origin !== self.location.origin) return;
-  if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-      return response;
-    }).catch(() => caches.match("./index.html")));
-    return;
-  }
-  event.respondWith(fetch(request).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-    }
+  const isExternalAppAsset = EXTERNAL_APP_ASSETS.includes(request.url);
+  if (!isExternalAppAsset && new URL(request.url).origin !== self.location.origin) return;
+  const cacheKey = request.mode === "navigate" ? "./index.html" : request;
+  const cachePromise = caches.open(CACHE_NAME);
+  const refresh = cachePromise.then(cache => fetchWithTimeout(request).then(response => {
+    if (response.ok) return cache.put(cacheKey, response.clone()).then(() => response);
     return response;
-  }).catch(() => caches.match(request)));
+  }));
+  event.waitUntil(refresh.then(() => undefined).catch(error => {
+    console.warn("Could not refresh cached app asset:", request.url, error);
+  }));
+  event.respondWith(cachePromise.then(async cache => {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+    try {
+      return await refresh;
+    } catch (error) {
+      const fallback = await cache.match(cacheKey);
+      if (fallback) return fallback;
+      throw error;
+    }
+  }));
 });
 
 self.addEventListener("notificationclick", event => {
