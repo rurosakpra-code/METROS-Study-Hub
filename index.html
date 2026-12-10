@@ -14,9 +14,12 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>METROS Study Hub</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@latest/dist/driver.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/driver.js@latest/dist/driver.js.iife.js" defer></script>
   <script src="shopCatalog.js" defer></script>
+  <script src="guide-tour.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -54,6 +57,7 @@
       <button id="profile-shortcut" class="profile-shortcut" type="button" aria-label="Open My profile">
         <span id="user-avatar" class="user-avatar" aria-hidden="true"><span class="avatar-initials">S</span><img class="avatar-image hidden" alt=""></span><span id="user-display-name">Student</span>
       </button>
+      <button id="guide-mode-trigger" class="icon-button guide-mode-trigger" type="button" aria-label="Start Guide Mode" title="Start the full study hub tour">?</button>
       <button id="settings-toggle" class="icon-button settings-toggle" type="button" data-member-only aria-label="Open settings" aria-controls="settings-drawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"></path><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2.1a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.8Z"></path></svg>
       </button>
@@ -187,7 +191,7 @@
 
 <section id="app-view" class="hidden">
 <section id="page-home" class="page">
-  <div class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p id="home-intro">Choose a course, practise with a quiz, then review your progress.</p><button id="onboarding-open" class="button button-outline" type="button" hidden>Getting started guide</button></div><div class="banner-mark"><img src="icon-192.png" alt="METROS+ logo"></div></div>
+  <div id="home-welcome-banner" class="welcome-banner"><div><p class="eyebrow">METROS STUDY HUB</p><h1>Study smarter, together.</h1><p id="home-intro">Choose a course, practise with a quiz, then review your progress.</p><button id="onboarding-open" class="button button-outline" type="button" hidden>Getting started checklist</button><button id="home-guide-trigger" class="button button-primary" type="button">Take the full study hub tour</button></div><div class="banner-mark"><img src="icon-192.png" alt="METROS+ logo"></div></div>
   <section id="onboarding-panel" class="panel onboarding-panel hidden" hidden aria-labelledby="onboarding-heading">
     <div class="onboarding-heading"><div><p class="eyebrow">YOUR FIRST STEPS</p><h2 id="onboarding-heading">Getting started</h2><p id="onboarding-summary" class="muted"></p></div><button id="onboarding-dismiss" class="button button-outline" type="button">Hide guide</button></div>
     <div class="onboarding-progress" aria-hidden="true"><span id="onboarding-progress-bar"></span></div>
@@ -198,7 +202,7 @@
     <div class="home-profile-identity"><span id="home-profile-avatar" class="home-profile-avatar" aria-hidden="true"><span class="avatar-initials">S</span><img class="avatar-image hidden" alt=""></span><div><p class="eyebrow">YOUR STUDY PROFILE</p><h2 id="home-display-name">Student</h2><p id="home-class-name">Class / year not set</p></div></div>
     <div class="home-rank"><span>Leaderboard rank</span><strong id="home-leaderboard-rank">—</strong><small id="home-leaderboard-label">Overall verified scores</small></div>
   </section>
-  <section class="panel study-planner" data-home-section="tasks" data-member-only aria-labelledby="study-planner-heading">
+  <section id="home-study-tasks" class="panel study-planner" data-home-section="tasks" data-member-only aria-labelledby="study-planner-heading">
     <div class="study-planner-heading"><div><p class="eyebrow">YOUR NEXT STEPS</p><h2 id="study-planner-heading">Study task list</h2><p id="study-task-summary" class="muted">Plan a few focused tasks for your next study session.</p></div><button id="study-task-clear-completed" class="button button-outline hidden" type="button">Clear completed</button></div>
     <form id="study-task-form" class="study-task-form">
       <label for="study-task-title">Study task<input id="study-task-title" type="text" maxlength="120" required placeholder="e.g. Review upper limb anatomy"></label>
@@ -221,7 +225,7 @@
   <section class="panel recent-items-panel" data-home-section="recent" data-member-only aria-labelledby="recent-items-heading"><div class="leaderboard-heading"><div><h2 id="recent-items-heading">Pick up where you left off</h2><p class="muted">Reopen recently visited Google Forms and study resources. Google Forms answer drafts depend on the form owner's settings.</p></div></div><div id="recent-items-list" class="recent-items-list"><p class="muted">Your recent items will appear here as you study.</p></div><p id="recent-items-status" class="message" role="status" aria-live="polite"></p></section>
   <section id="home-leaderboard" class="panel home-leaderboard" data-home-section="leaderboard" data-member-only><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Rankings start after three opted-in students have verified scores; all eligible students are shown.</p></div><button class="button button-outline" type="button" data-go="progress">View all rankings</button></div><div id="home-leaderboard-content" class="home-leaderboard-list"><p class="muted loading-inline" aria-live="polite"><span class="refresh-spinner" aria-hidden="true"></span>Loading rankings…</p></div></section>
   <section id="home-courses-section" data-home-section="courses"><h2 class="section-heading">Your courses</h2><div id="course-grid" class="course-grid"></div></section>
-  <div class="two-column" data-home-section="quickstart"><article class="panel"><h3>Quick start</h3><p id="home-quickstart-text">Open a quiz or visit the resource library for notes, textbooks and selected video lessons.</p><button class="button button-primary" data-go="quizzes">Explore quizzes</button></article>
+  <div id="home-quickstart" class="two-column" data-home-section="quickstart"><article class="panel"><h3>Quick start</h3><p id="home-quickstart-text">Open a quiz or visit the resource library for notes, textbooks and selected video lessons.</p><button class="button button-primary" data-go="quizzes">Explore quizzes</button></article>
   <article class="panel"><h3>Your learning record</h3><p>Your personal scores are private. Only verified scores from the Google Forms integration count toward official group rankings.</p><button class="button button-outline" data-go="progress">View progress</button></article></div>
   <section class="panel ai-assistant-card" data-home-section="quickstart" data-member-only aria-labelledby="ai-assistant-heading"><div><p class="eyebrow">OPTIONAL AI STUDY SUPPORT</p><h2 id="ai-assistant-heading">Medical study assistant</h2><p>Opening the assistant costs 10 Gems once for this page session. It will never spend Gems automatically.</p></div><button id="ai-assistant-launch" class="button button-primary hidden" type="button">Open AI assistant · 10 Gems</button><p id="ai-assistant-status" class="message" role="status" aria-live="polite"></p></section>
   <button id="chat-launch" class="chat-launch" data-member-only type="button" aria-label="Open study-group chat" title="Study-group chat" aria-controls="group-chat-panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.6a2.5 2.5 0 0 1-1-1.9z"></path></svg></button>
@@ -247,14 +251,22 @@
     <p id="daily-question-section-status" class="field-help" role="status" aria-live="polite"></p>
     <button id="daily-question-open" class="button button-primary" type="button">Open today's question</button>
   </section>
+  <div class="workspace-tabs" role="tablist" aria-label="Class schedule sections">
+    <button id="class-tab-timetable" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="class-panel-timetable" data-view-group="classes" data-view-tab="timetable">Lecture timetable</button>
+    <button id="class-tab-exams" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="class-panel-exams" data-view-group="classes" data-view-tab="exams" tabindex="-1">Upcoming exams</button>
+  </div>
+  <section id="class-panel-timetable" class="workspace-tab-panel" role="tabpanel" aria-labelledby="class-tab-timetable" data-view-group="classes" data-view-panel="timetable">
   <section id="student-timetable-panel" class="panel timetable-panel"><div class="leaderboard-heading"><div><h2>Lecture timetable</h2><p id="timetable-date" class="muted"></p></div>
       <div id="class-notification-controls" class="class-notification-controls"><button id="enable-class-phone-notifications" class="button button-outline" type="button">Enable phone class alerts</button><p id="class-notification-status" class="field-help" role="status"></p></div>
     </div>
     <div id="timetable-day-tabs" class="day-tabs" role="tablist" aria-label="Weekday timetable"></div>
     <div id="class-timetable" class="class-timetable" aria-live="polite"></div>
   </section>
+  </section>
+  <section id="class-panel-exams" class="workspace-tab-panel hidden" role="tabpanel" aria-labelledby="class-tab-exams" data-view-group="classes" data-view-panel="exams" hidden>
   <section id="student-exam-panel" class="panel exam-panel"><div class="leaderboard-heading"><div><h2>Upcoming MB exams</h2><p>Exam dates and countdowns set by your administrator.</p></div></div>
     <div id="exam-list" class="exam-list" aria-live="polite"></div>
+  </section>
   </section>
 </section>
 
@@ -265,13 +277,13 @@
     <button class="quiz-category-tab" type="button" role="tab" aria-selected="false" data-quiz-category="mock-exams">Mock Examinations</button>
   </div>
   <p id="quiz-category-description" class="field-help">Available practice quizzes you have not completed yet.</p>
-  <div class="quiz-filters panel">
+  <details class="quiz-filter-details panel"><summary>Search and filter quizzes</summary><div class="quiz-filters">
     <label>Search quizzes<input id="quiz-search" type="search" placeholder="Search title, description or topic" autocomplete="off"></label>
     <label>Course<select id="quiz-course-filter"><option value="all">All courses</option></select></label>
     <label>Topic<select id="quiz-topic-filter"><option value="all">All topics</option></select></label>
     <label>Difficulty<select id="quiz-difficulty-filter"><option value="all">All difficulties</option><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
     <label class="check-label quiz-favorites-toggle" data-member-only><input id="quiz-favorites-only" type="checkbox"> Show favorites only</label>
-  </div>
+  </div></details>
   <p id="quiz-results-status" class="field-help" role="status" aria-live="polite"></p>
   <p id="quiz-metadata-warning" class="field-help hidden" role="status" aria-live="polite"></p>
   <p id="quiz-preference-status" class="message" role="status" aria-live="polite"></p>
@@ -279,8 +291,14 @@
 </section>
 
 <section id="page-progress" class="page hidden">
-  <div class="page-heading"><div><p class="eyebrow">KEEP MOVING FORWARD</p><h1>Results &amp; progress</h1><p id="progress-intro">Review your personal results and compare verified group performance.</p></div><div class="progress-heading-tools"><div id="streak-chip" class="streak-chip" data-member-only aria-label="Current study streak"><span class="streak-mascot streak-chip-mascot" data-streak-mascot aria-hidden="true">🐣</span><strong id="streak-chip-count">0</strong><small>day streak</small></div><button class="button button-outline" id="refresh-leaderboard" data-member-only type="button" aria-live="polite">Refresh ↻</button></div></div>
+  <div class="page-heading"><div><p class="eyebrow">KEEP MOVING FORWARD</p><h1>Results &amp; progress</h1><p id="progress-intro">Review your personal results and compare verified group performance.</p></div><div class="progress-heading-tools"><div id="streak-chip" class="streak-chip" data-member-only aria-label="Current study streak"><span class="streak-mascot streak-chip-mascot" data-streak-mascot aria-hidden="true">🐣</span><strong id="streak-chip-count">0</strong><small>day streak</small></div><button class="button button-outline hidden" id="refresh-leaderboard" data-member-only type="button" aria-live="polite">Refresh ↻</button></div></div>
   <div class="notice" id="progress-notice">Scores you enter manually are marked unverified and remain in your private record. Official leaderboards use verified Google Forms scores only.</div>
+  <div class="workspace-tabs" role="tablist" aria-label="Results and progress sections">
+    <button id="progress-tab-overview" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="progress-panel-overview" data-view-group="progress" data-view-tab="overview">Study overview</button>
+    <button id="progress-tab-results" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="progress-panel-results" data-view-group="progress" data-view-tab="results" tabindex="-1">My results</button>
+    <button id="progress-tab-group" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="progress-panel-group" data-view-group="progress" data-view-tab="group" tabindex="-1">Study group</button>
+  </div>
+  <section id="progress-panel-overview" class="workspace-tab-panel" role="tabpanel" aria-labelledby="progress-tab-overview" data-view-group="progress" data-view-panel="overview">
   <section id="streak-progress" class="panel streak-progress-panel" data-member-only aria-labelledby="streak-progress-heading">
     <div class="streak-progress-heading"><div><p class="eyebrow">YOUR STUDY HABIT</p><h2 id="streak-progress-heading">Daily study streak</h2><p id="streak-summary">Your consecutive days of returning to METROS Study Hub.</p></div><span class="streak-mascot streak-panel-mascot" data-streak-mascot aria-hidden="true">🐣</span></div>
     <div class="streak-progress-stats"><div><strong id="streak-current-count">0</strong><span>Current streak</span></div><div><strong id="streak-best-count">0</strong><span>Longest streak</span></div><div><strong id="streak-last-date">—</strong><span>Last visit</span></div></div>
@@ -309,6 +327,8 @@
     <p id="topic-analytics-status" class="message" role="status" aria-live="polite"></p>
     <div id="topic-analytics-list" class="topic-analytics-list"><p class="muted">Loading topic results…</p></div>
   </section>
+  </section>
+  <section id="progress-panel-results" class="workspace-tab-panel hidden" role="tabpanel" aria-labelledby="progress-tab-results" data-view-group="progress" data-view-panel="results" hidden>
   <div id="score-entry-panel" class="panel"><h2>Record a practice score</h2><p class="muted">Use this for personal tracking when a quiz is not connected to automatic score import.</p>
     <form id="score-form" class="score-form"><label>Course<select id="score-course" required></select></label><label>Quiz title<input id="score-title" required maxlength="140" placeholder="e.g. Cell Biology Test 1"></label>
     <label>Score earned<input id="score-earned" type="number" min="0" step="0.01" required></label><label>Total marks<input id="score-total" type="number" min="0.01" step="0.01" required></label><button class="button button-primary" type="submit">Save private score</button></form><p id="score-message" class="message" role="status"></p>
@@ -316,10 +336,13 @@
   <div id="stats-grid" class="stats-grid"></div>
   <div class="panel"><h2>My performance by course</h2><canvas id="performance-chart" height="120" aria-label="Performance chart"></canvas></div>
   <div class="panel progress-report-panel"><div class="leaderboard-heading"><div><h2>My recent results</h2><p class="muted">Download a spreadsheet or print your personal progress report.</p></div><div class="progress-report-actions"><button class="button button-outline" id="export-progress-csv" type="button">Download CSV</button><button class="button button-primary" id="print-progress-report" type="button">Print report</button></div></div><p id="progress-export-status" class="message" role="status" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Course</th><th>Quiz</th><th>Score</th><th>Status</th><th>Question review</th></tr></thead><tbody id="results-body"></tbody></table></div></div>
+  </section>
+  <section id="progress-panel-group" class="workspace-tab-panel hidden" role="tabpanel" aria-labelledby="progress-tab-group" data-view-group="progress" data-view-panel="group" hidden>
   <div id="leaderboard-panel" class="panel" data-member-only><div class="leaderboard-heading"><div><h2>Study-group leaderboard</h2><p class="muted">Students must opt in. Rankings start when three opted-in students have at least one verified attempt; all eligible students are ranked.</p></div></div>
     <div class="leaderboard-tabs"><button class="leaderboard-tab active" data-board="overall">Overall</button><button class="leaderboard-tab" data-board="courses">By course</button><button class="leaderboard-tab" data-board="weekly">This week</button><button class="leaderboard-tab" data-board="improved">Most improved</button><button class="leaderboard-tab" data-board="activity">Recent activity</button></div>
     <div id="leaderboard-content"><p class="muted loading-inline" aria-live="polite"><span class="refresh-spinner" aria-hidden="true"></span>Loading rankings…</p></div><div id="student-detail" class="student-detail hidden"></div>
   </div>
+  </section>
 </section>
 
 <section id="page-achievements" class="page hidden" data-member-only aria-labelledby="achievements-heading">
@@ -355,7 +378,7 @@
 </section>
 
 <section id="page-resources" class="page hidden" data-member-only><div class="page-heading"><div><p class="eyebrow">YOUR STUDY LIBRARY</p><h1>Study library</h1><p>Browse notes, video lessons, textbooks and references in separate tabs.</p></div></div>
-  <div class="resource-tabs profile-tabs" role="tablist" aria-label="Study library categories">
+  <div id="resource-tabs" class="resource-tabs profile-tabs" role="tablist" aria-label="Study library categories">
     <button class="profile-tab active" id="resource-tab-notes" type="button" role="tab" aria-selected="true" aria-controls="resource-list" data-resource-tab="note">Notes</button>
     <button class="profile-tab" id="resource-tab-videos" type="button" role="tab" aria-selected="false" aria-controls="resource-list" data-resource-tab="video">Videos</button>
     <button class="profile-tab" id="resource-tab-textbooks" type="button" role="tab" aria-selected="false" aria-controls="resource-list" data-resource-tab="textbook">Textbooks &amp; references</button>
@@ -577,7 +600,11 @@
     </section>
   </details>
   <details class="admin-section" open><summary>Class and exam timetables</summary>
-    <div class="admin-schedule-grid">
+    <div class="workspace-tabs" role="tablist" aria-label="Schedule management sections">
+      <button id="admin-schedule-tab-classes" class="workspace-tab active" type="button" role="tab" aria-selected="true" aria-controls="admin-schedule-panel-classes" data-view-group="admin-schedule" data-view-tab="classes">Class timetable</button>
+      <button id="admin-schedule-tab-exams" class="workspace-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-schedule-panel-exams" data-view-group="admin-schedule" data-view-tab="exams" tabindex="-1">Exam periods</button>
+    </div>
+    <section id="admin-schedule-panel-classes" class="workspace-tab-panel" role="tabpanel" aria-labelledby="admin-schedule-tab-classes" data-view-group="admin-schedule" data-view-panel="classes">
       <section class="panel admin-schedule-panel"><h2>Set up class timetable</h2><p>Add or edit a weekday lecture; students see the course, lecturer, and start/end status in Classes / exams.</p>
         <form id="admin-class-form" class="admin-schedule-form">
           <input id="admin-class-id" type="hidden">
@@ -590,6 +617,8 @@
           <div class="button-row"><button class="button button-primary" type="submit">Save class</button><button class="button button-light" id="admin-class-cancel" type="button">Clear</button></div>
         </form><p id="admin-class-message" class="message" role="status"></p><div id="admin-class-list" class="admin-list"></div>
       </section>
+    </section>
+    <section id="admin-schedule-panel-exams" class="workspace-tab-panel hidden" role="tabpanel" aria-labelledby="admin-schedule-tab-exams" data-view-group="admin-schedule" data-view-panel="exams" hidden>
       <section class="panel admin-schedule-panel"><h2>Set up MB exam periods</h2><p>Add the exam name, course, type, and start/end date and time.</p>
         <form id="admin-exam-form" class="admin-schedule-form">
           <input id="admin-exam-id" type="hidden">
@@ -601,7 +630,7 @@
           <div class="button-row"><button class="button button-primary" type="submit">Save exam</button><button class="button button-light" id="admin-exam-cancel" type="button">Clear</button></div>
         </form><p id="admin-exam-message" class="message" role="status"></p><div id="admin-exam-list" class="admin-list"></div>
       </section>
-    </div>
+    </section>
   </details>
   <details class="admin-section"><summary>Seasonal theme override</summary>
     <section class="panel seasonal-theme-admin">
@@ -655,7 +684,10 @@
         <div class="button-row daily-question-full-row"><button class="button button-primary" type="submit">Save daily question</button><button id="admin-daily-question-cancel" class="button button-light" type="button">Clear</button></div>
         <p id="admin-daily-question-message" class="message daily-question-full-row" role="status" aria-live="polite"></p>
       </form>
-      <div id="admin-daily-question-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Scheduled questions have not been loaded yet.</p></div>
+      <details class="admin-existing-items">
+        <summary>Scheduled questions <span id="admin-daily-question-count" aria-live="polite">Not loaded</span></summary>
+        <div id="admin-daily-question-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Scheduled questions have not been loaded yet.</p></div>
+      </details>
       <section class="daily-question-bank" aria-labelledby="daily-question-bank-heading">
         <h3 id="daily-question-bank-heading">Automatic question bank</h3>
         <p class="muted">When no date-specific question is scheduled, one enabled bank question is selected for each UTC day. The bank is shuffled without repeats until all enabled entries have been used, then it reshuffles and reuses them. Add, edit or delete bank entries here; changing a bank entry does not alter a copy already scheduled or answered.</p>
@@ -676,7 +708,10 @@
           <div class="button-row daily-question-full-row"><button class="button button-primary" type="submit">Save bank question</button><button id="admin-daily-question-bank-cancel" class="button button-light" type="button">Clear</button></div>
           <p id="admin-daily-question-bank-message" class="message daily-question-full-row" role="status" aria-live="polite"></p>
         </form>
-        <div id="admin-daily-question-bank-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Question bank has not been loaded yet.</p></div>
+        <details class="admin-existing-items">
+          <summary>Saved question bank entries <span id="admin-daily-question-bank-count" aria-live="polite">Not loaded</span></summary>
+          <div id="admin-daily-question-bank-list" class="admin-daily-question-list" aria-live="polite"><p class="muted">Question bank has not been loaded yet.</p></div>
+        </details>
       </section>
     </section>
   </details>
@@ -688,16 +723,18 @@
         <label id="admin-quiz-scheduled-wrap" class="hidden">Available from<input id="admin-quiz-scheduled-at" type="datetime-local"><span class="field-help">A published mock exam appears to students at this time. Leave blank to publish immediately.</span></label>
         <label>Quiz title<input id="admin-quiz-title" required maxlength="140"></label>
         <label>Description<textarea id="admin-quiz-description" rows="3" maxlength="500"></textarea></label>
-        <label>Hint Pass clue (optional)<textarea id="admin-quiz-hint" rows="3" maxlength="1000"></textarea><span class="field-help">Students with an unlocked quiz can reveal this clue by spending one Quiz Hint Pass. Keep questions and answers in Google Forms.</span></label>
-        <label>Topics (comma separated)<input id="admin-quiz-topics" maxlength="300" placeholder="e.g. Cell biology, membranes"></label>
-        <label>Question-topic mappings (optional)<textarea id="admin-quiz-question-topics" rows="4" maxlength="100000" placeholder="Paste the exact question, then | then one quiz topic. One mapping per line."></textarea><span class="field-help">For accurate topic charts, map each question from the Google Form to one topic listed above. Format: exact question text | topic. Example: Which organelle produces ATP? | Cell biology. Only tagged questions with marked answer points appear in topic results.</span></label>
-        <div class="quiz-preview-fields"><label>Question count (optional)<input id="admin-quiz-question-count" type="number" min="1" max="5000" step="1" placeholder="e.g. 20"></label>
-        <div class="duration-input-pair"><label for="admin-quiz-estimated-hours">Estimated hours (optional)<input id="admin-quiz-estimated-hours" type="number" min="0" max="10" step="1" placeholder="0"></label>
-        <label for="admin-quiz-estimated-minutes">Estimated minutes (optional)<input id="admin-quiz-estimated-minutes" type="number" min="0" max="59" step="1" placeholder="e.g. 30"></label></div></div>
-        <p class="field-help">Set hours and minutes together (up to 10 hours). The estimate appears in the student quiz preview.</p>
-        <label>Difficulty<select id="admin-quiz-difficulty"><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
         <label>Google Forms responder URL<input id="admin-quiz-url" type="url" required placeholder="https://docs.google.com/forms/..."></label>
-        <label>Google Form ID (for verified score import)<input id="admin-quiz-form-id" type="text" placeholder="Form ID from the form URL"></label>
+        <details class="admin-quiz-advanced"><summary>Optional quiz details</summary>
+          <label>Hint Pass clue<textarea id="admin-quiz-hint" rows="3" maxlength="1000"></textarea><span class="field-help">Students with an unlocked quiz can reveal this clue by spending one Quiz Hint Pass. Keep questions and answers in Google Forms.</span></label>
+          <label>Topics (comma separated)<input id="admin-quiz-topics" maxlength="300" placeholder="e.g. Cell biology, membranes"></label>
+          <label>Question-topic mappings<textarea id="admin-quiz-question-topics" rows="4" maxlength="100000" placeholder="Paste the exact question, then | then one quiz topic. One mapping per line."></textarea><span class="field-help">For accurate topic charts, map each question from the Google Form to one topic listed above. Format: exact question text | topic. Only tagged questions with marked answer points appear in topic results.</span></label>
+          <div class="quiz-preview-fields"><label>Question count<input id="admin-quiz-question-count" type="number" min="1" max="5000" step="1" placeholder="e.g. 20"></label>
+          <div class="duration-input-pair"><label for="admin-quiz-estimated-hours">Estimated hours<input id="admin-quiz-estimated-hours" type="number" min="0" max="10" step="1" placeholder="0"></label>
+          <label for="admin-quiz-estimated-minutes">Estimated minutes<input id="admin-quiz-estimated-minutes" type="number" min="0" max="59" step="1" placeholder="e.g. 30"></label></div></div>
+          <p class="field-help">Set hours and minutes together (up to 10 hours). The estimate appears in the student quiz preview.</p>
+          <label>Difficulty<select id="admin-quiz-difficulty"><option>Practice</option><option>Easy</option><option>Moderate</option><option>Difficult</option><option>Exam level</option></select></label>
+          <label>Google Form ID (for verified score import)<input id="admin-quiz-form-id" type="text" placeholder="Form ID from the form URL"></label>
+        </details>
         <label class="check-label"><input id="admin-quiz-published" type="checkbox"> Publish immediately</label>
         <div class="button-row"><button class="button button-primary" type="submit">Save quiz</button><button class="button button-light" type="button" id="admin-quiz-cancel">Clear</button></div><p id="admin-quiz-message" class="message" role="status"></p>
       </form>
@@ -720,8 +757,8 @@
       <button class="button button-primary" type="submit">Create selected quizzes</button><p id="bulk-quiz-message" class="message" role="status"></p>
     </form>
     <div class="admin-manage-grid">
-      <div class="panel admin-list-panel"><div class="leaderboard-heading"><div><h2>Manage quizzes</h2><p class="muted">Edit, publish/unpublish or delete quiz links.</p></div><button class="button button-outline" id="admin-refresh">Refresh lists ↻</button></div><div id="admin-quiz-list" class="admin-list"></div></div>
-      <div class="panel admin-list-panel"><h2>Manage resources</h2><p class="muted">Edit, publish/unpublish or delete learning resources.</p><div id="admin-resource-list" class="admin-list"></div></div>
+      <div class="panel admin-list-panel"><div class="leaderboard-heading"><div><h2>Manage quizzes</h2><p class="muted">Edit, publish/unpublish or delete quiz links.</p></div><button class="button button-outline" id="admin-refresh">Refresh lists ↻</button></div><details class="admin-existing-items"><summary>Existing quizzes <span id="admin-quiz-count" aria-live="polite">Not loaded</span></summary><div id="admin-quiz-list" class="admin-list"></div></details></div>
+      <div class="panel admin-list-panel"><h2>Manage resources</h2><p class="muted">Edit, publish/unpublish or delete learning resources.</p><details class="admin-existing-items"><summary>Existing resources <span id="admin-resource-count" aria-live="polite">Not loaded</span></summary><div id="admin-resource-list" class="admin-list"></div></details></div>
     </div>
   </details>
   <details class="admin-section"><summary>Student feedback</summary>

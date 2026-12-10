@@ -1,9 +1,10 @@
-const CACHE_NAME = "metros-study-hub-v58";
+const CACHE_NAME = "metros-study-hub-v65";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./guide-tour.js",
   "./shopCatalog.js",
   "./ethora-config.js",
   "./ethora-widget.js",
@@ -17,7 +18,9 @@ const APP_SHELL = [
 ];
 const EXTERNAL_APP_ASSETS = [
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-  "https://cdn.jsdelivr.net/npm/chart.js"
+  "https://cdn.jsdelivr.net/npm/chart.js",
+  "https://cdn.jsdelivr.net/npm/driver.js@latest/dist/driver.css",
+  "https://cdn.jsdelivr.net/npm/driver.js@latest/dist/driver.js.iife.js"
 ];
 
 function fetchWithTimeout(request, timeoutMs = 8000) {

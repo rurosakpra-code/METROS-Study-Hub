@@ -860,11 +860,111 @@ function completeOnboardingStep(step){
   if(!currentUser||onboardingProgress[step]===true)return;
   saveOnboardingProgress({[step]:true});
 }
+function guideTourContext(){
+  return{
+    userId:currentUser?.id||"",
+    role:currentProfileRole,
+    isAdmin,
+    gemsEnabled:currentProfileGemsEnabled,
+    features:{
+      quizzes:featureEnabled("quizzes"),
+      resources:featureEnabled("resources"),
+      classes:featureEnabled("classes"),
+      exams:featureEnabled("exams"),
+      dailyQuestion:featureEnabled("daily_question"),
+      leaderboards:featureEnabled("leaderboards"),
+      practiceScores:featureEnabled("practice_scores"),
+      announcements:featureEnabled("announcements"),
+      scheduleReminders:featureEnabled("schedule_reminders")
+    },
+    preferences:userPreferences
+  };
+}
+function prepareGuideTourStep(step){
+  if(step.page&&step.page!==activeAppPage()){
+    const previous=suppressAppHistory;
+    suppressAppHistory=true;
+    try{showPage(step.page,true)}finally{suppressAppHistory=previous}
+  }
+  if(step.adminTab)activateAdminTab(step.adminTab);
+  if(step.tabGroup)activateWorkspaceTab(step.tabGroup,step.tab);
+  if(step.scheduleView)setScheduleView(step.scheduleView);
+  if(step.plannerTab)document.querySelector(`[data-planner-tab="${step.plannerTab}"]`)?.click();
+  if(step.flashcardView)setFlashcardView(step.flashcardView);
+  if(step.resourceTab)document.querySelector(`[data-resource-tab="${step.resourceTab}"]`)?.click();
+  if(step.profileTab)document.querySelector(`[data-profile-tab="${step.profileTab}"]`)?.click();
+  if(step.action==="dark-mode"){
+    openSettings();
+    const appearance=[...$("settings-drawer").querySelectorAll(".settings-section")]
+      .find(section=>section.querySelector("summary")?.textContent.trim()==="Appearance");
+    if(appearance)appearance.open=true;
+  }else if($("settings-drawer").classList.contains("is-open"))closeSettings(false,false);
+  return Boolean(document.querySelector(step.element));
+}
+window.MetrosGuideApp={
+  getContext:guideTourContext,
+  prepare:prepareGuideTourStep,
+  showMessage:text=>message("onboarding-status",text,true)
+};
+window.MetrosGuideTour?.setOnStateChange(active=>{
+  const button=$("guide-mode-trigger");
+  button.textContent=active?"×":"?";
+  button.setAttribute("aria-label",active?"Exit Guide Mode":"Start Guide Mode");
+  button.title=active?"Exit the guided tour":"Start or restart the full study hub tour";
+  button.setAttribute("aria-pressed",String(active));
+  const homeTrigger=$("home-guide-trigger");
+  homeTrigger.textContent=active?"Exit Guide Mode":"Take the full study hub tour";
+  homeTrigger.setAttribute("aria-label",active?"Exit the guided tour":"Start the full study hub tour");
+});
+function startGuideMode({automatic=false}={}){
+  if(!currentUser||!window.MetrosGuideTour)return;
+  closeNavigation(false);
+  if(automatic)return window.MetrosGuideTour.resume(guideTourContext());
+  return window.MetrosGuideTour.toggle(guideTourContext());
+}
+$("guide-mode-trigger").addEventListener("click",()=>startGuideMode());
+function activateWorkspaceTab(group,tabName,{focus=false}={}){
+  const tabs=[...document.querySelectorAll("[data-view-group][data-view-tab]")].filter(tab=>tab.dataset.viewGroup===group);
+  const panels=[...document.querySelectorAll("[data-view-group][data-view-panel]")].filter(panel=>panel.dataset.viewGroup===group);
+  const selected=tabs.find(tab=>tab.dataset.viewTab===tabName);
+  if(!selected)return false;
+  tabs.forEach(tab=>{
+    const active=tab===selected;
+    tab.classList.toggle("active",active);
+    tab.setAttribute("aria-selected",String(active));
+    tab.tabIndex=active?0:-1;
+    if(active&&focus)tab.focus();
+  });
+  panels.forEach(panel=>{
+    const active=panel.dataset.viewPanel===tabName;
+    panel.hidden=!active;
+    panel.classList.toggle("hidden",!active);
+  });
+  if(group==="progress")$("refresh-leaderboard").classList.toggle("hidden",tabName!=="group");
+  return true;
+}
+document.addEventListener("click",event=>{
+  const tab=event.target.closest("[data-view-group][data-view-tab]");
+  if(tab)activateWorkspaceTab(tab.dataset.viewGroup,tab.dataset.viewTab);
+});
+document.addEventListener("keydown",event=>{
+  const current=event.target.closest("[data-view-group][data-view-tab]");
+  if(!current||!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+  const tabs=[...document.querySelectorAll("[data-view-group][data-view-tab]")]
+    .filter(tab=>tab.dataset.viewGroup===current.dataset.viewGroup&&!tab.hidden&&!tab.classList.contains("hidden"));
+  const index=tabs.indexOf(current);
+  if(index<0)return;
+  event.preventDefault();
+  const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:
+    (index+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+  activateWorkspaceTab(current.dataset.viewGroup,tabs[next].dataset.viewTab,{focus:true});
+});
 $("onboarding-dismiss").addEventListener("click",()=>saveOnboardingProgress({enabled:false,dismissed:true}));
 $("onboarding-open").addEventListener("click",()=>{
   const enabled=onboardingProgress.enabled!==true;
   saveOnboardingProgress({enabled,dismissed:!enabled});
 });
+$("home-guide-trigger").addEventListener("click",()=>startGuideMode());
 $("onboarding-steps").addEventListener("click",event=>{
   const taskButton=event.target.closest("[data-onboarding-task]");
   if(taskButton){showPage("home");$("study-task-title").focus();return}
@@ -2362,6 +2462,13 @@ function applyFeatureSettings(){
   document.querySelector('[data-page="classes"]').classList.toggle("hidden",!classesOn&&!examsOn);
   $("student-timetable-panel").classList.toggle("hidden",!classesOn);
   $("student-exam-panel").classList.toggle("hidden",!examsOn);
+  $("class-tab-timetable").classList.toggle("hidden",!classesOn);
+  $("class-tab-exams").classList.toggle("hidden",!examsOn);
+  const activeClassTab=document.querySelector('[data-view-group="classes"][aria-selected="true"]');
+  if(activeClassTab?.classList.contains("hidden"))activateWorkspaceTab("classes",classesOn?"timetable":"exams");
+  $("progress-tab-group").classList.toggle("hidden",currentProfileRole==="guest"||!featureEnabled("leaderboards"));
+  const activeProgressTab=document.querySelector('[data-view-group="progress"][aria-selected="true"]');
+  if(activeProgressTab?.classList.contains("hidden"))activateWorkspaceTab("progress","overview");
   $("course-grid").classList.toggle("hidden",!featureEnabled("quizzes"));
   document.querySelector('[data-go="quizzes"]').classList.toggle("hidden",!featureEnabled("quizzes"));
   $("chat-launch").classList.toggle("hidden",!featureEnabled("group_chat"));
@@ -3057,6 +3164,7 @@ function showPage(page,skipDataLoad=false){
   }
 }
 function signedOut(){
+  window.MetrosGuideTour?.close();
   clearAppHistoryState();
   setAppLoading(false);
   if(seasonalThemeRefreshTimer){clearInterval(seasonalThemeRefreshTimer);seasonalThemeRefreshTimer=null}
@@ -3173,6 +3281,8 @@ async function signedIn(user){
   setupResults.filter(result=>result.status==="rejected").forEach(result=>console.error("Could not finish account setup.",result.reason));
   const initialPage=getLastPage();
   showPage(initialPage,true);updateClassNotificationControls();
+  activateWorkspaceTab("classes",featureEnabled("classes")?"timetable":"exams");
+  activateWorkspaceTab("progress","overview");
   const leaderboardLoad=initialPage==="home"&&featureEnabled("leaderboards")?renderHomeLeaderboard():Promise.resolve();
   if(initialPage==="admin"&&isAdmin){
     try{await loadAdmin()}catch(error){console.error("Could not load the admin dashboard.",error)}
@@ -3191,7 +3301,10 @@ async function signedIn(user){
     });
   }
   if(currentUser?.id===user.id&&!isOfflineMode())void syncOfflineQueue();
-  if(currentUser?.id===user.id)setAppLoading(false);
+  if(currentUser?.id===user.id){
+    setAppLoading(false);
+    window.setTimeout(()=>startGuideMode({automatic:true}),850);
+  }
 }
 $("profile-shortcut").addEventListener("click",()=>showPage("profile"));
 async function checkAdmin(){
@@ -3993,24 +4106,22 @@ async function renderResources(){
   const visibleCourses=c==="all"?COURSES:[c];
   const card=entry=>{
     const r=entry.resource,validLink=entry.url&&(safeUrl(entry.url)||entry.cachedOffline===true);
+    const typeLabel=r.resource_type==="note"?"Notes":r.resource_type==="textbook"?"Textbook / reference":r.resource_type==="video"?"Video":"Other resource";
     const link=validLink?`<a class="button button-outline" href="${esc(entry.url)}" target="_blank" rel="noopener noreferrer" data-recent-kind="resource" data-recent-id="${esc(r.id)}"${r.storage_path?` data-cache-resource="${esc(r.id)}"`:""}>${r.storage_path?(entry.cachedOffline?"Open saved document ↗":"Download document ↗"):r.resource_type==="video"?"Watch video ↗":"Open resource ↗"}</a>`:`<p class="message ${isOfflineMode()?"":"error"}">${esc(entry.error||"Invalid resource URL")}</p>`;
-    return `<article class="content-card"><span class="tag">${esc(r.course)} • ${esc(r.resource_type)}</span><h4>${esc(r.title)}</h4><p>${esc(r.description||"")}</p><div class="resource-card-actions">${link}</div></article>`;
+    return `<details class="content-card resource-card"><summary><span class="tag">${esc(r.course)} • ${esc(typeLabel)}</span><h4>${esc(r.title)}</h4></summary><div class="resource-card-content"><p>${esc(r.description||"")}</p><div class="resource-card-actions">${link}</div></div></details>`;
   };
   $("resource-list").innerHTML=visibleCourses.map(course=>{
     const courseRows=entries.filter(entry=>entry.resource.course===course);
     const groups=[
-      ["note","Notes &amp; documents","No notes or documents yet."],
-      ["textbook","Textbooks &amp; references","No textbooks or references yet."],
-      ["video","Videos","No videos yet."],
-      ["other","Other resources","No other resources yet."]
+      ["note","Notes &amp; documents","No notes or documents yet.","note"],
+      ["textbook","Textbooks &amp; references","No textbooks or references yet.","textbook"],
+      ["video","Videos","No videos yet.","video"],
+      ["other","Other resources","No other resources yet.","resource"]
     ];
     return `<section class="course-resource-section"><h2>${esc(course)}</h2><div class="course-resource-columns">
-      ${groups.filter(([type])=>type===t).map(([type,heading,empty])=>{
+      ${groups.filter(([type])=>type===t).map(([type,heading,empty,countLabel])=>{
         const matching=courseRows.filter(entry=>entry.resource.resource_type===type);
-        if(type==="textbook"){
-          return `<details class="resource-group textbook-resource-group"><summary>${heading}<span>${matching.length} ${matching.length===1?"textbook":"textbooks"}</span></summary><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></details>`;
-        }
-        return `<div class="resource-group"><h3>${heading}</h3><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></div>`;
+        return `<div class="resource-group"><h3>${heading}</h3><p class="resource-group-count">${matching.length} ${countLabel}${matching.length===1?"":"s"}</p><div class="resource-group-cards">${matching.length?matching.map(card).join(""):`<p class="muted">${empty}</p>`}</div></div>`;
       }).join("")}
     </div></section>`;
   }).join("");
@@ -6322,15 +6433,18 @@ function clearAdminDailyQuestionForm(){
 async function loadAdminDailyQuestions(){
   if(!isAdmin)return;
   const list=$("admin-daily-question-list");
+  $("admin-daily-question-count").textContent="Loading…";
   list.innerHTML=loadingMessage("Loading scheduled questions…");
   const {data,error}=await db.rpc("admin_list_daily_questions");
   if(error){
     console.error("Could not load scheduled daily questions.",error);
+    $("admin-daily-question-count").textContent="Unavailable";
     list.innerHTML='<p class="muted">Scheduled questions could not be loaded.</p>';
     message("admin-daily-question-message",`Could not load scheduled questions: ${error.message}`,true);return;
   }
   const rows=Array.isArray(data)?data:[];
   adminDailyQuestions=rows;
+  $("admin-daily-question-count").textContent=`${rows.length} ${rows.length===1?"question":"questions"}`;
   if(!rows.length){list.innerHTML='<p class="muted">No daily questions have been scheduled.</p>';return}
   const today=utcDateKey();
   list.innerHTML=rows.map(row=>{
@@ -6339,7 +6453,7 @@ async function loadAdminDailyQuestions(){
     const actions=past||hasResponses
       ?`<span class="field-help">${past?"Past question · locked":`${Number(row.response_count)} response${Number(row.response_count)===1?"":"s"} · locked`}</span>`
       :`<button class="button button-outline" type="button" data-edit-daily-question="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question="${esc(row.id)}">Delete</button>`;
-    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}${row.source_bank_id?'<span class="tag">Bank pick</span>':""}<time>${esc(formatDate(`${row.question_date}T12:00:00Z`,{dateStyle:"medium",timeZone:"UTC"}))} UTC</time></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><small>${Number(row.response_count)||0} response${Number(row.response_count)===1?"":"s"}</small></div><div class="admin-actions">${actions}</div></article>`;
+    return `<details class="admin-daily-question-item"><summary><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}${row.source_bank_id?'<span class="tag">Bank pick</span>':""}<time>${esc(formatDate(`${row.question_date}T12:00:00Z`,{dateStyle:"medium",timeZone:"UTC"}))} UTC</time></div><h3>${esc(row.question)}</h3></summary><div class="admin-daily-question-content"><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><small>${Number(row.response_count)||0} response${Number(row.response_count)===1?"":"s"}</small><div class="admin-actions">${actions}</div></div></details>`;
   }).join("");
 }
 clearAdminDailyQuestionForm();
@@ -6421,19 +6535,22 @@ function configureDailyQuestionBankTopics(){
 async function loadAdminDailyQuestionBank(){
   if(!isAdmin)return;
   const list=$("admin-daily-question-bank-list");
+  $("admin-daily-question-bank-count").textContent="Loading…";
   list.innerHTML=loadingMessage("Loading question bank…");
   const {data,error}=await db.rpc("admin_list_daily_question_bank");
   if(error){
     console.error("Could not load the daily question bank.",error);
+    $("admin-daily-question-bank-count").textContent="Unavailable";
     list.innerHTML='<p class="muted">Question bank could not be loaded.</p>';
     message("admin-daily-question-bank-message",`Could not load the question bank: ${error.message}`,true);return;
   }
   adminDailyQuestionBank=Array.isArray(data)?data:[];
+  $("admin-daily-question-bank-count").textContent=`${adminDailyQuestionBank.length} ${adminDailyQuestionBank.length===1?"question":"questions"}`;
   if(!adminDailyQuestionBank.length){list.innerHTML='<p class="muted">No questions are in the bank.</p>';return}
   list.innerHTML=adminDailyQuestionBank.map(row=>{
     const options=["A","B","C","D"].map(key=>`<li><strong>${key}.</strong> ${esc(row.options?.[key]||"")}${row.correct_option===key?' <span class="status-pill status-published">Correct</span>':""}</li>`).join("");
     const enabled=Boolean(row.enabled);
-    return `<article class="admin-daily-question-item"><div><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}<span class="status-pill ${enabled?"status-published":"status-draft"}">${enabled?"Enabled":"Disabled"}</span></div><h3>${esc(row.question)}</h3><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p></div><div class="admin-actions"><button class="button button-outline" type="button" data-edit-daily-question-bank="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question-bank="${esc(row.id)}">Delete</button></div></article>`;
+    return `<details class="admin-daily-question-item"><summary><div class="admin-daily-question-meta"><span class="tag">${esc(row.course)}</span>${row.topic&&row.topic!==row.course?`<span class="tag">${esc(row.topic)}</span>`:""}<span class="status-pill ${enabled?"status-published":"status-draft"}">${enabled?"Enabled":"Disabled"}</span></div><h3>${esc(row.question)}</h3></summary><div class="admin-daily-question-content"><ol>${options}</ol><p>${esc(row.explanation||"No explanation provided.")}</p><div class="admin-actions"><button class="button button-outline" type="button" data-edit-daily-question-bank="${esc(row.id)}">Edit</button><button class="button button-light" type="button" data-delete-daily-question-bank="${esc(row.id)}">Delete</button></div></div></details>`;
   }).join("");
 }
 clearAdminDailyQuestionBankForm();
@@ -6502,9 +6619,17 @@ $("admin-daily-question-bank-list").addEventListener("click",async event=>{
 });
 async function loadAdminLists(){
   if(!isAdmin)return;
+  $("admin-quiz-count").textContent=$("admin-resource-count").textContent="Loading…";
   const [q,r]=await Promise.all([db.rpc("admin_list_quizzes"),db.from("resources").select("*").order("created_at",{ascending:false})]);
-  if(q.error||r.error){$("admin-quiz-list").textContent=$("admin-resource-list").textContent=(q.error||r.error).message;return}
+  if(q.error||r.error){
+    const error=(q.error||r.error).message;
+    $("admin-quiz-count").textContent=q.error?"Unavailable":"Not loaded";
+    $("admin-resource-count").textContent=r.error?"Unavailable":"Not loaded";
+    $("admin-quiz-list").textContent=$("admin-resource-list").textContent=error;return
+  }
   adminQuizzes=q.data||[];adminResources=r.data||[];
+  $("admin-quiz-count").textContent=`${adminQuizzes.length} ${adminQuizzes.length===1?"quiz":"quizzes"}`;
+  $("admin-resource-count").textContent=`${adminResources.length} ${adminResources.length===1?"resource":"resources"}`;
   const render=(row,type)=>{const location=type==="quiz"?row.google_form_url:row.storage_path?row.storage_path.split("/").pop():row.url;
     const quizType=row.is_mock_exam?"Course mock examination":"Practice quiz";
     const schedule=type==="quiz"&&row.scheduled_at?` • Opens ${esc(formatDateTime(row.scheduled_at))}`:"";
@@ -7308,6 +7433,7 @@ async function init(){
       if(session&&!currentUser)void signedIn(session.user);
       else if(!session&&currentUser)signedOut();
     }else if(event==="SIGNED_IN"&&session&&currentUser?.id!==session.user.id){
+      window.MetrosGuideTour?.close();
       resetSessionStartedAt(session.user.id);
       $("password-update-form").classList.add("hidden");$("auth-form").classList.remove("hidden");$("forgot-password").classList.remove("hidden");
       void signedIn(session.user);

@@ -1,10 +1,13 @@
 {
-  "name": "metros-workspace",
+  "name": "metros-study-hub",
   "version": "1.0.0",
   "private": true,
+  "description": "METROS Study Hub static application",
   "scripts": {
-    "start": "npm --prefix \"./MedStudy_Hub_Final\" start",
-    "check": "npm --prefix \"./MedStudy_Hub_Final\" run check",
-    "install-app": "npm --prefix \"./MedStudy_Hub_Final\" install"
+    "start": "npx http-server . -p 4173 -c-1",
+    "check": "node --check app.js && node --check guide-tour.js && node --check service-worker.js && node --check shopCatalog.js && node --check ethora-config.js && node --check ethora-widget.js"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
   }
 }
