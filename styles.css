@@ -1546,3 +1546,103 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .app-refresh-button{flex:0 0 auto;width:32px;height:32px;margin-left:auto;margin-right:12px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--teal);font-size:21px;line-height:1}
 .app-refresh-button:hover{background:var(--mint)}
 body.theme-dark .app-refresh-button{background:#17242c;border-color:#394b55;color:var(--teal)}
+
+.welcome-actions{display:flex;align-items:stretch;gap:8px;margin-top:8px}
+.welcome-actions .button{min-width:0;margin:0;line-height:1.35;overflow-wrap:anywhere}
+.leaderboard-person{max-width:100%;min-width:0;vertical-align:top}
+.leaderboard-person-copy{min-width:0;max-width:100%}
+.leaderboard-person-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 5px;min-width:0;max-width:100%}
+.leaderboard-person-heading .student-name{min-width:0}
+.leaderboard-person-heading .leaderboard-you{flex:0 0 auto;white-space:nowrap}
+.leaderboard-person-copy small,.leaderboard-person-copy .student-name,.leaderboard-person-copy b{
+  max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35
+}
+.leaderboard-person-copy .leaderboard-xp{display:flex;flex-wrap:wrap;gap:0 5px}
+.leaderboard-person-copy .leaderboard-xp span{white-space:normal;overflow-wrap:anywhere}
+.home-leader-name{min-width:0;max-width:100%}
+.home-leader-name strong,.home-leader-name small{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.profile-hero-level{width:fit-content;justify-content:center;line-height:1.4;overflow-wrap:anywhere}
+.profile-level-heading{flex-wrap:wrap}
+.profile-level-heading h2{flex:1 1 200px;min-width:0}
+.profile-level-heading>strong{max-width:100%;overflow-wrap:anywhere}
+.achievement-progress-label{align-items:flex-start;flex-wrap:wrap}
+.achievement-progress-label>span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.achievement-progress-label>span:last-child{margin-left:auto;text-align:right}
+.public-profile-identity-copy .public-profile-level-title{overflow-wrap:anywhere;line-height:1.4}
+.public-profile-stats article{min-width:0}
+.public-profile-stats article span,.public-profile-stats article small{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .topbar{
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+    grid-template-areas:"menu brand brand brand brand brand refresh settings" "notify profile profile profile gems gems logout logout";
+    min-height:0;gap:7px 4px;padding:9px 12px
+  }
+  .topbar .mobile-menu-toggle{grid-area:menu;justify-self:center}
+  .topbar .brand{grid-area:brand;width:100%;min-width:0;max-width:none}
+  .topbar .app-refresh-button{grid-area:refresh;justify-self:center;margin:0}
+  .topbar .user-tools{display:contents}
+  .topbar #notification-wrap{grid-area:notify;justify-self:center}
+  .topbar #profile-shortcut{grid-area:profile;justify-self:center;max-width:100%}
+  .topbar #guide-mode-trigger{display:none}
+  .topbar #settings-toggle{grid-area:settings;justify-self:center}
+  .topbar .gem-balance-control{grid-area:gems;justify-self:center}
+  .topbar #logout-btn{grid-area:logout;justify-self:center}
+  .welcome-actions{gap:7px}
+  .welcome-actions .button{flex:1 1 0;padding:10px 8px;font-size:clamp(11px,3vw,13px)}
+  #leaderboard-content .table-wrap th,#leaderboard-content .table-wrap td{white-space:normal;overflow-wrap:anywhere}
+  .course-board li{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+  .topbar{
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-areas:"menu brand brand brand refresh settings" "notify profile profile profile profile profile" "gems gems gems logout logout logout"
+  }
+}
+@media(max-width:650px){
+  #leaderboard-content .table-wrap{overflow-x:visible}
+  #leaderboard-content .leaderboard-ranking-table,
+  #leaderboard-content .leaderboard-improved-table,
+  #leaderboard-content .leaderboard-activity-table{display:block;width:100%;min-width:0}
+  #leaderboard-content .leaderboard-ranking-table thead,
+  #leaderboard-content .leaderboard-improved-table thead,
+  #leaderboard-content .leaderboard-activity-table thead{
+    position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+  }
+  #leaderboard-content .leaderboard-ranking-table tbody,
+  #leaderboard-content .leaderboard-improved-table tbody,
+  #leaderboard-content .leaderboard-activity-table tbody{display:grid;gap:8px}
+  #leaderboard-content .leaderboard-ranking-table tr,
+  #leaderboard-content .leaderboard-improved-table tr,
+  #leaderboard-content .leaderboard-activity-table tr{
+    display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:2px 9px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:11px
+  }
+  #leaderboard-content .leaderboard-ranking-table td,
+  #leaderboard-content .leaderboard-improved-table td,
+  #leaderboard-content .leaderboard-activity-table td{
+    min-width:0;padding:4px 0;border:0;white-space:normal;overflow-wrap:anywhere;vertical-align:top
+  }
+  #leaderboard-content .leaderboard-ranking-table .leaderboard-rank-cell,
+  #leaderboard-content .leaderboard-improved-table .leaderboard-rank-cell{
+    grid-column:1;grid-row:1 / span 6;justify-self:center;padding-top:7px
+  }
+  #leaderboard-content .leaderboard-ranking-table .leaderboard-student-cell,
+  #leaderboard-content .leaderboard-improved-table .leaderboard-student-cell{
+    grid-column:2;grid-row:1
+  }
+  #leaderboard-content .leaderboard-ranking-table td[data-label],
+  #leaderboard-content .leaderboard-improved-table td[data-label]{
+    grid-column:2;display:grid;grid-template-columns:minmax(88px,.45fr) minmax(0,1fr);gap:8px
+  }
+  #leaderboard-content .leaderboard-ranking-table td[data-label]::before,
+  #leaderboard-content .leaderboard-improved-table td[data-label]::before,
+  #leaderboard-content .leaderboard-activity-table td[data-label]::before{
+    content:attr(data-label);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase
+  }
+  #leaderboard-content .leaderboard-ranking-table .leaderboard-rank-cell::before,
+  #leaderboard-content .leaderboard-improved-table .leaderboard-rank-cell::before{content:none}
+  #leaderboard-content .leaderboard-activity-table tr{grid-template-columns:minmax(0,1fr)}
+  #leaderboard-content .leaderboard-activity-table td{grid-column:1;display:grid;grid-template-columns:minmax(72px,.35fr) minmax(0,1fr);gap:8px}
+  #leaderboard-content .leaderboard-activity-table .leaderboard-student-cell{display:block}
+  #leaderboard-content .leaderboard-activity-table .leaderboard-student-cell::before{display:block;margin-bottom:3px}
+}

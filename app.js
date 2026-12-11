@@ -6001,17 +6001,18 @@ $("refresh-leaderboard").onclick=refreshLeaderboard;
 async function getView(view){const {data,error}=await db.from(view).select("*");if(error)throw error;return data||[]}
 function rankingTable(rows,scoreKey="average_percentage"){
   if(!rows.length)return '<p class="muted">No rankings yet. At least three opted-in students need a verified score before rankings appear.</p>';
-  return `<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Average / change</th><th>Quizzes</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${i+1}"><td><span class="rank-medal${i>=3?" ordinal-rank":""}" aria-label="Rank ${i+1}">${i===0?"🏆":medal(i+1)}</span></td><td>${leaderboardPerson(r)}</td><td>${Number(r[scoreKey]||0).toFixed(1)}%</td><td>${r.quiz_count??r.current_quiz_count??"—"}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="leaderboard-ranking-table"><thead><tr><th>Rank</th><th>Student</th><th>Average / change</th><th>Quizzes</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${i+1}"><td class="leaderboard-rank-cell"><span class="rank-medal${i>=3?" ordinal-rank":""}" aria-label="Rank ${i+1}">${i===0?"🏆":medal(i+1)}</span></td><td class="leaderboard-student-cell">${leaderboardPerson(r)}</td><td data-label="Average / change">${Number(r[scoreKey]||0).toFixed(1)}%</td><td data-label="Quizzes">${r.quiz_count??r.current_quiz_count??"—"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function leaderboardPerson(row){
   const profile=publicProfileVisuals.get(row.user_id);
   const title=avatarTitle(profile);
-  return `<span class="leaderboard-person">${avatarMarkup(row.display_name,row.user_id,"leader-avatar",profile)}<span class="leaderboard-person-copy"><button class="student-name" type="button">${esc(row.display_name)}</button>${row.user_id===currentUser?.id?' <b>(you)</b>':""}${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}${leaderboardProgress(profile)}</span></span>`;
+  const youLabel=row.user_id===currentUser?.id?'<b class="leaderboard-you">(you)</b>':"";
+  return `<span class="leaderboard-person">${avatarMarkup(row.display_name,row.user_id,"leader-avatar",profile)}<span class="leaderboard-person-copy"><span class="leaderboard-person-heading"><button class="student-name" type="button">${esc(row.display_name)}</button>${youLabel}</span>${title?`<small style="--title-color:${esc(title.color||"var(--teal)")}">${esc(title.symbol||"")} ${esc(title.name)}</small>`:""}${leaderboardProgress(profile)}</span></span>`;
 }
 function leaderboardProgress(profile){
   if(!profile)return "";
   const level=Math.max(1,Number(profile.level)||1),xp=Math.max(0,Number(profile.xp)||0);
-  return `<small class="leaderboard-xp">Level ${level} · ${levelTitleFor(level)} · ${xp.toLocaleString()} XP</small>`;
+  return `<small class="leaderboard-xp"><span>Level ${level} ·</span><span>${esc(levelTitleFor(level))} ·</span><span>${xp.toLocaleString()} XP</span></small>`;
 }
 async function hydratePublicProfileVisuals(rows){
   if(currentProfileRole==="guest")return;
@@ -6087,12 +6088,12 @@ async function buildLeaderboardMarkup(board){
   if(board==="improved"){
     const rows=(await getView("most_improved_leaderboard")).sort((a,b)=>b.improvement_percentage_points-a.improvement_percentage_points);
     await hydratePublicProfileVisuals(rows);
-    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student</th><th>Previous avg.</th><th>Current avg.</th><th>Improvement</th></tr></thead><tbody>${rows.map((r,index)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><td><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span></td><td>${leaderboardPerson(r)}</td><td>${Number(r.previous_average).toFixed(1)}%</td><td>${Number(r.current_average).toFixed(1)}%</td><td>+${Number(r.improvement_percentage_points).toFixed(1)} points</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">Not enough verified results in both seven-day periods yet.</p>';
+    return rows.length?`<div class="table-wrap"><table class="leaderboard-improved-table"><thead><tr><th>Rank</th><th>Student</th><th>Previous avg.</th><th>Current avg.</th><th>Improvement</th></tr></thead><tbody>${rows.map((r,index)=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}" data-public-rank="${index+1}"><td class="leaderboard-rank-cell"><span class="rank-medal${index>=3?" ordinal-rank":""}" aria-label="Rank ${index+1}">${medal(index+1)}</span></td><td class="leaderboard-student-cell">${leaderboardPerson(r)}</td><td data-label="Previous avg.">${Number(r.previous_average).toFixed(1)}%</td><td data-label="Current avg.">${Number(r.current_average).toFixed(1)}%</td><td data-label="Improvement">+${Number(r.improvement_percentage_points).toFixed(1)} points</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">Not enough verified results in both seven-day periods yet.</p>';
   }
   if(board==="activity"){
     const rows=await getView("recent_group_activity");
     await hydratePublicProfileVisuals(rows);
-    return rows.length?`<div class="table-wrap"><table><thead><tr><th>Student</th><th>Course</th><th>Quiz</th><th>Result</th><th>Date</th></tr></thead><tbody>${rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20).map(r=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}"><td>${leaderboardPerson(r)}</td><td>${esc(r.course)}</td><td>${esc(r.quiz_title)}</td><td>${Number(r.percentage).toFixed(1)}%</td><td>${esc(formatDate(r.created_at))}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No recent verified activity.</p>';
+    return rows.length?`<div class="table-wrap"><table class="leaderboard-activity-table"><thead><tr><th>Student</th><th>Course</th><th>Quiz</th><th>Result</th><th>Date</th></tr></thead><tbody>${rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20).map(r=>`<tr class="leaderboard-member-row" data-public-profile="${esc(r.user_id)}"><td class="leaderboard-student-cell" data-label="Student">${leaderboardPerson(r)}</td><td data-label="Course">${esc(r.course)}</td><td data-label="Quiz">${esc(r.quiz_title)}</td><td data-label="Result">${Number(r.percentage).toFixed(1)}%</td><td data-label="Date">${esc(formatDate(r.created_at))}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">No recent verified activity.</p>';
   }
   throw new Error("Unknown leaderboard section.");
 }
