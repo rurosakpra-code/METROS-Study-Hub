@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v66";
+const CACHE_NAME = "metros-study-hub-v67";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -50,7 +50,7 @@ self.addEventListener("install", event => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
       try {
-        const request = new Request(asset.request, { signal: controller.signal });
+        const request = new Request(asset.request, { signal: controller.signal, cache: "reload" });
         const response = await fetch(request);
         if (response.ok) await cache.put(asset.key, response);
       } catch (error) {
