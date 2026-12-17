@@ -5479,14 +5479,14 @@ function renderGemsShop(){
     const equipKey=item.slot||(item.category==="themes"?"theme":item.category==="frames"?"frame":item.category);
     const owned=unlocked.has(item.id),isEquipped=equipped[equipKey]===item.id||equipped[item.category]===item.id||equipped[item.id]===true;
     const unavailable=item.available===false;
-    return `<article class="shop-item rarity-${esc(String(item.rarity).toLowerCase())}${isEquipped?" is-equipped":""}">
+    return `<article class="shop-item${item.category==="boosters"?" shop-item-booster":""} rarity-${esc(String(item.rarity).toLowerCase())}${isEquipped?" is-equipped":""}">
       ${shopPreview(item,equipKey,equipped)}
       <div class="shop-item-copy"><div class="shop-item-labels"><span class="rarity-label">${esc(item.rarity)}</span>${isEquipped?'<span class="equipped-label">EQUIPPED</span>':""}</div><h3>${esc(item.name)}</h3><p>${esc(item.description||"A cosmetic for your study profile.")}</p></div>
       <div class="shop-actions">
       ${item.category!=="boosters"?`<button class="button button-light" type="button" data-shop-preview="${esc(item.id)}">Preview · 10 sec</button>`:""}
       ${unavailable?`<button class="button button-outline" type="button" disabled>Coming soon</button>`:
       owned?`<button class="button ${isEquipped?"button-primary":"button-outline"}" type="button" data-shop-toggle="${esc(item.id)}">${isEquipped?"Equipped":"Equip"}</button>`:
-      `<button class="button button-primary" type="button" data-shop-buy="${esc(item.id)}" ${currentProfileRole==="guest"?"disabled":""}>Buy · ${item.price} Gems</button>`}
+      `<button class="button ${item.category==="boosters"?"button-outline":"button-primary"}" type="button" data-shop-buy="${esc(item.id)}" ${currentProfileRole==="guest"?"disabled":""}>Buy · ${item.price} Gems</button>`}
       </div></article>`;
   }).join("")||'<p class="muted">No items match this filter.</p>';
 }

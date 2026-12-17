@@ -1,4 +1,4 @@
-const CACHE_NAME = "metros-study-hub-v67";
+const CACHE_NAME = "metros-study-hub-v68";
 const APP_SHELL = [
   "./",
   "./index.html",
