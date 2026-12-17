@@ -1469,7 +1469,7 @@ function updateStreakMascots(days,selection=userPreferences.streakMascot){
   });
   return mascot;
 }
-function showStreakCelebration(shouldShow,wasReset=false){
+function showStreakCelebration(shouldShow,wasReset=false,canRestore=wasReset){
   if(!shouldShow||!currentUser)return false;
   if(!seasonalThemeSettingReady||streakCheckPending||(seasonalCelebrationPending&&activeSeasonalTheme())){
     streakCelebrationPending=true;streakCelebrationPendingReset=wasReset;
@@ -1497,7 +1497,7 @@ function showStreakCelebration(shouldShow,wasReset=false){
   $("streak-modal-count").textContent="0";
   $("streak-modal-status").textContent=studyStreak.syncStatus;
   const restore=$("restore-streak-gems");
-  if(restore)restore.classList.toggle("hidden",!wasReset);
+  if(restore)restore.classList.toggle("hidden",!wasReset||!canRestore);
   const modal=$("streak-modal"),modalMascot=modal.querySelector("[data-streak-mascot]");
   modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");document.body.classList.add("dialog-open");
   pushAppOverlayHistory("streak");
@@ -1598,7 +1598,7 @@ function recordLocalStudyDay(){
     else{reset=(Number(previous.current)||0)>0;current=1}
   }
   longest=Math.max(longest,current);
-  try{localStorage.setItem(key,JSON.stringify({current,longest,lastActiveDate:today}))}
+  try{localStorage.setItem(key,JSON.stringify({current,longest,lastActiveDate:today,syncSource:"local"}))}
   catch(error){storageAvailable=false;console.warn("Could not save the local study streak.",error)}
   return {current,longest,lastActiveDate:today,shouldShow,streakReset:reset,storageAvailable};
 }
@@ -1617,9 +1617,12 @@ async function loadStudyStreak(){
       lastActiveDate:row.last_active_date||null,freezeUsed:!!row.freeze_used,syncStatus:"Synced across your devices."
     };
     let alreadyWelcomedToday=false;
-    try{alreadyWelcomedToday=JSON.parse(localStorage.getItem(studyStreakCacheKey())||"null")?.lastActiveDate===studyStreak.lastActiveDate}
+    try{
+      const cachedStreak=JSON.parse(localStorage.getItem(studyStreakCacheKey())||"null");
+      alreadyWelcomedToday=cachedStreak?.lastActiveDate===studyStreak.lastActiveDate&&cachedStreak?.syncSource!=="local";
+    }
     catch(storageError){console.warn("Could not check the local streak welcome state.",storageError)}
-    try{localStorage.setItem(studyStreakCacheKey(),JSON.stringify({current:studyStreak.current,longest:studyStreak.longest,lastActiveDate:studyStreak.lastActiveDate}))}
+    try{localStorage.setItem(studyStreakCacheKey(),JSON.stringify({current:studyStreak.current,longest:studyStreak.longest,lastActiveDate:studyStreak.lastActiveDate,syncSource:"cloud"}))}
     catch(storageError){console.warn("Could not cache the study streak.",storageError)}
     renderStudyStreak();showStreakCelebration(!!row.should_show&&!alreadyWelcomedToday,!!row.streak_reset);
   }catch(error){
@@ -1632,7 +1635,7 @@ async function loadStudyStreak(){
       ?"Run the latest schema.sql to enable cross-device streaks."
       :"Cloud sync failed: "+error.message;
     studyStreak={current:local.current,longest:local.longest,lastActiveDate:local.lastActiveDate,freezeUsed:false,syncStatus:`This streak is stored on this browser only. ${syncMessage}`};
-    renderStudyStreak();showStreakCelebration(local.shouldShow,local.streakReset);
+    renderStudyStreak();showStreakCelebration(local.shouldShow,local.streakReset,false);
   }finally{if(currentUser?.id===userId){streakCheckPending=false;flushQueuedLiveNotices();maybeOpenNextAutomaticPopup()}}
 }
 function loadSentPhoneAlertIds(){
@@ -2727,12 +2730,20 @@ $("focus-floating-pause").addEventListener("click",pauseFocusTimer);
 $("focus-floating-reset").addEventListener("click",resetFocusTimer);
 $("focus-floating-exit").addEventListener("click",()=>$("focus-floating-bar").classList.remove("is-active"));
 $("restore-streak-gems").addEventListener("click",async()=>{
-  if(!currentUser||currentProfileRole==="guest")return;
-  const {error}=await db.rpc("restore_streak",{p_cost:50,p_time_zone:userPreferences.timeZone});
-  if(error){message("streak-modal-status",error.message,true);return}
-  message("streak-modal-status","Streak restored.");
-  $("restore-streak-gems").classList.add("hidden");
-  await Promise.all([loadStudyStreak(),loadGemsProfile()]);
+  const button=$("restore-streak-gems");
+  if(!currentUser||currentProfileRole==="guest"||button.disabled)return;
+  button.disabled=true;button.textContent="Restoring…";
+  try{
+    const {error}=await db.rpc("restore_streak",{p_cost:500,p_time_zone:userPreferences.timeZone});
+    if(error)throw error;
+    message("streak-modal-status","Streak restored.");
+    button.classList.add("hidden");
+    await Promise.all([loadStudyStreak(),loadGemsProfile()]);
+  }catch(error){
+    message("streak-modal-status",`Could not restore your streak: ${error.message}`,true);
+  }finally{
+    button.disabled=false;button.textContent="Restore streak with 500 gems";
+  }
 });
 $("streak-sound-test").addEventListener("click",()=>{void playStreakSound()});
 $("streak-sound-save").addEventListener("click",async()=>{

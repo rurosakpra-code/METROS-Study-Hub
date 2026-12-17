@@ -381,7 +381,7 @@ window.SHOP_CATALOG = [
   {id:"title-clinical-scholar",category:"frames",slot:"title",rarity:"Epic",name:"Clinical Scholar",price:420,symbol:"📚",color:"#5361b4",description:"Show Clinical Scholar beneath your name."},
   {id:"title-future-consultant",category:"frames",slot:"title",rarity:"Legendary",name:"Future Consultant",price:850,symbol:"🏅",color:"#9a711c",description:"Show Future Consultant beneath your name."},
 
-  {id:"streak-shield",category:"boosters",rarity:"Epic",name:"One-Day Streak Freeze",price:300,symbol:"🛡️",description:"Adds one freeze to your inventory. It automatically protects one missed day between check-ins; multiple missed days still break a streak.",available:true},
+  {id:"streak-shield",category:"boosters",rarity:"Epic",name:"One-Day Streak Freeze",price:1000,symbol:"🛡️",description:"Adds one freeze to your inventory. It automatically protects one missed day between check-ins; multiple missed days still break a streak.",available:true},
   {id:"double-xp",category:"boosters",rarity:"Rare",name:"48-Hour Double XP Token",price:200,symbol:"⚡",description:"Activate a token to double all XP rewards awarded by the Hub for 48 hours.",available:true},
   {id:"hint-pass",category:"boosters",rarity:"Starter",name:"Quiz Hint Pass",price:75,symbol:"💡",description:"Spend one pass to reveal an admin-authored hint for a quiz you have unlocked. Quiz questions remain in Google Forms.",available:true},
   {id:"pomodoro-chimes",category:"boosters",slot:"chime",rarity:"Rare",name:"Custom Pomodoro Chime Pack",price:180,symbol:"🔔",description:"A bright three-note bell plays when your focus session or break ends."}
