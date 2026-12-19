@@ -5651,7 +5651,7 @@ function compressProfilePhoto(file){
         resolve(blob);
       },"image/webp",.82);
     };
-    image.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error("The selected image could not be read. Try another image."))};
+    image.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error("This browser could not read the selected image. If it is an iPhone HEIC/HEIF photo, export or share it as JPEG and try again."))};
     image.src=objectUrl;
   });
 }
@@ -5724,8 +5724,10 @@ $("profile-picture").addEventListener("change",async event=>{
   if(currentProfileRole==="guest"){event.target.value="";return}
   const file=event.target.files?.[0];
   if(!file)return;
-  if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)){
-    message("profile-photo-message","Choose a PNG, JPEG, WebP or GIF image.",true);event.target.value="";return;
+  const extension=(file.name.split(".").pop()||"").toLowerCase();
+  if(!["image/png","image/jpeg","image/webp","image/gif","image/heic","image/heif"].includes(file.type)
+    &&!["png","jpg","jpeg","webp","gif","heic","heif"].includes(extension)){
+    message("profile-photo-message","Choose a PNG, JPEG, WebP, GIF, HEIC or HEIF image.",true);event.target.value="";return;
   }
   if(file.size>PROFILE_PHOTO_MAX_INPUT_BYTES){
     message("profile-photo-message","Choose an image smaller than 10 MB.",true);event.target.value="";return;
