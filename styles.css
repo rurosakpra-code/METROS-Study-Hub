@@ -1286,6 +1286,10 @@ body.theme-dark .shop-avatar-preview{
   .ai-assistant-card .button{justify-self:start}
   .ai-assistant-card #ai-assistant-status{grid-column:auto}
 }
+@media(min-width:761px) and (max-width:1100px){
+  .ai-assistant-card{grid-template-columns:1fr}
+  .ai-assistant-card .button{justify-self:start}
+}
 @media(max-width:420px){
   .gem-balance-control{min-height:36px}
   .gem-balance-button{min-height:34px;padding:0 7px}
