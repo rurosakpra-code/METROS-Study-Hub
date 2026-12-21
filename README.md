@@ -83,6 +83,58 @@ The Google Apps Script sends scored form submissions, including each graded ques
 
 # STEP-BY-STEP SETUP
 
+## 3D anatomy parts explorer
+
+The Anatomy Explorer is a tab alongside the timetable and flashcards on the **Study tools** page. It uses Google's lightweight `<model-viewer>` web component, loaded on first use; no Three.js or npm installation is needed. Selecting a part replaces the previous model. Missing local files no longer trigger an automatic download of the unrelated astronaut sample; the viewer reports the expected path and offers the sample only as an explicit demo.
+
+### Finding anatomy models and labels
+
+The project does **not** include anatomy model files yet. The initial delay was caused by each selected part pointing to a missing local `.glb`, then automatically downloading the much larger astronaut demo; the loader also stayed visible for an extra 1.4 seconds after successful loads. The demo is now opt-in and the artificial delay has been removed. A real anatomy model will load only after you place its file at the path shown in the catalog.
+
+Free starting points:
+
+- [NIH 3D](https://3d.nih.gov/discover) has biomedical models and accepts `.glb` uploads. Search for a structure, open its entry, and check that entry's download formats, license and attribution instructions before reusing it.
+- [Z-Anatomy human model](https://github.com/Z-Anatomy/Models-of-human-anatomy) is a detailed, named Blender anatomy atlas that can help with structure names and labels. It is not a ready-made set of small GLBs: open/export the structures you need with free [Blender](https://www.blender.org/). Review its [license and attribution notes](https://raw.githubusercontent.com/Z-Anatomy/Models-of-human-anatomy/master/Readme.md); it is CC BY-SA 4.0, includes sources with their own terms, and derivatives must keep the required attribution/share-alike terms.
+- [BodyParts3D downloads](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html) are another segmented anatomy source. Follow its attribution and CC BY-SA 2.1 Japan terms for any reused/modified files.
+
+For each downloaded model, confirm its license permits your intended use and retain the creator, source URL, license and attribution in your teaching materials. Do not assume that “free to download” means unrestricted redistribution.
+
+### Model folder layout
+
+The catalog now represents all **52 requested atlas parts** while preserving the original 26 catalog entries and all existing hotspot items; 41 missing atlas IDs were appended. The final file has 67 unique parts because the original catalog also contains additional limb bones. New atlas entries use the requested schema (`latinName`, `region`, `bloodSupply`, `innervation`, `clinicalNote`, and `relatedPartIds`). For the 11 overlapping atlas IDs, the existing name, overview, hotspot contents, quiz data, and other custom fields remain unchanged; their `modelUrl` was aligned to the requested atlas folder.
+
+The app is plain static HTML served from the project root (not a framework build that copies `public/`). Place files physically in `public/models/`; catalog `modelUrl` values stay in the requested `models/<region>/<id>.glb` form, and the explorer maps atlas entries to the physical `public/models/` path. Example:
+
+```text
+public/models/
+  head-neck/brain.glb
+  head-neck/brain-ventricles.glb
+  thorax/heart.glb
+  abdomen/nephron.glb
+  pelvis/pelvic-floor.glb
+  upper-limb/shoulder-joint.glb
+  lower-limb/hip-joint.glb
+  integumentary/skin-layers.glb
+```
+
+The seven region folders have been created with `.gitkeep` files. Add the remaining GLBs beside these examples; filenames and directories follow each entry's `modelUrl`. Existing non-atlas parts keep their original paths.
+
+The region and system filters are generated from the dataset. Existing entries continue to use `category`; atlas entries use `region`. Both fields feed the named top-level part groups, so entries such as the Brachial Plexus appear under **Upper Limb** rather than an unnamed group. `system` values are tokenized, so the nephron can be filtered as both **Urinary** and **Microscopic**. Systems include the new **Integumentary** option. Use `region` for the major body region and `system` for the relevant system(s).
+
+The view selector provides anterior, posterior, left/right lateral, superior and inferior camera angles. These assume GLBs use +Y up, +Z anterior and +X anatomical left. Starter hotspot labels have `position: null` and `normal: null` until a real model is added and the points are verified; those placeholders are intentionally not rendered as pins. Place and verify every hotspot against the exact GLB before using it for teaching. Quiz Me now requires at least four structures with verified position and normal coordinates; it explains when a part is not ready instead of showing an unmarked question. Only three atlas entries currently meet that coordinate threshold. The anatomy module validates required atlas fields and related IDs before rendering.
+
+The **Optional authoring tools** panel is collapsed by default for student use. Teachers/content editors can open it to create a temporary hotspot and copy its JSON into the matching entry. Mesh inspection works best when exported glTF nodes/materials have descriptive names. Use `materialName` on a hotspot when you want its layer controls to target a known material; `pronunciation` can override browser speech. `iosSrc` is optional for an iOS-specific Quick Look model.
+
+### Anatomy Admin Studio
+
+Open **Admin dashboard → Anatomy Admin Studio** to manage the 52 atlas entries. Its shared 3D viewer moves into the admin tab for previewing and returns to Study Tools when you leave the tab. **Check model files** sends lightweight `HEAD` requests to the expected local paths or configured URLs and reports uploaded files, working URLs, missing files, demo fallback use, and checks that the browser or server could not complete. A missing model is not silently replaced by the demo.
+
+Choose a part and drop a `.glb` onto its row (or choose a file) to preview it without changing the catalog. In browsers supporting the File System Access API, select the project's `public/models/` folder and choose **Save preview GLB to folder**; the folder permission is explicitly granted by the user. Otherwise, download the preview and move it to the displayed expected path. The catalog paths and saved filenames are generated from each part's existing `modelUrl`.
+
+To use a hosted model instead of storing a large GLB in the repository, enter its public HTTPS `.glb` URL and choose **Check URL & Preview**. A successful `HEAD` check marks the part **URL Ready**, loads it in the viewer, and stores the URL in the part record for JSON export. The hosting service must allow browser CORS access; a link that opens in a new tab may still be unusable by the 3D viewer if CORS is blocked. Use only a public, stable URL: model URLs are included in the exported client-side JSON and are visible to site visitors. You can also enter a project-relative `models/<region>/<id>.glb` path. Saving a preview file into `public/models/` switches that part back to its local catalog path.
+
+The editor updates the selected atlas entry's Latin name, camera orbit, blood supply, innervation, clinical note, and hotspots in memory. To place or reposition a hotspot, select or create one, click **Set position from model**, then click the loaded model surface. Save the hotspot after its title and detail are filled in. Use **Download Updated anatomyParts.json** to save the complete catalog (or choose a destination directly in supported browsers), and **Copy Single Part JSON** to copy just the selected record. Changes are not persisted until you save/export the JSON. Hotspot coordinates must be checked against the exact model and are not medical validation.
+
 ## Guest and Member access
 
 Each registered profile is assigned `role = 'member'` by default. An administrator can open **Admin dashboard → Users and website activity**, select **Guest** in a user's role selector, and optionally toggle Gems. Guest mode sets `gems_enabled = false` automatically. Role changes take effect in the user's interface the next time they sign in. Disabled Gems block purchases, spending, and achievement Gem claims; an administrator can re-enable Gems after changing the account back to Member.

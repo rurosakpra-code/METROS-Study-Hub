@@ -1,9 +1,12 @@
-const CACHE_NAME = "metros-study-hub-v70";
+const CACHE_NAME = "metros-study-hub-v85";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./anatomy-explorer.js",
+  "./anatomy-explorer.css",
+  "./anatomyParts.json",
   "./guide-tour.js",
   "./shopCatalog.js",
   "./ethora-config.js",

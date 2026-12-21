@@ -1,0 +1,181 @@
+.anatomy-explorer{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+.anatomy-menu,.anatomy-workspace,.anatomy-info-card,.anatomy-label-card{min-width:0;background:var(--white,#fff);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 22px rgba(26,55,73,.05)}
+.anatomy-workspace button,.anatomy-admin-studio button{min-height:40px}
+.anatomy-menu{position:sticky;top:18px;overflow:hidden}
+.anatomy-menu>summary{display:list-item;padding:12px 16px;color:var(--teal-dark);font-weight:700;cursor:pointer}
+.anatomy-menu-content{padding:18px}
+.anatomy-field{margin:0 0 14px}
+.anatomy-field input,.anatomy-field select{min-height:40px;margin-top:7px}
+.anatomy-part-list{display:grid;gap:5px;max-height:min(65vh,650px);overflow-y:auto}
+.anatomy-region-group,.anatomy-subgroup{min-width:0}
+.anatomy-region-group>summary,.anatomy-subgroup>summary{padding:9px 10px;border-radius:8px;color:var(--teal-dark);font-size:13px;font-weight:700;cursor:pointer}
+.anatomy-region-group>summary{background:var(--theme-soft,#e4f4f2)}
+.anatomy-subgroup>summary{padding:7px 10px;color:var(--muted);font-size:12px}
+.anatomy-region-group[open]>.anatomy-subgroup{margin:4px 0 4px 9px}
+.anatomy-subgroup .anatomy-part-row{margin-left:8px}
+.anatomy-part-row{display:flex;align-items:center;gap:4px}
+.anatomy-part-row .anatomy-part-option{flex:1;min-width:0}
+.anatomy-part-pronounce{flex:0 0 40px!important;width:40px!important;height:40px!important}
+.anatomy-part-option{min-height:40px;padding:10px 11px;text-align:left;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font-weight:650}
+.anatomy-part-option small{display:block;margin-top:3px;color:var(--muted);font-size:11px;font-weight:500}
+.anatomy-part-option:hover,.anatomy-part-option[aria-current="true"]{border-color:var(--theme-border,#d8ecea);background:var(--theme-soft,#e4f4f2);color:var(--teal-dark)}
+.anatomy-workspace{padding:14px}
+.anatomy-toolbar{position:absolute;z-index:3;inset:12px 12px auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0;padding:0;pointer-events:none}
+.anatomy-toolbar-side{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:7px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.92);box-shadow:0 6px 22px rgba(26,55,73,.16);backdrop-filter:blur(10px);pointer-events:auto}
+.anatomy-toolbar-right{align-items:flex-end}
+.anatomy-toolbar-tools{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.anatomy-toolbar-center{position:absolute;top:0;left:50%;display:flex;align-items:center;gap:8px;padding:7px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 6px 22px rgba(26,55,73,.16);backdrop-filter:blur(10px);transform:translateX(-50%);pointer-events:auto}
+.anatomy-toolbar.is-collapsed .anatomy-toolbar-tools{display:none}
+.anatomy-toolbar.is-collapsed .anatomy-toolbar-right{display:none}
+.anatomy-toolbar.is-collapsed .anatomy-toolbar-center{display:none}
+.anatomy-toolbar-toggle svg{transition:transform 160ms ease}
+.anatomy-toolbar-toggle[aria-expanded="false"] svg{transform:rotate(180deg)}
+.anatomy-fullscreen-exit{display:none}
+.anatomy-fullscreen-enter{display:block}
+.anatomy-icon-button[data-fullscreen="true"] .anatomy-fullscreen-enter{display:none}
+.anatomy-icon-button[data-fullscreen="true"] .anatomy-fullscreen-exit{display:block}
+.anatomy-toolbar .button,.anatomy-label-card .button{padding:9px 12px}
+.anatomy-icon-button{display:inline-grid;flex:0 0 40px;place-items:center;width:40px;height:40px;padding:7px!important}
+.anatomy-icon-button svg,.anatomy-view-control svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.anatomy-icon-button[aria-pressed="true"]{background:var(--mint);color:var(--teal-dark)}
+.anatomy-icon-button[data-labels-visible="true"] .anatomy-eye-slash{display:none}
+.anatomy-view-control{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted)}
+.anatomy-view-control svg{flex:0 0 20px}
+.anatomy-view-control select{width:auto;min-width:118px;margin:0;padding:8px 10px;font-size:12px}
+.anatomy-opacity-control{display:flex;width:40px;height:78px;align-items:center;justify-content:center;margin:0;padding:0}
+.anatomy-opacity-control input{width:40px;height:74px;margin:0;accent-color:var(--teal);writing-mode:vertical-lr;direction:rtl}
+.anatomy-lighting-control{margin:0}
+.anatomy-lighting-control select{width:152px;height:40px;margin:0;padding:7px 8px;font-size:12px}
+.anatomy-stage{position:relative;min-height:440px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:radial-gradient(ellipse at 50% 42%,#edf6f6 0%,#f8fafb 62%,#eef3f6 100%)}
+.anatomy-stage[data-lighting="contrast"]{background:radial-gradient(ellipse at 50% 42%,#26323c 0%,#111820 72%,#080d12 100%)}
+.anatomy-stage:fullscreen,.anatomy-stage:-webkit-full-screen{width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;border:0;border-radius:0}
+.anatomy-stage:fullscreen .anatomy-model-slot,.anatomy-stage:-webkit-full-screen .anatomy-model-slot,.anatomy-stage:fullscreen .anatomy-model-slot model-viewer,.anatomy-stage:-webkit-full-screen .anatomy-model-slot model-viewer{min-height:100vh;min-height:100dvh}
+.anatomy-model-slot,.anatomy-model-slot model-viewer{position:absolute;inset:0;width:100%;height:100%;min-height:440px}
+.anatomy-model-slot{overflow:hidden;border-radius:inherit}
+.anatomy-model-slot model-viewer{--poster-color:transparent;background:transparent;touch-action:pan-y}
+.anatomy-model-slot model-viewer{transition:opacity 240ms ease}
+.anatomy-model-slot model-viewer.anatomy-model-loading{opacity:0}
+.anatomy-ar-button{position:absolute;right:14px;bottom:14px;padding:9px 13px;border:0;border-radius:9px;background:#087f8c;color:white;font:inherit;font-weight:700;box-shadow:0 3px 14px rgba(20,43,58,.2)}
+.anatomy-loader{position:absolute;z-index:2;left:50%;bottom:16px;display:grid;gap:7px;width:min(340px,calc(100% - 32px));padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.92);color:var(--ink);font-size:12px;transform:translateX(-50%);pointer-events:none}
+.anatomy-loader[hidden]{display:none!important}
+.anatomy-loader progress{width:100%;height:5px;accent-color:var(--teal)}
+.anatomy-loader [hidden]{display:none!important}
+.anatomy-loader button{justify-self:start;padding:7px 10px;font-size:12px;pointer-events:auto}
+.anatomy-hotspot{min-height:40px;max-width:180px;padding:7px 10px;border:1px solid rgba(8,127,140,.18);border-radius:999px;background:rgba(255,255,255,.96);color:var(--ink);box-shadow:0 3px 14px rgba(20,43,58,.15);font-size:12px;font-weight:700;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:anywhere;transform:translateY(-50%)}
+.anatomy-hotspot::before{content:"";position:absolute;left:50%;bottom:-7px;width:9px;height:9px;border-radius:50%;background:var(--teal);transform:translateX(-50%)}
+.anatomy-hotspot[hidden]{display:none}
+.anatomy-admin-hotspot-preview{border-color:#5168cf;background:rgba(239,242,255,.97);color:#293b91;pointer-events:none}
+.anatomy-quiz-highlight{display:grid;width:40px;height:40px;max-width:none;place-items:center;padding:0;border:3px solid #fff;background:#e14a4a;color:#fff;box-shadow:0 0 0 8px rgba(225,74,74,.25),0 0 24px rgba(225,74,74,.8);font-size:19px;transform:translate(-50%,-50%);pointer-events:none}
+.anatomy-quiz-highlight::before{display:none}
+.anatomy-tour-bar{position:absolute;z-index:2;right:16px;bottom:16px;left:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.94);box-shadow:0 5px 20px rgba(26,55,73,.16);backdrop-filter:blur(8px)}
+.anatomy-tour-bar[hidden],.anatomy-quiz-panel[hidden],.anatomy-layer-actions[hidden]{display:none}
+.anatomy-tour-copy{display:grid;min-width:0;gap:2px}
+.anatomy-tour-copy span{overflow:hidden;color:var(--muted);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.anatomy-tour-copy strong{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.anatomy-tour-bar .button{padding:8px 11px}
+.anatomy-stage:has(.anatomy-tour-bar:not([hidden])) .anatomy-loader{bottom:94px}
+.anatomy-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.anatomy-info-card,.anatomy-label-card{padding:18px}
+.anatomy-info-card .eyebrow{margin:0 0 8px}
+.anatomy-part-heading{display:flex;align-items:center;gap:6px}
+.anatomy-part-heading h2{flex:1}
+.anatomy-inspection{display:grid;gap:7px}
+.anatomy-inspection-heading{display:flex;align-items:center;gap:8px}
+.anatomy-inspection-heading strong{flex:1}
+.anatomy-inspection>p{margin:0;color:var(--muted);line-height:1.55}
+.anatomy-source-links{margin:10px 0;color:var(--muted);font-size:12px}
+.anatomy-source-links summary{font-weight:700;cursor:pointer}
+.anatomy-source-links ul{display:grid;gap:6px;margin:8px 0 0;padding-left:20px;line-height:1.5}
+.anatomy-source-links a{color:var(--teal-dark);font-weight:650}
+.anatomy-audio-status,.anatomy-layer-status,.anatomy-study-note-status{min-height:1em;margin:5px 0;color:var(--muted);font-size:11px;line-height:1.4}
+.anatomy-layer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.anatomy-layer-actions button{padding:7px 10px}
+.anatomy-layer-status{flex:1 0 100%;margin:0}
+.anatomy-note-field{display:grid;gap:6px;margin-top:14px;font-size:12px;font-weight:700}
+.anatomy-note-field textarea{width:100%;min-height:62px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--white,#fff);color:var(--ink);font:inherit;font-weight:400;resize:vertical}
+.anatomy-study-note-status.error,.anatomy-audio-status.error{color:#a33131}
+.anatomy-quiz-panel{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--theme-soft,#e4f4f2)}
+.anatomy-quiz-heading{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.anatomy-quiz-heading span{color:var(--muted)}
+.anatomy-quiz-panel>p{font-size:13px;line-height:1.5}
+.anatomy-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.anatomy-quiz-options .button{text-align:left}
+.anatomy-quiz-options .is-correct{border-color:#20885c;background:#e2f5eb;color:#12643f}
+.anatomy-quiz-options .is-incorrect{border-color:#be4949;background:#fff0f0;color:#9e3030}
+.anatomy-quiz-feedback{margin-bottom:8px;font-weight:650}
+.anatomy-quiz-next{margin-top:6px}
+.anatomy-stage[data-lighting="contrast"] .anatomy-loader{border-color:#46545e;background:rgba(15,22,29,.92);color:#fff}
+.anatomy-info-card h2,.anatomy-label-card h2{margin:0 0 8px;font-size:19px}
+.anatomy-info-card>p:last-child,.anatomy-label-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
+.anatomy-inspection{margin-top:12px;padding:10px 12px;border-left:3px solid var(--teal);border-radius:5px;background:var(--theme-soft,#e4f4f2);font-size:13px}
+.anatomy-label-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.anatomy-label-heading p{max-width:360px}
+.anatomy-label-card>details>summary{color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+.anatomy-label-card>details[open]>summary{margin-bottom:14px;color:var(--teal-dark)}
+.anatomy-label-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.anatomy-label-status{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.anatomy-label-status.error{color:#a33131}
+.anatomy-add-mode .anatomy-model-slot model-viewer{cursor:crosshair}
+.anatomy-menu-content .anatomy-empty{padding:10px;color:var(--muted);font-size:12px}
+body.theme-dark .anatomy-menu,body.theme-dark .anatomy-workspace,body.theme-dark .anatomy-info-card,body.theme-dark .anatomy-label-card{background:#17242c;border-color:var(--line)}
+body.theme-dark .anatomy-stage{background:radial-gradient(ellipse at 50% 42%,#263940 0%,#1a2a31 70%,#152229 100%)}
+body.theme-dark .anatomy-loader{background:rgba(23,36,44,.95)}
+body.theme-dark .anatomy-toolbar-side,body.theme-dark .anatomy-toolbar-center{background:rgba(23,36,44,.94)}
+body.theme-dark .anatomy-hotspot{background:rgba(23,36,44,.96);color:var(--ink)}
+.anatomy-admin-studio{display:grid;gap:14px;margin-top:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--white,#fff);box-shadow:0 6px 22px rgba(26,55,73,.05)}
+.anatomy-admin-studio[hidden]{display:none!important}
+.anatomy-admin-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.anatomy-admin-header h2{margin:0 0 5px;font-size:20px}
+.anatomy-admin-header p:last-child{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.anatomy-admin-summary{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--theme-soft,#e4f4f2)}
+.anatomy-admin-summary>strong{flex:1 1 220px;align-self:center;color:var(--teal-dark);font-size:14px}
+.anatomy-admin-summary label,.anatomy-admin-fields label,.anatomy-admin-hotspots>label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
+.anatomy-admin-summary select,.anatomy-admin-url-field input,.anatomy-admin-fields input,.anatomy-admin-fields textarea,.anatomy-admin-hotspots input,.anatomy-admin-hotspots select,.anatomy-admin-hotspots textarea{width:100%;min-height:40px;margin:0;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--white,#fff);color:var(--ink);font:inherit;font-size:12px}
+.anatomy-admin-summary select{min-width:145px}
+.anatomy-admin-url-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;margin:0 0 12px}
+.anatomy-admin-url-field{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
+.anatomy-admin-url-field small{font-size:10px;font-weight:500;line-height:1.4}
+.anatomy-admin-message{min-height:1.4em;margin:0;color:var(--muted);font-size:12px}
+.anatomy-admin-message.is-error{color:#a33131}
+.anatomy-admin-grid{display:grid;grid-template-columns:minmax(230px,.72fr) minmax(0,1.55fr);gap:14px;align-items:start}
+.anatomy-admin-list-panel,.anatomy-admin-editor{min-width:0;padding:14px;border:1px solid var(--line);border-radius:11px}
+.anatomy-admin-preview{min-width:0;margin:0 0 12px}
+.anatomy-admin-preview .anatomy-stage{min-height:400px}
+.anatomy-admin-studio #anatomy-mobile-menu,.anatomy-admin-studio #anatomy-quiz-toggle{display:none!important}
+.anatomy-admin-list-panel h3,.anatomy-admin-editor h3{margin:0 0 10px;font-size:16px}
+.anatomy-admin-parts{display:grid;gap:6px;max-height:520px;overflow:auto}
+.anatomy-admin-part{display:flex;align-items:center;gap:8px;min-width:0;padding:6px;border:1px solid var(--line);border-radius:9px;transition:border-color 120ms ease,background 120ms ease}
+.anatomy-admin-part.is-selected{border-color:var(--teal);background:var(--theme-soft,#e4f4f2)}
+.anatomy-admin-part.is-drop-target{border:2px dashed var(--teal);background:#e2f5eb}
+.anatomy-admin-part-select{display:grid;flex:1;min-width:0;min-height:40px;gap:3px;padding:4px 5px;border:0;background:transparent;color:var(--ink);text-align:left}
+.anatomy-admin-part-select strong,.anatomy-admin-part-select small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anatomy-admin-part-select strong{font-size:12px}
+.anatomy-admin-part-select small{color:var(--muted);font-size:10px}
+.anatomy-admin-badge{flex:0 0 auto;padding:4px 7px;border-radius:999px;background:#edf0f2;color:#56616a;font-size:10px;font-weight:700}
+.anatomy-admin-badge-ready{background:#e1f4e8;color:#17633a}
+.anatomy-admin-badge-linked{background:#e1f4e8;color:#17633a}
+.anatomy-admin-badge-fallback,.anatomy-admin-badge-missing{background:#fff0d6;color:#80520a}
+.anatomy-admin-badge-preview{background:#e5e9ff;color:#3947a0}
+.anatomy-admin-badge-error{background:#fde5e5;color:#922e2e}
+.anatomy-admin-badge-checking{background:#e8f1f7;color:#46616f}
+.anatomy-admin-model-path{overflow-wrap:anywhere;margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.45}
+.anatomy-admin-model-actions,.anatomy-admin-hotspot-actions,.anatomy-admin-export{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.anatomy-admin-model-actions .button,.anatomy-admin-hotspot-actions .button,.anatomy-admin-export .button,.anatomy-admin-summary .button{padding:8px 10px;font-size:11px}
+.anatomy-admin-file-label{display:inline-flex;min-height:40px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--teal-dark);font-size:11px;font-weight:700;cursor:pointer}
+.anatomy-admin-file-label input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.anatomy-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.anatomy-admin-fields .anatomy-admin-wide{grid-column:1/-1}
+.anatomy-admin-fields textarea,.anatomy-admin-hotspots textarea{resize:vertical;min-height:54px}
+.anatomy-admin-hotspots{display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px}
+.anatomy-admin-hotspots h4{margin:0;font-size:14px}
+.anatomy-admin-coordinate{margin:0;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+.anatomy-admin-coordinate output{color:var(--ink);font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.anatomy-admin-empty{margin:0;padding:12px;color:var(--muted);font-size:12px}
+body.theme-dark .anatomy-admin-studio,body.theme-dark .anatomy-admin-list-panel,body.theme-dark .anatomy-admin-editor{background:#17242c;border-color:var(--line)}
+body.theme-dark .anatomy-admin-summary{background:#20343d}
+body.theme-dark .anatomy-admin-part.is-drop-target{background:#203b30}
+@media(max-width:850px){.anatomy-explorer{grid-template-columns:1fr}.anatomy-menu{position:static}.anatomy-menu:not([open]) .anatomy-menu-content{display:none}.anatomy-menu-content{padding:14px 16px}.anatomy-part-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:230px}}
+@media(max-width:850px){.anatomy-admin-grid{grid-template-columns:1fr}.anatomy-admin-parts{max-height:320px}}
+@media(max-width:620px){.anatomy-workspace{padding:10px}.anatomy-toolbar{inset:8px 8px auto}.anatomy-toolbar-side{margin-top:54px;gap:4px;padding:5px}.anatomy-toolbar-tools{gap:4px}.anatomy-toolbar-center{top:0;width:100%;max-width:360px;box-sizing:border-box;gap:5px;padding:4px}.anatomy-toolbar-center .anatomy-view-control,.anatomy-toolbar-center .anatomy-lighting-control{flex:1;min-width:0}.anatomy-toolbar-center .anatomy-view-control svg{display:none}.anatomy-toolbar-center .anatomy-view-control select,.anatomy-toolbar-center .anatomy-lighting-control select{width:100%;min-width:0;height:40px;margin:0;padding:5px 7px;font-size:11px}.anatomy-toolbar .anatomy-icon-button{flex-basis:40px;width:40px;height:40px}.anatomy-opacity-control{height:68px}.anatomy-opacity-control input{height:64px}.anatomy-stage,.anatomy-model-slot,.anatomy-model-slot model-viewer{min-height:340px}.anatomy-tour-bar{right:8px;bottom:8px;left:8px;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:7px}.anatomy-tour-bar .anatomy-pronounce-button{display:none}.anatomy-tour-bar .button{padding:7px 8px;font-size:12px}.anatomy-detail-grid{grid-template-columns:1fr}.anatomy-label-heading{align-items:flex-start}.anatomy-part-list{grid-template-columns:1fr}.anatomy-quiz-options{grid-template-columns:1fr}.anatomy-admin-studio{padding:12px}.anatomy-admin-header{gap:8px}.anatomy-admin-header h2{font-size:17px}.anatomy-admin-summary{align-items:stretch}.anatomy-admin-summary>strong{flex-basis:100%}.anatomy-admin-summary label{flex:1 1 140px}.anatomy-admin-url-row{grid-template-columns:1fr}.anatomy-admin-fields{grid-template-columns:1fr}.anatomy-admin-fields .anatomy-admin-wide{grid-column:auto}.anatomy-admin-part{align-items:flex-start;flex-wrap:wrap}.anatomy-admin-part-select{flex-basis:100%}.anatomy-admin-badge{margin-left:4px}}
+@media(prefers-reduced-motion:reduce){.anatomy-model-slot model-viewer{transition:none}}
+@media(max-width:620px){.anatomy-stage{overflow:visible;margin-bottom:64px}.anatomy-tour-bar{bottom:-60px}.anatomy-stage:has(.anatomy-tour-bar:not([hidden])) .anatomy-loader{bottom:16px}.anatomy-stage:fullscreen,.anatomy-stage:-webkit-full-screen{margin-bottom:0}.anatomy-stage:fullscreen .anatomy-tour-bar,.anatomy-stage:-webkit-full-screen .anatomy-tour-bar{bottom:8px}}

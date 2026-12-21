@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="METROS Study Hub — collaborative medical learning and progress tracking">
   <meta name="theme-color" content="#f5f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -404,13 +404,14 @@
 </section>
 
 <section id="page-study-tools" class="page hidden" data-member-only aria-labelledby="study-tools-heading">
-  <div class="page-heading"><div><p class="eyebrow">PERSONAL STUDY SYSTEM</p><h1 id="study-tools-heading">Study tools</h1><p>Plan your study week and build custom revision flashcards.</p></div></div>
+  <div class="page-heading"><div><p class="eyebrow">PERSONAL STUDY SYSTEM</p><h1 id="study-tools-heading">Study tools</h1><p>Plan your study week, create revision flashcards and explore anatomy in 3D.</p></div></div>
   <section class="panel study-planner-section" id="study-planner-section">
     <div class="profile-tabs" role="tablist" aria-label="Study tool">
-      <button class="profile-tab active" type="button" data-planner-tab="schedule">Study timetable</button>
-      <button class="profile-tab" type="button" data-planner-tab="flashcards">Flashcards</button>
+      <button class="profile-tab active" id="planner-tab-schedule" type="button" role="tab" aria-selected="true" aria-controls="planner-schedule" data-planner-tab="schedule">Study timetable</button>
+      <button class="profile-tab" id="planner-tab-flashcards" type="button" role="tab" aria-selected="false" aria-controls="planner-flashcards" data-planner-tab="flashcards">Flashcards</button>
+      <button class="profile-tab" id="planner-tab-anatomy" type="button" role="tab" aria-selected="false" aria-controls="planner-anatomy" data-planner-tab="anatomy">Anatomy explorer</button>
     </div>
-    <div id="planner-schedule" class="planner-tab-panel">
+    <div id="planner-schedule" class="planner-tab-panel" role="tabpanel" aria-labelledby="planner-tab-schedule">
       <div class="profile-tabs study-planner-subtabs" role="tablist" aria-label="Timetable sections">
         <button class="profile-tab active" type="button" data-schedule-view="create" aria-selected="true">Create timetable</button>
         <button class="profile-tab" type="button" data-schedule-view="view" aria-selected="false">My timetable</button>
@@ -437,7 +438,7 @@
       </div>
       <p id="study-schedule-status" class="message" role="status" aria-live="polite"></p>
     </div>
-    <div id="planner-flashcards" class="planner-tab-panel hidden" hidden>
+    <div id="planner-flashcards" class="planner-tab-panel hidden" hidden role="tabpanel" aria-labelledby="planner-tab-flashcards">
       <div class="profile-tabs study-planner-subtabs" role="tablist" aria-label="Flashcard sections">
         <button class="profile-tab active" type="button" data-flashcard-view="create" aria-selected="true">Create flashcards</button>
         <button class="profile-tab" type="button" data-flashcard-view="my" aria-selected="false">My flashcards</button>
@@ -472,6 +473,156 @@
         <div id="flashcard-study-studio" class="flashcard-studio hidden"></div>
       </section>
     </div>
+    <section id="planner-anatomy" class="planner-tab-panel hidden" hidden role="tabpanel" aria-labelledby="planner-tab-anatomy">
+      <div class="page-heading"><div><p class="eyebrow">INTERACTIVE ANATOMY</p><h2>Anatomy parts explorer</h2><p>Explore body regions, inspect structures, and review with guided tours and quizzes.</p></div></div>
+      <div class="anatomy-explorer">
+        <details id="anatomy-menu" class="anatomy-menu" open>
+          <summary>Browse body parts</summary>
+          <div class="anatomy-menu-content">
+            <label class="anatomy-field">Search parts<input id="anatomy-search" type="search" placeholder="e.g. Heart"></label>
+            <label class="anatomy-field">Region<select id="anatomy-category"><option value="">All regions</option></select></label>
+            <label class="anatomy-field">System<select id="anatomy-system"><option value="">All systems</option></select></label>
+            <div id="anatomy-part-list" class="anatomy-part-list" aria-label="Anatomy parts"></div>
+          </div>
+        </details>
+        <section class="anatomy-workspace" aria-label="3D anatomy viewer">
+          <div id="anatomy-stage-placeholder" hidden></div>
+          <div id="anatomy-stage" class="anatomy-stage">
+            <div id="anatomy-toolbar" class="anatomy-toolbar">
+              <div class="anatomy-toolbar-side anatomy-toolbar-left">
+                <button id="anatomy-toolbar-toggle" class="button button-outline anatomy-icon-button anatomy-toolbar-toggle" type="button" aria-label="Collapse viewer tools" title="Collapse viewer tools" aria-expanded="true" aria-controls="anatomy-toolbar-tools-left anatomy-toolbar-tools-right anatomy-toolbar-center">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-toolbar-collapse-icon" d="m6 14 6-6 6 6"/></svg>
+                </button>
+                <div id="anatomy-toolbar-tools-left" class="anatomy-toolbar-tools">
+                  <button id="anatomy-mobile-menu" class="button button-outline anatomy-icon-button" type="button" aria-label="Browse parts" title="Browse parts">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                  </button>
+                  <button id="anatomy-reset" class="button button-outline anatomy-icon-button" type="button" aria-label="Reset view" title="Reset view">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg>
+                  </button>
+                  <button id="anatomy-fullscreen" class="button button-outline anatomy-icon-button" type="button" aria-label="View model fullscreen" title="View model fullscreen" data-fullscreen="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-fullscreen-enter" d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path class="anatomy-fullscreen-exit" d="M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="anatomy-toolbar-center" class="anatomy-toolbar-center">
+                <label class="anatomy-view-control" title="Choose an anatomical view">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>
+                  <select id="anatomy-view-select" aria-label="Anatomical viewing direction" title="Assumes +Y up, +Z anterior and +X anatomical left">
+                    <option value="default">Default</option>
+                    <option value="anterior">Anterior</option>
+                    <option value="posterior">Posterior</option>
+                    <option value="leftLateral">Left lateral</option>
+                    <option value="rightLateral">Right lateral</option>
+                    <option value="superior">Superior</option>
+                    <option value="inferior">Inferior</option>
+                  </select>
+                </label>
+                <label class="anatomy-lighting-control">
+                  <span class="sr-only">Lighting preset</span>
+                  <select id="anatomy-lighting" aria-label="Lighting preset" title="Lighting preset">
+                    <option value="clinical">Clinical Bright</option>
+                    <option value="studio">Studio Soft</option>
+                    <option value="contrast">Dark High-Contrast</option>
+                  </select>
+                </label>
+              </div>
+              <div class="anatomy-toolbar-side anatomy-toolbar-right">
+                <div id="anatomy-toolbar-tools-right" class="anatomy-toolbar-tools">
+                  <button id="anatomy-xray" class="button button-outline anatomy-icon-button" type="button" aria-label="Toggle X-ray mode" title="Toggle X-ray mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4M4 8l16 8M4 16l16-8"/></svg>
+                  </button>
+                  <label class="anatomy-opacity-control" title="X-ray opacity">
+                    <span class="sr-only">X-ray opacity</span>
+                    <input id="anatomy-opacity" type="range" min="10" max="90" value="35" aria-label="X-ray opacity" disabled>
+                  </label>
+                  <button id="anatomy-label-toggle" class="button button-outline anatomy-icon-button" type="button" aria-label="Hide labels" title="Hide labels" aria-pressed="true" data-labels-visible="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="anatomy-eye-slash" d="m3 3 18 18"/></svg>
+                  </button>
+                  <button id="anatomy-quiz-toggle" class="button button-outline anatomy-icon-button" type="button" aria-label="Start quiz mode" title="Quiz me" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg>
+                  </button>
+                  <button id="anatomy-snapshot" class="button button-outline anatomy-icon-button" type="button" aria-label="Save snapshot" title="Save snapshot">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="anatomy-model-slot" class="anatomy-model-slot"></div>
+            <div class="anatomy-loader" id="anatomy-loader" role="status" aria-live="polite">
+              <span id="anatomy-load-status">Choose a body part to begin.</span>
+              <progress id="anatomy-progress" max="1" value="0"></progress>
+              <button id="anatomy-load-demo" class="button button-outline" type="button" hidden>Load demo sample (not anatomy)</button>
+            </div>
+            <section id="anatomy-tour-bar" class="anatomy-tour-bar" aria-label="Guided anatomy tour" hidden>
+              <button id="anatomy-tour-previous" class="button button-outline" type="button" aria-label="Previous structure">← Previous</button>
+              <div class="anatomy-tour-copy">
+                <span id="anatomy-tour-position"></span>
+                <strong id="anatomy-tour-title"></strong>
+                <span id="anatomy-tour-detail"></span>
+              </div>
+              <button id="anatomy-tour-speak" class="button button-outline anatomy-icon-button" type="button" aria-label="Pronounce tour structure" title="Pronounce">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg>
+              </button>
+              <button id="anatomy-tour-next" class="button button-primary" type="button">Next →</button>
+            </section>
+          </div>
+          <div class="anatomy-detail-grid">
+            <section class="anatomy-info-card" aria-live="polite">
+              <p class="eyebrow" id="anatomy-part-category">SELECT A STRUCTURE</p>
+              <div class="anatomy-part-heading">
+                <h2 id="anatomy-part-name">Anatomy explorer</h2>
+                <button id="anatomy-pronounce" class="button button-outline anatomy-icon-button" type="button" aria-label="Pronounce selected structure" title="Pronounce">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg>
+                </button>
+                <button id="anatomy-bookmark" class="button button-outline anatomy-icon-button" type="button" aria-label="Bookmark structure" title="Bookmark structure" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>
+                </button>
+              </div>
+              <p id="anatomy-part-overview">Select a part to load its model and read a short overview.</p>
+              <details class="anatomy-source-links">
+                <summary>Find free anatomy models</summary>
+                <ul>
+                  <li><a href="https://3d.nih.gov/discover" target="_blank" rel="noopener noreferrer">NIH 3D</a> — check each model's download formats, license, and attribution.</li>
+                  <li><a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> — detailed Blender atlas with named structures; export selected parts as GLB.</li>
+                  <li><a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html" target="_blank" rel="noopener noreferrer">BodyParts3D</a> — segmented anatomy data with attribution/share-alike terms.</li>
+                </ul>
+              </details>
+              <p id="anatomy-audio-status" class="anatomy-audio-status" role="status" aria-live="polite"></p>
+              <div id="anatomy-inspection" class="anatomy-inspection" hidden></div>
+              <section id="anatomy-layer-actions" class="anatomy-layer-actions" hidden aria-label="Mesh layer actions">
+                <button id="anatomy-hide-layer" class="button button-outline" type="button" disabled>Hide layer</button>
+                <button id="anatomy-isolate-layer" class="button button-outline" type="button" disabled>Isolate part</button>
+                <button id="anatomy-restore-layers" class="button button-outline" type="button" disabled>Restore all</button>
+                <p id="anatomy-layer-status" class="anatomy-layer-status" role="status" aria-live="polite"></p>
+              </section>
+              <label class="anatomy-note-field">Personal note
+                <textarea id="anatomy-study-note" rows="2" maxlength="1200" placeholder="Add a private note about this structure…"></textarea>
+              </label>
+              <p id="anatomy-study-note-status" class="anatomy-study-note-status" role="status" aria-live="polite">Notes and bookmarks save in this browser.</p>
+              <section id="anatomy-quiz-panel" class="anatomy-quiz-panel" hidden aria-live="polite">
+                <div class="anatomy-quiz-heading"><strong>Quiz mode</strong><span id="anatomy-quiz-score">Score 0 · Streak 0</span></div>
+                <p id="anatomy-quiz-question">Which structure is highlighted?</p>
+                <div id="anatomy-quiz-options" class="anatomy-quiz-options"></div>
+                <p id="anatomy-quiz-feedback" class="anatomy-quiz-feedback"></p>
+                <button id="anatomy-quiz-next" class="button button-primary" type="button" hidden>Next question</button>
+              </section>
+            </section>
+            <section class="anatomy-label-card">
+              <details id="anatomy-label-tools">
+                <summary>Optional authoring tools</summary>
+                <div class="anatomy-label-heading"><div><h2>Custom hotspot labels</h2><p>For teachers or content editors: click Add Label Mode, choose a point on the model, then copy the JSON into the matching part entry.</p></div></div>
+                <div class="anatomy-label-actions">
+                  <button id="anatomy-add-label" class="button button-outline" type="button" aria-label="Add label mode" title="Add label mode" aria-pressed="false">Add Label Mode</button>
+                  <button id="anatomy-copy-labels" class="button button-outline" type="button" disabled>Copy JSON</button>
+                </div>
+                <p id="anatomy-label-status" class="anatomy-label-status" role="status" aria-live="polite">Student labels are defined in anatomyParts.json. These tools are optional and only preview custom labels until you save the JSON.</p>
+              </details>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
   </section>
 </section>
 
@@ -574,8 +725,79 @@
   <div class="panel danger-panel" data-member-only><h2>Delete my account</h2><p>Deleting your account permanently removes your profile and quiz history. This action cannot be undone.</p><button class="button button-danger" id="delete-account">Permanently delete my account</button></div>
 </section>
 
-<section id="page-admin" class="page hidden"><div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Admin dashboard</h1><p>Choose a tab to manage users, schedules, study content, announcements and site features. Overview remains collapsible.</p></div></div>
+<section id="page-admin" class="page hidden"><div class="page-heading"><div><p class="eyebrow">SITE MANAGEMENT</p><h1>Admin dashboard</h1><p>Choose a tab to manage users, schedules, anatomy models, study content, announcements and site features. Overview remains collapsible.</p></div></div>
   <div class="notice">Admin access is controlled by Supabase. Only accounts explicitly added to the admin_users table can manage content.</div>
+  <details class="admin-section"><summary>Anatomy Admin Studio</summary>
+    <section id="anatomy-admin-studio" class="anatomy-admin-studio" aria-labelledby="anatomy-admin-title">
+      <header class="anatomy-admin-header">
+        <div><p class="eyebrow">AUTHORING TOOLS</p><h2 id="anatomy-admin-title">Anatomy Admin Studio</h2><p>Manage the 52 atlas entries, check model files, preview GLBs, edit labels, and export the catalog.</p></div>
+      </header>
+      <div class="anatomy-admin-summary">
+        <strong id="anatomy-admin-count">0 / 52 Models Available</strong>
+        <label>Region<select id="anatomy-admin-region"><option value="">All regions</option></select></label>
+        <label>Status<select id="anatomy-admin-status-filter">
+          <option value="">All statuses</option>
+          <option value="ready">Uploaded</option>
+          <option value="linked">URL Ready</option>
+          <option value="fallback">Using Demo Fallback</option>
+          <option value="missing">Needs .glb</option>
+          <option value="preview">Preview ready</option>
+          <option value="error">Check failed</option>
+        </select></label>
+        <button id="anatomy-admin-refresh" class="button button-outline" type="button">Check model files</button>
+      </div>
+      <p id="anatomy-admin-message" class="anatomy-admin-message" role="status" aria-live="polite">Drop a GLB onto its part row to preview it.</p>
+      <div class="anatomy-admin-grid">
+        <section class="anatomy-admin-list-panel" aria-label="Anatomy model catalog">
+          <h3>Atlas parts</h3>
+          <div id="anatomy-admin-parts" class="anatomy-admin-parts"></div>
+        </section>
+        <section class="anatomy-admin-editor" aria-label="Selected part editor">
+          <h3 id="anatomy-admin-part-name">Select an atlas part</h3>
+          <p id="anatomy-admin-model-path" class="anatomy-admin-model-path">Expected file path will appear here.</p>
+          <div class="anatomy-admin-url-row">
+            <label class="anatomy-admin-url-field">Model URL or project path
+              <input id="anatomy-admin-model-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://host.example/brain.glb or models/head-neck/brain.glb">
+              <small>Use a public .glb URL or models/... path. External hosts must allow CORS; this URL is visible in the exported catalog.</small>
+            </label>
+            <button id="anatomy-admin-model-url-check" class="button button-outline" type="button" disabled>Check URL &amp; Preview</button>
+          </div>
+          <div id="anatomy-admin-preview" class="anatomy-admin-preview"></div>
+          <div class="anatomy-admin-model-actions">
+            <label class="anatomy-admin-file-label">Choose or drop a .glb<input id="anatomy-admin-file" type="file" accept=".glb,model/gltf-binary"></label>
+            <button id="anatomy-admin-choose-folder" class="button button-outline" type="button">Choose public/models folder</button>
+            <button id="anatomy-admin-save-model" class="button button-primary" type="button" disabled>Save preview GLB to folder</button>
+            <button id="anatomy-admin-download-model" class="button button-outline" type="button" disabled>Download preview GLB</button>
+          </div>
+          <div id="anatomy-admin-fields" class="anatomy-admin-fields">
+            <label>Latin name<input data-anatomy-admin-field="latinName" type="text"></label>
+            <label>Default camera orbit<input data-anatomy-admin-field="cameraOrbit" type="text" placeholder="0deg 75deg 2m"></label>
+            <label>Blood supply<textarea data-anatomy-admin-field="bloodSupply" rows="2"></textarea></label>
+            <label>Innervation<textarea data-anatomy-admin-field="innervation" rows="2"></textarea></label>
+            <label class="anatomy-admin-wide">Clinical note<textarea data-anatomy-admin-field="clinicalNote" rows="2"></textarea></label>
+          </div>
+          <div class="anatomy-admin-hotspots">
+            <h4>Hotspots</h4>
+            <label>Existing hotspot<select id="anatomy-admin-hotspot-select"><option value="">New hotspot</option></select></label>
+            <label>Label<input id="anatomy-admin-hotspot-label" type="text" maxlength="100"></label>
+            <label>Detail<textarea id="anatomy-admin-hotspot-detail" rows="2" maxlength="800"></textarea></label>
+            <p class="anatomy-admin-coordinate">Position: <output id="anatomy-admin-hotspot-position">Not placed</output></p>
+            <p class="anatomy-admin-coordinate">Normal: <output id="anatomy-admin-hotspot-normal">Not placed</output></p>
+            <div class="anatomy-admin-hotspot-actions">
+              <button id="anatomy-admin-new-hotspot" class="button button-outline" type="button">New hotspot</button>
+              <button id="anatomy-admin-place-hotspot" class="button button-outline" type="button">Set position from model</button>
+              <button id="anatomy-admin-save-hotspot" class="button button-primary" type="button">Save hotspot</button>
+              <button id="anatomy-admin-remove-hotspot" class="button button-outline" type="button">Remove hotspot</button>
+            </div>
+          </div>
+          <div class="anatomy-admin-export">
+            <button id="anatomy-admin-export-json" class="button button-primary" type="button">Download Updated anatomyParts.json</button>
+            <button id="anatomy-admin-copy-part" class="button button-outline" type="button" disabled>Copy Single Part JSON</button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </details>
   <details class="admin-section" open><summary>Overview</summary><div id="admin-stats" class="stats-grid"></div></details>
   <details class="admin-section" open><summary>Users and website activity</summary>
     <p class="muted">Invite people by email, review account status, or inspect recent sign-ins, page visits and active time. Activity logging does not collect typed content or chat messages.</p>

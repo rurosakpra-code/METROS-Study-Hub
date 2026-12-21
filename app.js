@@ -3037,6 +3037,20 @@ function closeFocusMode(){
   $("focus-mode-open").focus({preventScroll:true});
   maybeOpenNextAutomaticPopup();
 }
+function activateAnatomyExplorer(){
+  void import("./anatomy-explorer.js").then(module=>module.activate()).catch(error=>{
+    console.error("Could not load the anatomy explorer.",error);
+    const status=$("anatomy-load-status");
+    if(status)status.textContent=`The anatomy explorer could not be loaded: ${error.message}`;
+  });
+}
+function activateAnatomyAdminStudio(){
+  void import("./anatomy-explorer.js").then(module=>module.activateAdminStudio()).catch(error=>{
+    console.error("Could not load the Anatomy Admin Studio.",error);
+    const status=$("anatomy-admin-message");
+    if(status)status.textContent=`The Anatomy Admin Studio could not be loaded: ${error.message}`;
+  });
+}
 async function startFocusTimer(){
   if(currentProfileRole==="guest"||focusTimerInterval||focusTimerStarting)return;
   const configuredDuration=parseDurationParts($("focus-duration-hours"),$("focus-duration-minutes"),180);
@@ -3129,6 +3143,7 @@ function showPage(page,skipDataLoad=false){
   recordAppPageHistory(page);
   if(page!=="home")closeGroupChat(false);
   closeNavigation(false);closeSettings(false,false);closeNotificationPanel(false);
+  if(page!=="study-tools")window.anatomyExplorerDeactivate?.();
   if(page==="achievements"){
     const workspace=$("achievement-workspace");
     const loading=$("achievement-loading");
@@ -3140,6 +3155,8 @@ function showPage(page,skipDataLoad=false){
   }
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage=$("page-"+page);targetPage.classList.remove("hidden");targetPage.classList.remove("page-entering");void targetPage.offsetWidth;targetPage.classList.add("page-entering");
+  if(page==="study-tools"&&document.querySelector('[data-planner-tab="anatomy"].active'))activateAnatomyExplorer();
+  if(page==="admin"&&activeAdminTab==="anatomy-admin-studio")activateAnatomyAdminStudio();
   if(currentUser&&["quizzes","study-tools","resources","progress"].includes(page))completeOnboardingStep(page==="study-tools"?"studyTools":page);
   if(page==="progress"){
     const guest=currentProfileRole==="guest";
@@ -6341,6 +6358,7 @@ function activateAdminTab(tabId,{focus=false,persist=false}={}){
   const tabs=[...document.querySelectorAll("[data-admin-tab]")];
   const panels=[...document.querySelectorAll("[data-admin-panel]")];
   if(!tabs.some(tab=>tab.dataset.adminTab===tabId))return false;
+  const previousTab=activeAdminTab;
   activeAdminTab=tabId;
   tabs.forEach(tab=>{
     const active=tab.dataset.adminTab===tabId;
@@ -6352,6 +6370,8 @@ function activateAdminTab(tabId,{focus=false,persist=false}={}){
     panel.hidden=!active;panel.classList.toggle("hidden",!active);
     if(active)animateTabPanel(panel);
   });
+  if(previousTab==="anatomy-admin-studio"&&tabId!=="anatomy-admin-studio")window.anatomyExplorerDeactivate?.();
+  if(tabId==="anatomy-admin-studio"&&!$("page-admin").classList.contains("hidden"))activateAnatomyAdminStudio();
   if(persist){
     const key=adminTabStorageKey();
     if(key)try{localStorage.setItem(key,tabId)}catch(error){console.warn("Could not save the selected admin tab.",error)}
@@ -7397,12 +7417,19 @@ document.querySelectorAll("[data-flashcard-view]").forEach(button=>button.addEve
   if(button.dataset.flashcardView==="my")void loadFlashcardDecks();
 }));
 document.querySelectorAll("[data-planner-tab]").forEach(button=>button.addEventListener("click",()=>{
-  document.querySelectorAll("[data-planner-tab]").forEach(tab=>tab.classList.toggle("active",tab===button));
-  const schedule=button.dataset.plannerTab==="schedule";
-  $("planner-schedule").classList.toggle("hidden",!schedule);$("planner-schedule").hidden=!schedule;
-  $("planner-flashcards").classList.toggle("hidden",schedule);$("planner-flashcards").hidden=schedule;
-  animateTabPanel(schedule?$("planner-schedule"):$("planner-flashcards"));
-  if(schedule)void loadStudySchedules();else void loadFlashcardDecks();
+  const selectedTab=button.dataset.plannerTab;
+  document.querySelectorAll("[data-planner-tab]").forEach(tab=>{
+    const selected=tab===button;tab.classList.toggle("active",selected);tab.setAttribute("aria-selected",String(selected));
+  });
+  const panels={schedule:$("planner-schedule"),flashcards:$("planner-flashcards"),anatomy:$("planner-anatomy")};
+  Object.entries(panels).forEach(([name,panel])=>{
+    const selected=name===selectedTab;panel.classList.toggle("hidden",!selected);panel.hidden=!selected;
+  });
+  animateTabPanel(panels[selectedTab]);
+  if(selectedTab!=="anatomy")window.anatomyExplorerDeactivate?.();
+  if(selectedTab==="schedule")void loadStudySchedules();
+  else if(selectedTab==="flashcards")void loadFlashcardDecks();
+  else if(selectedTab==="anatomy")activateAnatomyExplorer();
 }));
 async function init(){
   populateTimeZones();

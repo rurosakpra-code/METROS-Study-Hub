@@ -1,0 +1,2581 @@
+[
+  {
+    "id": "brain",
+    "name": "Brain",
+    "category": "Head & Neck",
+    "subcategory": "Nervous system",
+    "system": "Nervous",
+    "overview": "The brain integrates sensory information and coordinates cognition, movement, and vital functions.",
+    "modelUrl": "models/head-neck/brain.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.4m",
+    "hotspots": [
+      {
+        "id": "frontal-lobe",
+        "label": "Frontal lobe",
+        "detail": "Supports planning, decision-making, voluntary movement, and expressive language.",
+        "position": "0m 0.1m 0.1m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "cerebrum",
+        "label": "Cerebrum",
+        "detail": "Cerebral hemispheres support perception, language, memory, and voluntary action.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cerebellum",
+        "label": "Cerebellum",
+        "detail": "Coordinates balance, movement timing, and motor learning.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "brainstem",
+        "label": "Brainstem",
+        "detail": "Midbrain, pons, and medulla connect the brain with the spinal cord.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "quizStructures": [
+      {
+        "id": "frontal-lobe",
+        "label": "Frontal lobe",
+        "detail": "Planning, executive function and voluntary movement.",
+        "position": "0m 0.1m 0.1m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "temporal-lobe",
+        "label": "Temporal lobe",
+        "detail": "Auditory processing, memory and language comprehension.",
+        "position": "0.12m 0m 0m",
+        "normal": "1m 0m 0m"
+      },
+      {
+        "id": "occipital-lobe",
+        "label": "Occipital lobe",
+        "detail": "The principal cortical region for visual processing.",
+        "position": "0m 0m -0.1m",
+        "normal": "0m 0m -1m"
+      },
+      {
+        "id": "cerebellum",
+        "label": "Cerebellum",
+        "detail": "Coordinates movement, balance and motor learning.",
+        "position": "0m -0.1m -0.08m",
+        "normal": "0m -1m 0m"
+      }
+    ],
+    "region": "Head, Neck & Neuroanatomy",
+    "latinName": "Encephalon",
+    "bloodSupply": "Internal carotid and vertebrobasilar systems supply the brain through cerebral arteries.",
+    "innervation": "Autonomic fibers regulate cerebral vessels; brain parenchyma has little conventional pain sensation.",
+    "clinicalNote": "Sudden focal neurologic deficits require urgent assessment for stroke or hemorrhage.",
+    "relatedPartIds": [
+      "brain-ventricles",
+      "cranial-nerves",
+      "circle-of-willis",
+      "cervical-spine"
+    ]
+  },
+  {
+    "id": "skull",
+    "name": "Skull",
+    "category": "Head & Neck",
+    "subcategory": "Bones",
+    "system": "Skeletal",
+    "overview": "The skull protects the brain and supports the structures of the face.",
+    "modelUrl": "models/head-neck/skull.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.2m",
+    "hotspots": [
+      {
+        "id": "cranial-vault",
+        "label": "Cranial vault",
+        "detail": "Protective bones surrounding the cerebral hemispheres.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "facial-skeleton",
+        "label": "Facial skeleton",
+        "detail": "Supports the orbit, nasal cavity, and oral cavity.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "foramen-magnum",
+        "label": "Foramen magnum",
+        "detail": "Opening transmitting the medulla and vertebral arteries.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Head, Neck & Neuroanatomy",
+    "latinName": "Cranium et viscerocranium",
+    "bloodSupply": "Periosteal supply from branches of the external and internal carotid systems.",
+    "innervation": "Periosteal sensation is carried mainly by trigeminal and upper cervical nerve branches.",
+    "clinicalNote": "Skull-base and facial fractures may injure cranial nerves, vessels, or the brain.",
+    "relatedPartIds": [
+      "brain",
+      "cranial-nerves",
+      "eye",
+      "ear"
+    ]
+  },
+  {
+    "id": "eye",
+    "name": "Eye",
+    "category": "Head & Neck",
+    "subcategory": "Special senses",
+    "system": "Sensory",
+    "overview": "The eye converts light into neural signals for vision.",
+    "modelUrl": "models/head-neck/eye.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": [
+      {
+        "id": "retina",
+        "label": "Retina",
+        "detail": "Neural tissue that detects light and begins visual processing.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "optic-disc",
+        "label": "Optic disc",
+        "detail": "Exit point of retinal ganglion-cell axons; the physiologic blind spot.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "optic-nerve",
+        "label": "Optic nerve",
+        "detail": "Carries visual information toward the optic chiasm.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Head, Neck & Neuroanatomy",
+    "latinName": "Oculus",
+    "bloodSupply": "Ophthalmic artery branches include central retinal and posterior ciliary arteries.",
+    "innervation": "CN II carries vision; CN III, IV, and VI control extraocular movement; CN V1 carries corneal sensation.",
+    "clinicalNote": "Acute visual loss, painful red eye, or a new visual-field defect warrants prompt assessment.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "skull",
+      "brain"
+    ]
+  },
+  {
+    "id": "ear",
+    "name": "Ear",
+    "category": "Head & Neck",
+    "subcategory": "Special senses",
+    "system": "Sensory",
+    "overview": "The ear detects sound and contributes to balance.",
+    "modelUrl": "models/head-neck/ear.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": [
+      {
+        "id": "tympanic-membrane",
+        "label": "Tympanic membrane",
+        "detail": "Vibrates in response to sound.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "ossicles",
+        "label": "Auditory ossicles",
+        "detail": "Malleus, incus, and stapes transmit vibration to the oval window.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cochlea",
+        "label": "Cochlea",
+        "detail": "Spiral inner-ear organ for hearing.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Head, Neck & Neuroanatomy",
+    "latinName": "Auris",
+    "bloodSupply": "External and internal carotid branches supply outer and middle ear; labyrinthine artery supplies inner ear.",
+    "innervation": "CN V, VII, IX, and X contribute to ear sensation; CN VIII carries hearing and balance signals.",
+    "clinicalNote": "The cochlea and vestibular organs have distinct functions despite sharing the inner ear.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "skull",
+      "brain"
+    ]
+  },
+  {
+    "id": "heart",
+    "name": "Heart",
+    "category": "Thorax",
+    "subcategory": "Cardiovascular",
+    "system": "Cardiovascular",
+    "overview": "The heart pumps blood through the pulmonary and systemic circulations.",
+    "modelUrl": "models/thorax/heart.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.1m",
+    "hotspots": [
+      {
+        "id": "left-ventricle",
+        "label": "Left ventricle",
+        "detail": "The thick-walled chamber that pumps oxygenated blood into the aorta.",
+        "position": "0.02m -0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "right-atrium",
+        "label": "Right atrium",
+        "detail": "Receives systemic venous blood returning to the heart.",
+        "position": "-0.04m 0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "heart-valves",
+        "label": "Heart valves",
+        "detail": "Four valves direct one-way blood flow.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "coronary-arteries",
+        "label": "Coronary arteries",
+        "detail": "Supply oxygenated blood to the myocardium.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "quizStructures": [
+      {
+        "id": "left-ventricle",
+        "label": "Left ventricle",
+        "detail": "Pumps oxygenated blood into the aorta.",
+        "position": "0.02m -0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "right-ventricle",
+        "label": "Right ventricle",
+        "detail": "Pumps deoxygenated blood toward the pulmonary trunk.",
+        "position": "-0.03m -0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "left-atrium",
+        "label": "Left atrium",
+        "detail": "Receives oxygenated blood from the pulmonary veins.",
+        "position": "0.04m 0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      },
+      {
+        "id": "right-atrium",
+        "label": "Right atrium",
+        "detail": "Receives systemic venous blood returning to the heart.",
+        "position": "-0.04m 0.08m 0.04m",
+        "normal": "0m 0m 1m"
+      }
+    ],
+    "region": "Thorax",
+    "latinName": "Cor",
+    "bloodSupply": "Right and left coronary arteries arise from the ascending aorta and supply myocardium.",
+    "innervation": "Cardiac plexus receives sympathetic fibers from upper thoracic levels and parasympathetic fibers from the vagus nerves.",
+    "clinicalNote": "Coronary ischemia can impair myocardial function and requires urgent clinical assessment.",
+    "relatedPartIds": [
+      "heart-conduction",
+      "lungs",
+      "diaphragm",
+      "abdominal-aorta-ivc"
+    ]
+  },
+  {
+    "id": "lungs",
+    "name": "Lungs",
+    "category": "Thorax",
+    "subcategory": "Respiratory",
+    "system": "Respiratory",
+    "overview": "The lungs exchange oxygen and carbon dioxide between air and blood.",
+    "modelUrl": "models/thorax/lungs.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.5m",
+    "hotspots": [
+      {
+        "id": "right-lung-lobes",
+        "label": "Right lung lobes",
+        "detail": "Superior, middle, and inferior lobes are separated by fissures.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "left-lung-lobes",
+        "label": "Left lung lobes",
+        "detail": "Superior and inferior lobes are separated by the oblique fissure.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "main-bronchi",
+        "label": "Main bronchi",
+        "detail": "Conduct air from the trachea into each lung.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "quizStructures": [
+      {
+        "id": "right-lung",
+        "label": "Right lung",
+        "detail": "The right lung has three lobes: superior, middle and inferior.",
+        "position": "0.1m 0m 0m",
+        "normal": "1m 0m 0m"
+      },
+      {
+        "id": "left-lung",
+        "label": "Left lung",
+        "detail": "The left lung has two lobes and a cardiac notch.",
+        "position": "-0.1m 0m 0m",
+        "normal": "-1m 0m 0m"
+      },
+      {
+        "id": "trachea",
+        "label": "Trachea",
+        "detail": "Conducts air from the larynx to the main bronchi.",
+        "position": "0m 0.1m 0m",
+        "normal": "0m 1m 0m"
+      },
+      {
+        "id": "main-bronchi",
+        "label": "Main bronchi",
+        "detail": "The right and left main bronchi carry air into each lung.",
+        "position": "0m 0m 0m",
+        "normal": "0m 0m 1m"
+      }
+    ],
+    "region": "Thorax",
+    "latinName": "Pulmones",
+    "bloodSupply": "Pulmonary arteries carry blood for gas exchange; bronchial arteries supply supporting tissues.",
+    "innervation": "Pulmonary plexuses receive parasympathetic vagal and sympathetic fibers.",
+    "clinicalNote": "Bronchopulmonary segments have distinct bronchial and arterial branches relevant to resection.",
+    "relatedPartIds": [
+      "heart",
+      "diaphragm",
+      "rib-cage",
+      "esophagus"
+    ]
+  },
+  {
+    "id": "spine",
+    "name": "Spine",
+    "category": "Thorax",
+    "subcategory": "Bones",
+    "system": "Skeletal",
+    "overview": "The vertebral column supports the trunk and protects the spinal cord.",
+    "modelUrl": "models/anatomy/thorax/bones/spine.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.8m",
+    "hotspots": []
+  },
+  {
+    "id": "stomach",
+    "name": "Stomach",
+    "category": "Abdomen",
+    "subcategory": "Digestive",
+    "system": "Digestive",
+    "overview": "The stomach stores food and begins its mechanical and chemical digestion.",
+    "modelUrl": "models/abdomen/stomach.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.1m",
+    "hotspots": [
+      {
+        "id": "gastric-fundus",
+        "label": "Fundus",
+        "detail": "Superior dome of the stomach.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "gastric-body",
+        "label": "Body",
+        "detail": "Main central region for mixing and secretion.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "pylorus",
+        "label": "Pylorus",
+        "detail": "Distal outlet regulating passage into the duodenum.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Abdomen",
+    "latinName": "Ventriculus (gaster)",
+    "bloodSupply": "Gastric, gastro-omental, and short gastric arteries arise from celiac-system branches.",
+    "innervation": "Vagal trunks provide parasympathetic input; sympathetic fibers reach the celiac plexus.",
+    "clinicalNote": "Peptic ulcer disease and gastric outlet obstruction require clinical evaluation.",
+    "relatedPartIds": [
+      "esophagus",
+      "liver",
+      "gallbladder",
+      "pancreas",
+      "small-intestine"
+    ]
+  },
+  {
+    "id": "liver",
+    "name": "Liver",
+    "category": "Abdomen",
+    "subcategory": "Digestive",
+    "system": "Digestive",
+    "overview": "The liver processes nutrients, produces bile, and performs key metabolic functions.",
+    "modelUrl": "models/abdomen/liver.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.2m",
+    "hotspots": [
+      {
+        "id": "right-hepatic-lobe",
+        "label": "Right hepatic lobe",
+        "detail": "Larger anatomic lobe of the liver.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "left-hepatic-lobe",
+        "label": "Left hepatic lobe",
+        "detail": "Smaller anatomic lobe separated by the falciform ligament anteriorly.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "portal-triad",
+        "label": "Portal triad",
+        "detail": "Portal vein, hepatic artery, and bile duct within a portal tract.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Abdomen",
+    "latinName": "Hepar",
+    "bloodSupply": "Dual inflow from hepatic artery proper and portal vein; outflow is via hepatic veins.",
+    "innervation": "Hepatic plexus carries sympathetic and vagal fibers.",
+    "clinicalNote": "Portal hypertension and biliary obstruction affect hepatic function.",
+    "relatedPartIds": [
+      "gallbladder",
+      "pancreas",
+      "stomach",
+      "abdominal-aorta-ivc"
+    ]
+  },
+  {
+    "id": "kidneys",
+    "name": "Kidneys",
+    "category": "Abdomen",
+    "subcategory": "Urinary",
+    "system": "Urinary",
+    "overview": "The kidneys filter blood, regulate fluid balance, and produce urine.",
+    "modelUrl": "models/abdomen/kidneys.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.2m",
+    "hotspots": [
+      {
+        "id": "renal-cortex",
+        "label": "Renal cortex",
+        "detail": "Outer region containing renal corpuscles and convoluted tubules.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "renal-pyramids",
+        "label": "Renal pyramids",
+        "detail": "Medullary structures that channel urine toward calyces.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "renal-pelvis",
+        "label": "Renal pelvis",
+        "detail": "Collects urine and continues as the ureter.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Abdomen",
+    "latinName": "Renes",
+    "bloodSupply": "Renal arteries branch from the abdominal aorta; renal veins drain to the inferior vena cava.",
+    "innervation": "Renal plexus receives sympathetic fibers mainly from lower thoracic and upper lumbar levels.",
+    "clinicalNote": "Flank pain, hematuria, and altered urine output have many possible causes.",
+    "relatedPartIds": [
+      "nephron",
+      "adrenal-glands",
+      "urinary-bladder",
+      "abdominal-aorta-ivc"
+    ]
+  },
+  {
+    "id": "pelvis",
+    "name": "Pelvis",
+    "category": "Pelvis",
+    "subcategory": "Bones",
+    "system": "Skeletal",
+    "overview": "The pelvic girdle supports the trunk and protects pelvic organs.",
+    "modelUrl": "models/anatomy/pelvis/bones/pelvis.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.4m",
+    "hotspots": []
+  },
+  {
+    "id": "clavicles",
+    "name": "Clavicles",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Shoulder girdle",
+    "system": "Skeletal",
+    "overview": "The paired collarbones link each shoulder to the sternum, brace the shoulder girdle, and transmit forces from the upper limb to the axial skeleton.",
+    "modelUrl": "models/anatomy/upper-limb/bones/clavicles.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.8m",
+    "hotspots": []
+  },
+  {
+    "id": "scapulae",
+    "name": "Scapulae",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Shoulder girdle",
+    "system": "Skeletal",
+    "overview": "The paired shoulder blades provide broad muscle attachment surfaces and form the glenoid sockets that articulate with the humeral heads.",
+    "modelUrl": "models/anatomy/upper-limb/bones/scapulae.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.9m",
+    "hotspots": []
+  },
+  {
+    "id": "humerus",
+    "name": "Humerus",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Arm and forearm",
+    "system": "Skeletal",
+    "overview": "The humerus is the long bone of the upper arm, articulating with the scapula and forearm.",
+    "modelUrl": "models/upper-limb/humerus.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.1m",
+    "hotspots": [
+      {
+        "id": "humeral-head",
+        "label": "Humeral head",
+        "detail": "Articulates with the glenoid cavity.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "surgical-neck",
+        "label": "Surgical neck",
+        "detail": "Common fracture region near the axillary nerve.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "radial-groove",
+        "label": "Radial groove",
+        "detail": "Posterior groove transmitting the radial nerve.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Upper Limb",
+    "latinName": "Humerus",
+    "bloodSupply": "Profunda brachii and anterior and posterior circumflex humeral branches.",
+    "innervation": "Axillary nerve passes near the surgical neck; radial nerve runs in the radial groove.",
+    "clinicalNote": "Fracture level matters because nearby axillary or radial nerves can be injured.",
+    "relatedPartIds": [
+      "shoulder-joint",
+      "elbow-joint",
+      "brachial-plexus",
+      "forearm-muscles"
+    ]
+  },
+  {
+    "id": "radius",
+    "name": "Radius",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Arm and forearm",
+    "system": "Skeletal",
+    "overview": "The radius lies on the thumb side of the forearm, rotates around the ulna during pronation and supination, and contributes to the wrist joint.",
+    "modelUrl": "models/anatomy/upper-limb/bones/radius.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.8m",
+    "hotspots": []
+  },
+  {
+    "id": "ulna",
+    "name": "Ulna",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Arm and forearm",
+    "system": "Skeletal",
+    "overview": "The ulna forms the hinge-like trochlear notch at the elbow and stabilizes the forearm alongside the radius.",
+    "modelUrl": "models/anatomy/upper-limb/bones/ulna.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.8m",
+    "hotspots": []
+  },
+  {
+    "id": "carpals",
+    "name": "Carpals",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Hand",
+    "system": "Skeletal",
+    "overview": "Eight small carpal bones arranged in proximal and distal rows make up the wrist and permit a broad range of hand movements.",
+    "modelUrl": "models/anatomy/upper-limb/bones/carpals.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.5m",
+    "hotspots": []
+  },
+  {
+    "id": "metacarpals",
+    "name": "Metacarpals",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Hand",
+    "system": "Skeletal",
+    "overview": "Five metacarpal bones form the framework of the palm and connect the carpal bones to the finger phalanges.",
+    "modelUrl": "models/anatomy/upper-limb/bones/metacarpals.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": []
+  },
+  {
+    "id": "hand-phalanges",
+    "name": "Hand phalanges",
+    "category": "Upper Limb",
+    "subcategory": "Bones · Hand",
+    "system": "Skeletal",
+    "overview": "The fingers contain fourteen phalanges: two in the thumb and three in each of the other digits.",
+    "modelUrl": "models/anatomy/upper-limb/bones/hand-phalanges.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": []
+  },
+  {
+    "id": "femur",
+    "name": "Femur",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Thigh",
+    "system": "Skeletal",
+    "overview": "The femur is the thigh bone and the longest, strongest bone in the body.",
+    "modelUrl": "models/lower-limb/femur.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.6m",
+    "hotspots": [
+      {
+        "id": "femoral-head-neck",
+        "label": "Femoral head and neck",
+        "detail": "Connect the femur to the acetabulum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "greater-trochanter",
+        "label": "Greater trochanter",
+        "detail": "Attachment site for gluteal and short external rotator muscles.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "femoral-condyles",
+        "label": "Femoral condyles",
+        "detail": "Articulate with the tibia at the knee.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "region": "Lower Limb",
+    "latinName": "Femur",
+    "bloodSupply": "Profunda femoris perforators and medial and lateral circumflex femoral arteries.",
+    "innervation": "Femoral, obturator, and sciatic branches supply associated muscles and periosteal tissues.",
+    "clinicalNote": "Femoral fractures can cause major blood loss and threaten femoral-head perfusion.",
+    "relatedPartIds": [
+      "hip-joint",
+      "knee-joint",
+      "lower-leg-muscles"
+    ]
+  },
+  {
+    "id": "patella",
+    "name": "Patella",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Knee",
+    "system": "Skeletal",
+    "overview": "The kneecap is embedded in the quadriceps tendon, protects the front of the knee, and improves the leverage of knee extension.",
+    "modelUrl": "models/anatomy/lower-limb/bones/patella.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": []
+  },
+  {
+    "id": "tibia",
+    "name": "Tibia",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Leg",
+    "system": "Skeletal",
+    "overview": "The tibia is the medial, weight-bearing bone of the leg and forms part of both the knee and ankle joints.",
+    "modelUrl": "models/anatomy/lower-limb/bones/tibia.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.1m",
+    "hotspots": []
+  },
+  {
+    "id": "fibula",
+    "name": "Fibula",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Leg",
+    "system": "Skeletal",
+    "overview": "The slender lateral bone of the leg provides muscle attachment and contributes to ankle stability while bearing little body weight.",
+    "modelUrl": "models/anatomy/lower-limb/bones/fibula.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 2.1m",
+    "hotspots": []
+  },
+  {
+    "id": "tarsals",
+    "name": "Tarsals",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Foot",
+    "system": "Skeletal",
+    "overview": "Seven tarsal bones form the hindfoot and midfoot; the talus transfers body weight and the calcaneus forms the heel.",
+    "modelUrl": "models/anatomy/lower-limb/bones/tarsals.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.7m",
+    "hotspots": []
+  },
+  {
+    "id": "metatarsals",
+    "name": "Metatarsals",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Foot",
+    "system": "Skeletal",
+    "overview": "Five metatarsal bones form the forefoot, support the arches, and connect the tarsals to the toe phalanges.",
+    "modelUrl": "models/anatomy/lower-limb/bones/metatarsals.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": []
+  },
+  {
+    "id": "foot-phalanges",
+    "name": "Foot phalanges",
+    "category": "Lower Limb",
+    "subcategory": "Bones · Foot",
+    "system": "Skeletal",
+    "overview": "The toes contain fourteen phalanges: two in the great toe and three in each of the other toes.",
+    "modelUrl": "models/anatomy/lower-limb/bones/foot-phalanges.glb",
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+    "cameraOrbit": "0deg 75deg 1.6m",
+    "hotspots": []
+  },
+  {
+    "id": "brain-ventricles",
+    "name": "Brain ventricles",
+    "latinName": "Ventriculi encephali",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Nervous",
+    "modelUrl": "models/head-neck/brain-ventricles.glb",
+    "overview": "The ventricular system contains cerebrospinal fluid and connects the lateral, third, and fourth ventricles with the subarachnoid space.",
+    "bloodSupply": "Choroid plexuses receive anterior and posterior choroidal arterial branches.",
+    "innervation": "No single somatic nerve supply; autonomic fibers accompany choroidal vessels.",
+    "clinicalNote": "Obstruction of CSF flow can cause hydrocephalus and raised intracranial pressure.",
+    "relatedPartIds": [
+      "brain",
+      "circle-of-willis"
+    ],
+    "hotspots": [
+      {
+        "id": "lateral-ventricles",
+        "label": "Lateral ventricles",
+        "detail": "Paired cavities in the cerebral hemispheres.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "third-ventricle",
+        "label": "Third ventricle",
+        "detail": "Midline cavity connected to the lateral ventricles.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cerebral-aqueduct",
+        "label": "Cerebral aqueduct",
+        "detail": "Narrow channel between the third and fourth ventricles.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "fourth-ventricle",
+        "label": "Fourth ventricle",
+        "detail": "Communicates with the subarachnoid space.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "cranial-nerves",
+    "name": "Cranial nerves",
+    "latinName": "Nervi craniales",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Nervous",
+    "modelUrl": "models/head-neck/cranial-nerves.glb",
+    "overview": "Twelve paired cranial nerves carry sensory, motor, and parasympathetic information between the brain and head, neck, and selected viscera.",
+    "bloodSupply": "Small vasa nervorum arise from nearby carotid and vertebrobasilar branches.",
+    "innervation": "The nerves are themselves the peripheral pathways; their fibers arise from brain and brainstem nuclei.",
+    "clinicalNote": "Testing individual cranial nerve functions helps localize neurologic lesions.",
+    "relatedPartIds": [
+      "brain",
+      "brain-ventricles",
+      "eye",
+      "ear",
+      "nasal-cavity",
+      "oral-cavity-teeth",
+      "larynx-pharynx"
+    ],
+    "hotspots": [
+      {
+        "id": "olfactory-nerve",
+        "label": "Olfactory nerve (CN I)",
+        "detail": "Conveys smell from the nasal olfactory epithelium.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "optic-nerve",
+        "label": "Optic nerve (CN II)",
+        "detail": "Transmits retinal visual information to the brain.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "oculomotor-nerve",
+        "label": "Oculomotor nerve (CN III)",
+        "detail": "Supplies most extraocular muscles and pupil constrictors.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "vagus-nerve",
+        "label": "Vagus nerve (CN X)",
+        "detail": "Carries major parasympathetic outflow to thoracic and abdominal viscera.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "circle-of-willis",
+    "name": "Circle of Willis",
+    "latinName": "Circulus arteriosus cerebri",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Cardiovascular",
+    "modelUrl": "models/head-neck/circle-of-willis.glb",
+    "overview": "An arterial anastomotic ring at the brain base connects the internal carotid and vertebrobasilar circulations.",
+    "bloodSupply": "Formed by anterior cerebral and communicating arteries with terminal internal carotid and proximal posterior cerebral arteries.",
+    "innervation": "Perivascular sympathetic fibers arise from the superior cervical ganglia; sensory fibers accompany arterial plexuses.",
+    "clinicalNote": "Saccular aneurysms commonly arise at arterial branch points and may cause subarachnoid hemorrhage.",
+    "relatedPartIds": [
+      "brain",
+      "brain-ventricles",
+      "cranial-nerves"
+    ],
+    "hotspots": [
+      {
+        "id": "anterior-communicating-artery",
+        "label": "Anterior communicating artery",
+        "detail": "Connects the right and left anterior cerebral arteries.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "internal-carotid-terminus",
+        "label": "Internal carotid termination",
+        "detail": "Contributes to anterior and posterior communicating pathways.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "posterior-communicating-artery",
+        "label": "Posterior communicating artery",
+        "detail": "Links internal carotid and posterior cerebral circulations.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "nasal-cavity",
+    "name": "Nasal cavity",
+    "latinName": "Cavitas nasi",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Respiratory",
+    "modelUrl": "models/head-neck/nasal-cavity.glb",
+    "overview": "The nasal cavity filters, warms, and humidifies inspired air and contains olfactory epithelium.",
+    "bloodSupply": "Sphenopalatine, ethmoidal, greater palatine, and superior labial arterial branches.",
+    "innervation": "CN I carries smell; trigeminal V1 and V2 branches provide general sensation.",
+    "clinicalNote": "The anterior septum is a common source of epistaxis.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "oral-cavity-teeth",
+      "larynx-pharynx"
+    ],
+    "hotspots": [
+      {
+        "id": "nasal-septum",
+        "label": "Nasal septum",
+        "detail": "Divides the nasal cavity into right and left passages.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "nasal-conchae",
+        "label": "Nasal conchae",
+        "detail": "Increase surface area and direct airflow.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "paranasal-sinuses",
+        "label": "Paranasal sinuses",
+        "detail": "Air-filled spaces that drain into the nasal cavity.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "oral-cavity-teeth",
+    "name": "Oral cavity and teeth",
+    "latinName": "Cavitas oris et dentes",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Digestive",
+    "modelUrl": "models/head-neck/oral-cavity-teeth.glb",
+    "overview": "The oral cavity contains the tongue, teeth, and salivary structures that begin digestion and support speech.",
+    "bloodSupply": "Facial, lingual, and maxillary arterial branches supply oral tissues and dentition.",
+    "innervation": "CN V provides general sensation; CN VII, IX, and XII support taste, salivation, and movement.",
+    "clinicalNote": "Dental infection can spread through facial spaces; rapidly progressive swelling may threaten the airway.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "nasal-cavity",
+      "larynx-pharynx"
+    ],
+    "hotspots": [
+      {
+        "id": "tongue",
+        "label": "Tongue",
+        "detail": "Muscular organ for taste, bolus manipulation, and articulation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "parotid-gland",
+        "label": "Parotid gland",
+        "detail": "Largest salivary gland; its duct opens near the upper second molar.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "adult-dentition",
+        "label": "Adult dentition",
+        "detail": "Permanent teeth mechanically process food.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "larynx-pharynx",
+    "name": "Larynx and pharynx",
+    "latinName": "Larynx et pharynx",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Respiratory",
+    "modelUrl": "models/head-neck/larynx-pharynx.glb",
+    "overview": "The pharynx conducts air and food; the larynx protects the airway and produces voice.",
+    "bloodSupply": "Ascending pharyngeal, facial, lingual, and superior and inferior thyroid branches.",
+    "innervation": "CN IX and X supply pharyngeal pathways; laryngeal branches of CN X supply the larynx.",
+    "clinicalNote": "Recurrent laryngeal nerve injury can cause vocal-fold weakness and voice changes.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "nasal-cavity",
+      "oral-cavity-teeth",
+      "thyroid-parathyroid"
+    ],
+    "hotspots": [
+      {
+        "id": "epiglottis",
+        "label": "Epiglottis",
+        "detail": "Helps protect the laryngeal inlet during swallowing.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "vocal-folds",
+        "label": "Vocal folds",
+        "detail": "Vibrate to produce voice and help close the airway.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cricoid-cartilage",
+        "label": "Cricoid cartilage",
+        "detail": "Complete cartilaginous ring inferior to the thyroid cartilage.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "thyroid-parathyroid",
+    "name": "Thyroid and parathyroid glands",
+    "latinName": "Glandula thyroidea et glandulae parathyroideae",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Endocrine",
+    "modelUrl": "models/head-neck/thyroid-parathyroid.glb",
+    "overview": "The thyroid produces thyroid hormones; the parathyroid glands regulate calcium through parathyroid hormone.",
+    "bloodSupply": "Superior and inferior thyroid arteries; a thyroid ima artery may be present.",
+    "innervation": "Autonomic fibers accompany vessels; endocrine secretion is chiefly regulated by hormonal feedback.",
+    "clinicalNote": "Thyroid surgery must protect recurrent laryngeal nerves and parathyroid blood supply.",
+    "relatedPartIds": [
+      "larynx-pharynx",
+      "cervical-spine"
+    ],
+    "hotspots": [
+      {
+        "id": "thyroid-lobes",
+        "label": "Thyroid lobes",
+        "detail": "Right and left lobes lie anterolateral to the upper trachea.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thyroid-isthmus",
+        "label": "Thyroid isthmus",
+        "detail": "Connects the lobes across the anterior trachea.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "parathyroid-glands",
+        "label": "Parathyroid glands",
+        "detail": "Usually four small glands on the posterior thyroid surface.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "cervical-spine",
+    "name": "Cervical spine",
+    "latinName": "Columna vertebralis cervicalis",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Skeletal",
+    "modelUrl": "models/head-neck/cervical-spine.glb",
+    "overview": "Seven cervical vertebrae and their intervertebral discs support the head and protect the cervical spinal cord.",
+    "bloodSupply": "Vertebral and deep cervical arteries with segmental contributions.",
+    "innervation": "Cervical spinal nerves C1–C8 exit through intervertebral foramina.",
+    "clinicalNote": "High cervical trauma can compromise the spinal cord and respiratory motor pathways.",
+    "relatedPartIds": [
+      "skull",
+      "brain",
+      "cranial-nerves",
+      "thoracic-spine"
+    ],
+    "hotspots": [
+      {
+        "id": "atlas-c1",
+        "label": "Atlas (C1)",
+        "detail": "Supports the skull and articulates with the occipital condyles.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "axis-c2",
+        "label": "Axis (C2)",
+        "detail": "Its dens provides a pivot for head rotation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cervical-discs",
+        "label": "Cervical discs",
+        "detail": "Fibrocartilaginous structures between most adjacent vertebral bodies.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "facial-muscles",
+    "name": "Facial muscles",
+    "latinName": "Musculi faciei",
+    "region": "Head, Neck & Neuroanatomy",
+    "system": "Muscular",
+    "modelUrl": "models/head-neck/facial-muscles.glb",
+    "overview": "Facial-expression muscles move the skin; muscles of mastication move the mandible during chewing.",
+    "bloodSupply": "Facial and superficial temporal arterial branches supply most facial muscles.",
+    "innervation": "CN VII supplies expression muscles; mandibular division of CN V supplies mastication muscles.",
+    "clinicalNote": "A peripheral facial nerve lesion can weaken ipsilateral facial expression.",
+    "relatedPartIds": [
+      "cranial-nerves",
+      "skull",
+      "oral-cavity-teeth"
+    ],
+    "hotspots": [
+      {
+        "id": "orbicularis-oculi",
+        "label": "Orbicularis oculi",
+        "detail": "Closes the eyelids.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "orbicularis-oris",
+        "label": "Orbicularis oris",
+        "detail": "Closes and protrudes the lips.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "masseter",
+        "label": "Masseter",
+        "detail": "Elevates the mandible during mastication.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "heart-conduction",
+    "name": "Heart conduction system",
+    "latinName": "Systema conducens cordis",
+    "region": "Thorax",
+    "system": "Cardiovascular",
+    "modelUrl": "models/thorax/heart-conduction.glb",
+    "overview": "Specialized cardiac cells initiate and conduct impulses through the SA node, AV node, His–Purkinje system, coordinating contraction.",
+    "bloodSupply": "Nodal branches commonly arise from the right coronary or circumflex artery; patterns vary.",
+    "innervation": "Sympathetic and vagal inputs modify rate and conduction; intrinsic pacemaker activity initiates each cycle.",
+    "clinicalNote": "Conduction blocks and arrhythmias are interpreted with ECG findings and clinical context.",
+    "relatedPartIds": [
+      "heart",
+      "lungs"
+    ],
+    "hotspots": [
+      {
+        "id": "sa-node",
+        "label": "Sinoatrial node",
+        "detail": "Primary pacemaker near the superior vena cava–right atrium junction.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "av-node",
+        "label": "Atrioventricular node",
+        "detail": "Delays conduction before the impulse enters the ventricles.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "bundle-of-his",
+        "label": "Bundle of His",
+        "detail": "Conducts impulses into the interventricular septum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "purkinje-fibers",
+        "label": "Purkinje fibers",
+        "detail": "Distribute excitation through ventricular myocardium.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "rib-cage",
+    "name": "Rib cage",
+    "latinName": "Compages thoracis",
+    "region": "Thorax",
+    "system": "Skeletal",
+    "modelUrl": "models/thorax/rib-cage.glb",
+    "overview": "The thoracic cage comprises the sternum, twelve pairs of ribs, costal cartilages, and associated joints.",
+    "bloodSupply": "Intercostal arteries arise from thoracic aorta and internal thoracic arteries.",
+    "innervation": "Intercostal nerves run in the costal groove beneath each rib.",
+    "clinicalNote": "Rib fractures may injure pleura, lung, or intercostal vessels.",
+    "relatedPartIds": [
+      "thoracic-spine",
+      "lungs",
+      "heart",
+      "diaphragm"
+    ],
+    "hotspots": [
+      {
+        "id": "sternum",
+        "label": "Sternum",
+        "detail": "Manubrium, body, and xiphoid form the anterior midline.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "true-ribs",
+        "label": "True ribs",
+        "detail": "Ribs 1–7 attach directly to the sternum through costal cartilage.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "floating-ribs",
+        "label": "Floating ribs",
+        "detail": "Ribs 11–12 have no anterior sternal attachment.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "thoracic-spine",
+    "name": "Thoracic spine",
+    "latinName": "Columna vertebralis thoracica",
+    "region": "Thorax",
+    "system": "Skeletal",
+    "modelUrl": "models/thorax/thoracic-spine.glb",
+    "overview": "Twelve thoracic vertebrae articulate with the ribs and protect the thoracic spinal cord.",
+    "bloodSupply": "Posterior intercostal and segmental spinal branches supply vertebrae and neural structures.",
+    "innervation": "Thoracic spinal nerves form intercostal nerves and supply segmental trunk regions.",
+    "clinicalNote": "Thoracic vertebral injury can compromise the spinal cord.",
+    "relatedPartIds": [
+      "rib-cage",
+      "cervical-spine",
+      "lumbar-spine"
+    ],
+    "hotspots": [
+      {
+        "id": "thoracic-vertebrae",
+        "label": "Thoracic vertebrae",
+        "detail": "T1–T12 vertebrae have costal facets for rib articulation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thoracic-discs",
+        "label": "Thoracic discs",
+        "detail": "Discs separate adjacent vertebral bodies and distribute load.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "spinal-canal",
+        "label": "Vertebral canal",
+        "detail": "Encloses spinal cord and its coverings.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "esophagus",
+    "name": "Esophagus",
+    "latinName": "Oesophagus",
+    "region": "Thorax",
+    "system": "Digestive",
+    "modelUrl": "models/thorax/esophagus.glb",
+    "overview": "The esophagus transports swallowed material from the pharynx to the stomach through cervical, thoracic, and short abdominal segments.",
+    "bloodSupply": "Inferior thyroid, thoracic aortic, and left gastric branches supply different segments.",
+    "innervation": "Vagal trunks provide parasympathetic and motor input; sympathetic fibers arise from thoracic pathways.",
+    "clinicalNote": "Dysphagia and reflux have multiple causes and require clinical context.",
+    "relatedPartIds": [
+      "larynx-pharynx",
+      "stomach",
+      "diaphragm"
+    ],
+    "hotspots": [
+      {
+        "id": "upper-esophageal-sphincter",
+        "label": "Upper esophageal sphincter",
+        "detail": "Regulates passage from pharynx into the esophagus.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thoracic-esophagus",
+        "label": "Thoracic esophagus",
+        "detail": "Passes through the mediastinum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "esophageal-hiatus",
+        "label": "Esophageal hiatus",
+        "detail": "Transmits esophagus and vagal trunks through the diaphragm.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "thymus",
+    "name": "Thymus",
+    "latinName": "Thymus",
+    "region": "Thorax",
+    "system": "Lymphatic",
+    "modelUrl": "models/thorax/thymus.glb",
+    "overview": "The anterior mediastinal thymus supports T-lymphocyte maturation, especially during childhood.",
+    "bloodSupply": "Branches of internal thoracic and inferior thyroid arteries.",
+    "innervation": "Autonomic fibers accompany vessels; immune-cell maturation is not governed by a dedicated somatic nerve.",
+    "clinicalNote": "Thymoma may be associated with myasthenia gravis.",
+    "relatedPartIds": [
+      "lymphatic-system",
+      "heart",
+      "rib-cage"
+    ],
+    "hotspots": [
+      {
+        "id": "thymic-lobes",
+        "label": "Thymic lobes",
+        "detail": "Paired lobes lie in the anterior mediastinum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thymic-cortex",
+        "label": "Thymic cortex",
+        "detail": "Outer region where immature T cells proliferate and undergo selection.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thymic-medulla",
+        "label": "Thymic medulla",
+        "detail": "Contains more mature T cells and Hassall corpuscles.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "diaphragm",
+    "name": "Diaphragm",
+    "latinName": "Diaphragma",
+    "region": "Thorax",
+    "system": "Muscular",
+    "modelUrl": "models/thorax/diaphragm.glb",
+    "overview": "The diaphragm is the principal muscle of inspiration and separates the thoracic and abdominal cavities.",
+    "bloodSupply": "Pericardiacophrenic, musculophrenic, and superior and inferior phrenic arteries.",
+    "innervation": "Motor supply is via phrenic nerves C3–C5; peripheral sensation also involves lower intercostal nerves.",
+    "clinicalNote": "Central diaphragmatic irritation can refer pain to the shoulder via C3–C5.",
+    "relatedPartIds": [
+      "lungs",
+      "heart",
+      "esophagus",
+      "stomach"
+    ],
+    "hotspots": [
+      {
+        "id": "central-tendon",
+        "label": "Central tendon",
+        "detail": "Aponeurotic center receiving diaphragmatic muscle fibers.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "caval-opening",
+        "label": "Caval opening",
+        "detail": "Transmits the inferior vena cava.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "esophageal-hiatus",
+        "label": "Esophageal hiatus",
+        "detail": "Transmits the esophagus and vagal trunks.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "aortic-hiatus",
+        "label": "Aortic hiatus",
+        "detail": "Passage for aorta and thoracic duct.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "mammary-gland",
+    "name": "Mammary gland",
+    "latinName": "Glandula mammaria",
+    "region": "Thorax",
+    "system": "Reproductive",
+    "modelUrl": "models/thorax/mammary-gland.glb",
+    "overview": "The mammary gland contains lobes and lactiferous ducts with regional lymphatic drainage.",
+    "bloodSupply": "Internal thoracic, lateral thoracic, and posterior intercostal branches.",
+    "innervation": "Anterior and lateral cutaneous branches of approximately T2–T6 supply sensation.",
+    "clinicalNote": "Axillary and internal mammary lymphatic pathways are important in breast cancer staging.",
+    "relatedPartIds": [
+      "lymphatic-system",
+      "rib-cage"
+    ],
+    "hotspots": [
+      {
+        "id": "mammary-lobes",
+        "label": "Mammary lobes",
+        "detail": "Glandular lobes contain secretory lobules.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "lactiferous-ducts",
+        "label": "Lactiferous ducts",
+        "detail": "Carry milk toward openings at the nipple.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "axillary-nodes",
+        "label": "Axillary lymph nodes",
+        "detail": "Receive much of the breast lymphatic drainage.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "gallbladder",
+    "name": "Gallbladder",
+    "latinName": "Vesica biliaris",
+    "region": "Abdomen",
+    "system": "Digestive",
+    "modelUrl": "models/abdomen/gallbladder.glb",
+    "overview": "The gallbladder stores and concentrates bile and connects to the extrahepatic biliary tree.",
+    "bloodSupply": "Cystic artery, most often arising from the right hepatic artery.",
+    "innervation": "Sympathetic fibers via celiac plexus and parasympathetic fibers via vagus.",
+    "clinicalNote": "Gallstones may obstruct the cystic or common bile duct.",
+    "relatedPartIds": [
+      "liver",
+      "pancreas",
+      "small-intestine"
+    ],
+    "hotspots": [
+      {
+        "id": "gallbladder-fundus",
+        "label": "Gallbladder fundus",
+        "detail": "Rounded distal portion projecting beyond the liver edge.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cystic-duct",
+        "label": "Cystic duct",
+        "detail": "Connects gallbladder to the common hepatic duct.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "common-bile-duct",
+        "label": "Common bile duct",
+        "detail": "Conveys bile toward the duodenum.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "pancreas",
+    "name": "Pancreas",
+    "latinName": "Pancreas",
+    "region": "Abdomen",
+    "system": "Digestive; Endocrine",
+    "modelUrl": "models/abdomen/pancreas.glb",
+    "overview": "The pancreas has exocrine acini and ducts for digestive enzymes and endocrine islets that release hormones.",
+    "bloodSupply": "Splenic artery branches and pancreaticoduodenal arcades from celiac and superior mesenteric systems.",
+    "innervation": "Vagal and splanchnic fibers reach celiac and superior mesenteric plexuses.",
+    "clinicalNote": "Pancreatic inflammation can cause severe pain; islet dysfunction affects glucose regulation.",
+    "relatedPartIds": [
+      "stomach",
+      "liver",
+      "gallbladder",
+      "small-intestine"
+    ],
+    "hotspots": [
+      {
+        "id": "pancreatic-head",
+        "label": "Pancreatic head",
+        "detail": "Lies within the C-shaped curve of the duodenum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "pancreatic-duct",
+        "label": "Main pancreatic duct",
+        "detail": "Carries exocrine secretions toward the duodenum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "pancreatic-islets",
+        "label": "Pancreatic islets",
+        "detail": "Endocrine cell clusters include insulin- and glucagon-secreting cells.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "spleen",
+    "name": "Spleen",
+    "latinName": "Splen (lien)",
+    "region": "Abdomen",
+    "system": "Lymphatic",
+    "modelUrl": "models/abdomen/spleen.glb",
+    "overview": "The spleen filters blood, removes aged blood cells, and supports immune responses to blood-borne antigens.",
+    "bloodSupply": "Splenic artery from celiac trunk; venous drainage enters portal circulation.",
+    "innervation": "Sympathetic fibers travel through the celiac plexus.",
+    "clinicalNote": "Splenic injury can cause life-threatening intra-abdominal bleeding.",
+    "relatedPartIds": [
+      "lymphatic-system",
+      "stomach",
+      "abdominal-aorta-ivc"
+    ],
+    "hotspots": [
+      {
+        "id": "splenic-hilum",
+        "label": "Splenic hilum",
+        "detail": "Entry and exit site for splenic vessels and nerves.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "red-pulp",
+        "label": "Red pulp",
+        "detail": "Filters blood and removes aged or damaged erythrocytes.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "white-pulp",
+        "label": "White pulp",
+        "detail": "Lymphoid tissue involved in immune surveillance of blood.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "small-intestine",
+    "name": "Small intestine",
+    "latinName": "Intestinum tenue",
+    "region": "Abdomen",
+    "system": "Digestive",
+    "modelUrl": "models/abdomen/small-intestine.glb",
+    "overview": "The duodenum, jejunum, and ileum digest food and absorb most nutrients.",
+    "bloodSupply": "Celiac branches supply proximal duodenum; superior mesenteric branches supply most remaining bowel.",
+    "innervation": "Vagal and sympathetic splanchnic fibers act through enteric plexuses.",
+    "clinicalNote": "Duodenal anatomy is closely related to pancreas and biliary tree.",
+    "relatedPartIds": [
+      "stomach",
+      "liver",
+      "gallbladder",
+      "pancreas",
+      "large-intestine"
+    ],
+    "hotspots": [
+      {
+        "id": "duodenum",
+        "label": "Duodenum",
+        "detail": "First segment receiving gastric contents, bile, and pancreatic secretions.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "jejunum",
+        "label": "Jejunum",
+        "detail": "Proximal mobile segment with prominent absorptive folds.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "ileum",
+        "label": "Ileum",
+        "detail": "Distal segment ending at the ileocecal junction.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "large-intestine",
+    "name": "Large intestine",
+    "latinName": "Intestinum crassum",
+    "region": "Abdomen",
+    "system": "Digestive",
+    "modelUrl": "models/abdomen/large-intestine.glb",
+    "overview": "Cecum, appendix, colon, and rectum absorb water, compact contents, and store feces before elimination.",
+    "bloodSupply": "Superior mesenteric branches supply midgut colon; inferior mesenteric and internal iliac branches supply distal segments.",
+    "innervation": "Vagus supplies proximal colon; pelvic splanchnic nerves S2–S4 supply hindgut parasympathetics.",
+    "clinicalNote": "Appendicitis classically begins with visceral pain before localizing to the right lower quadrant.",
+    "relatedPartIds": [
+      "small-intestine",
+      "lumbar-spine",
+      "pelvic-floor"
+    ],
+    "hotspots": [
+      {
+        "id": "cecum-appendix",
+        "label": "Cecum and appendix",
+        "detail": "Appendix arises from the posteromedial cecum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "colon",
+        "label": "Colon",
+        "detail": "Ascending, transverse, descending, and sigmoid segments frame the small bowel.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "rectum",
+        "label": "Rectum",
+        "detail": "Distal storage segment above the anal canal.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "nephron",
+    "name": "Nephron",
+    "latinName": "Nephron",
+    "region": "Abdomen",
+    "system": "Urinary; Microscopic",
+    "modelUrl": "models/abdomen/nephron.glb",
+    "overview": "The nephron is the microscopic functional unit of the kidney; filtration and tubular processing form urine.",
+    "bloodSupply": "Glomerular capillaries are followed by peritubular capillaries or vasa recta.",
+    "innervation": "Renal sympathetic fibers influence vascular tone; filtration is chiefly controlled by local and hormonal mechanisms.",
+    "clinicalNote": "Glomerular and tubular injury produce different patterns of renal dysfunction.",
+    "relatedPartIds": [
+      "kidneys",
+      "adrenal-glands"
+    ],
+    "hotspots": [
+      {
+        "id": "glomerulus",
+        "label": "Glomerulus",
+        "detail": "Capillary tuft where plasma filtration begins.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "bowmans-capsule",
+        "label": "Bowman capsule",
+        "detail": "Collects filtrate from glomerular capillaries.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "loop-of-henle",
+        "label": "Loop of Henle",
+        "detail": "Creates medullary concentration gradients.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "collecting-duct",
+        "label": "Collecting duct",
+        "detail": "Adjusts final urine concentration and drains toward the renal papilla.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "adrenal-glands",
+    "name": "Adrenal glands",
+    "latinName": "Glandulae suprarenales",
+    "region": "Abdomen",
+    "system": "Endocrine",
+    "modelUrl": "models/abdomen/adrenal-glands.glb",
+    "overview": "Paired adrenal glands sit superior to the kidneys; cortex and medulla produce distinct steroid and catecholamine hormones.",
+    "bloodSupply": "Superior, middle, and inferior suprarenal arteries arise from inferior phrenic, aorta, and renal arteries.",
+    "innervation": "Preganglionic sympathetic fibers directly stimulate adrenal medullary chromaffin cells.",
+    "clinicalNote": "Adrenal hormone excess or deficiency requires biochemical and clinical assessment.",
+    "relatedPartIds": [
+      "kidneys",
+      "nephron",
+      "abdominal-aorta-ivc"
+    ],
+    "hotspots": [
+      {
+        "id": "adrenal-cortex",
+        "label": "Adrenal cortex",
+        "detail": "Synthesizes mineralocorticoids, glucocorticoids, and androgens.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "adrenal-medulla",
+        "label": "Adrenal medulla",
+        "detail": "Chromaffin tissue releases catecholamines into the circulation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "adrenal-venous-drainage",
+        "label": "Adrenal venous drainage",
+        "detail": "The right adrenal vein drains to the inferior vena cava; the left usually drains to the left renal vein.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "abdominal-aorta-ivc",
+    "name": "Abdominal aorta and IVC",
+    "latinName": "Aorta abdominalis et vena cava inferior",
+    "region": "Abdomen",
+    "system": "Cardiovascular",
+    "modelUrl": "models/abdomen/abdominal-aorta-ivc.glb",
+    "overview": "The abdominal aorta distributes systemic arterial blood; the inferior vena cava returns blood from below the diaphragm to the heart.",
+    "bloodSupply": "Aorta is the arterial conduit; IVC receives lumbar, renal, hepatic, and other tributaries.",
+    "innervation": "Autonomic plexuses surround major vessels and regulate vascular smooth muscle.",
+    "clinicalNote": "Aortic aneurysm and venous thrombosis are major vascular conditions.",
+    "relatedPartIds": [
+      "heart",
+      "liver",
+      "kidneys",
+      "lumbar-spine"
+    ],
+    "hotspots": [
+      {
+        "id": "abdominal-aorta",
+        "label": "Abdominal aorta",
+        "detail": "Main arterial trunk with visceral and paired parietal branches.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "renal-vessels",
+        "label": "Renal vessels",
+        "detail": "Connect kidneys with the great vessels.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "inferior-vena-cava",
+        "label": "Inferior vena cava",
+        "detail": "Returns lower-body blood to the right atrium.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "lumbar-spine",
+    "name": "Lumbar spine",
+    "latinName": "Columna vertebralis lumbalis",
+    "region": "Abdomen",
+    "system": "Skeletal; Nervous",
+    "modelUrl": "models/abdomen/lumbar-spine.glb",
+    "overview": "Five lumbar vertebrae and discs bear trunk loads; the cauda equina occupies the lower vertebral canal.",
+    "bloodSupply": "Lumbar arteries from the abdominal aorta and segmental spinal branches.",
+    "innervation": "Lumbar spinal nerves form the lumbar plexus and contribute to lower-limb and abdominal-wall innervation.",
+    "clinicalNote": "Saddle sensory loss or new bladder dysfunction may indicate cauda equina syndrome and requires emergency evaluation.",
+    "relatedPartIds": [
+      "cervical-spine",
+      "thoracic-spine",
+      "pelvis-bone",
+      "lower-leg-muscles"
+    ],
+    "hotspots": [
+      {
+        "id": "lumbar-vertebrae",
+        "label": "Lumbar vertebrae",
+        "detail": "L1–L5 are large vertebrae adapted for weight bearing.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cauda-equina",
+        "label": "Cauda equina",
+        "detail": "Bundle of lumbar, sacral, and coccygeal nerve roots below the conus medullaris.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "lumbar-discs",
+        "label": "Lumbar discs",
+        "detail": "Discs distribute load between vertebral bodies.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "pelvis-bone",
+    "name": "Pelvis bone",
+    "latinName": "Ossa pelvis",
+    "region": "Pelvis & Perineum",
+    "system": "Skeletal",
+    "modelUrl": "models/pelvis/pelvis-bone.glb",
+    "overview": "The bony pelvis is formed by paired hip bones, sacrum, and coccyx; each hip bone includes ilium, ischium, and pubis.",
+    "bloodSupply": "Internal iliac branches and contributions from external iliac and lumbar vessels.",
+    "innervation": "Periosteal sensation is carried by regional lumbar and sacral nerves.",
+    "clinicalNote": "Pelvic ring fractures may be associated with major hemorrhage and pelvic-organ injury.",
+    "relatedPartIds": [
+      "pelvic-floor",
+      "urinary-bladder",
+      "male-reproductive",
+      "female-reproductive",
+      "lumbar-spine"
+    ],
+    "hotspots": [
+      {
+        "id": "ilium",
+        "label": "Ilium",
+        "detail": "Superior broad portion of each hip bone.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "ischium",
+        "label": "Ischium",
+        "detail": "Posteroinferior portion bearing weight while seated.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "pubis",
+        "label": "Pubis",
+        "detail": "Anterior portion joining at the pubic symphysis.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "sacrum-coccyx",
+        "label": "Sacrum and coccyx",
+        "detail": "Posterior midline elements of the bony pelvis.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "pelvic-floor",
+    "name": "Pelvic floor",
+    "latinName": "Diaphragma pelvis et perineum",
+    "region": "Pelvis & Perineum",
+    "system": "Muscular",
+    "modelUrl": "models/pelvis/pelvic-floor.glb",
+    "overview": "The pelvic floor supports pelvic viscera and contributes to continence and coordinated increases in abdominal pressure.",
+    "bloodSupply": "Internal pudendal, inferior gluteal, and internal iliac branches.",
+    "innervation": "Pudendal nerve S2–S4 supplies much of the perineum; sacral plexus branches supply pelvic-floor muscles.",
+    "clinicalNote": "Pelvic-floor dysfunction can contribute to prolapse, incontinence, and pain.",
+    "relatedPartIds": [
+      "pelvis-bone",
+      "urinary-bladder",
+      "male-reproductive",
+      "female-reproductive",
+      "large-intestine"
+    ],
+    "hotspots": [
+      {
+        "id": "levator-ani",
+        "label": "Levator ani",
+        "detail": "Puborectalis, pubococcygeus, and iliococcygeus support pelvic viscera.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "coccygeus",
+        "label": "Coccygeus",
+        "detail": "Posterior pelvic-floor muscle extending toward the coccyx.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "perineal-body",
+        "label": "Perineal body",
+        "detail": "Central fibromuscular point for perineal muscle attachments.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "urinary-bladder",
+    "name": "Urinary bladder",
+    "latinName": "Vesica urinaria",
+    "region": "Pelvis & Perineum",
+    "system": "Urinary",
+    "modelUrl": "models/pelvis/urinary-bladder.glb",
+    "overview": "The urinary bladder stores urine; detrusor contracts during voiding and the trigone lies between ureteric and urethral openings.",
+    "bloodSupply": "Superior and inferior vesical arteries; vaginal or uterine branches contribute in many females.",
+    "innervation": "Pelvic splanchnic nerves S2–S4 promote detrusor contraction; sympathetic fibers support storage.",
+    "clinicalNote": "Bladder distension, infection, and outlet obstruction have different presentations.",
+    "relatedPartIds": [
+      "kidneys",
+      "nephron",
+      "pelvic-floor",
+      "male-reproductive",
+      "female-reproductive"
+    ],
+    "hotspots": [
+      {
+        "id": "detrusor",
+        "label": "Detrusor muscle",
+        "detail": "Smooth muscle layer that contracts to expel urine.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "trigone",
+        "label": "Bladder trigone",
+        "detail": "Smooth region between ureteric and internal urethral openings.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "urethra",
+        "label": "Urethra",
+        "detail": "Outflow channel from the bladder.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "male-reproductive",
+    "name": "Male reproductive system",
+    "latinName": "Organa genitalia masculina",
+    "region": "Pelvis & Perineum",
+    "system": "Reproductive",
+    "modelUrl": "models/pelvis/male-reproductive.glb",
+    "overview": "The male reproductive tract includes testes, epididymides, ductus deferentes, accessory glands, and prostate.",
+    "bloodSupply": "Testicular arteries arise from the abdominal aorta; pelvic organs receive internal iliac branches.",
+    "innervation": "Autonomic pelvic plexuses coordinate emission and erection; pudendal pathways carry somatic sensation and motor output.",
+    "clinicalNote": "Acute testicular pain requires urgent evaluation to exclude torsion.",
+    "relatedPartIds": [
+      "urinary-bladder",
+      "pelvic-floor",
+      "pelvis-bone"
+    ],
+    "hotspots": [
+      {
+        "id": "testis",
+        "label": "Testis",
+        "detail": "Produces spermatozoa and testosterone.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "epididymis",
+        "label": "Epididymis",
+        "detail": "Site of sperm maturation and storage.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "vas-deferens",
+        "label": "Ductus deferens",
+        "detail": "Transports sperm toward the ejaculatory duct.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "prostate",
+        "label": "Prostate",
+        "detail": "Accessory gland surrounding the proximal urethra.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "female-reproductive",
+    "name": "Female reproductive system",
+    "latinName": "Organa genitalia feminina",
+    "region": "Pelvis & Perineum",
+    "system": "Reproductive",
+    "modelUrl": "models/pelvis/female-reproductive.glb",
+    "overview": "The female reproductive tract includes ovaries, uterine tubes, uterus, cervix, and vagina.",
+    "bloodSupply": "Ovarian arteries arise from aorta; uterine and vaginal arteries mainly from internal iliac branches.",
+    "innervation": "Autonomic fibers follow ovarian and uterovaginal plexuses; pudendal pathways supply much of the perineum.",
+    "clinicalNote": "Pelvic pain and abnormal bleeding have varied causes and require clinical assessment.",
+    "relatedPartIds": [
+      "urinary-bladder",
+      "pelvic-floor",
+      "pelvis-bone"
+    ],
+    "hotspots": [
+      {
+        "id": "ovary",
+        "label": "Ovary",
+        "detail": "Produces oocytes and steroid hormones.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "uterine-tube",
+        "label": "Uterine tube",
+        "detail": "Transports the oocyte; fertilization most often occurs in its ampulla.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "uterus",
+        "label": "Uterus",
+        "detail": "Muscular organ for implantation and gestation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "cervix-vagina",
+        "label": "Cervix and vagina",
+        "detail": "Lower uterine passage and canal to the exterior.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "shoulder-joint",
+    "name": "Shoulder joint",
+    "latinName": "Articulatio glenohumeralis",
+    "region": "Upper Limb",
+    "system": "Skeletal; Muscular",
+    "modelUrl": "models/upper-limb/shoulder-joint.glb",
+    "overview": "The glenohumeral joint is a mobile ball-and-socket articulation stabilized by labrum, capsule, ligaments, and rotator cuff.",
+    "bloodSupply": "Anterior and posterior circumflex humeral and suprascapular branches.",
+    "innervation": "Articular branches from axillary, suprascapular, and lateral pectoral nerves.",
+    "clinicalNote": "Dislocation and rotator-cuff injury can impair movement and affect the axillary nerve.",
+    "relatedPartIds": [
+      "humerus",
+      "scapulae",
+      "clavicles",
+      "brachial-plexus"
+    ],
+    "hotspots": [
+      {
+        "id": "glenoid-cavity",
+        "label": "Glenoid cavity",
+        "detail": "Shallow scapular socket deepened by the glenoid labrum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "rotator-cuff",
+        "label": "Rotator cuff",
+        "detail": "SITS muscles dynamically stabilize the humeral head.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "acromioclavicular-joint",
+        "label": "Acromioclavicular joint",
+        "detail": "Articulation between acromion and clavicle.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "brachial-plexus",
+    "name": "Brachial plexus",
+    "latinName": "Plexus brachialis",
+    "region": "Upper Limb",
+    "system": "Nervous",
+    "modelUrl": "models/upper-limb/brachial-plexus.glb",
+    "overview": "The brachial plexus is formed mainly by anterior rami C5–T1 and supplies motor and sensory pathways to the upper limb.",
+    "bloodSupply": "Small vasa nervorum arise from nearby subclavian and axillary branches.",
+    "innervation": "The plexus is the nerve network; roots, trunks, divisions, cords, and branches carry its fibers.",
+    "clinicalNote": "Traction and compression injuries can affect different plexus levels.",
+    "relatedPartIds": [
+      "shoulder-joint",
+      "humerus",
+      "elbow-joint",
+      "forearm-muscles",
+      "hand-wrist"
+    ],
+    "hotspots": [
+      {
+        "id": "plexus-roots",
+        "label": "Roots",
+        "detail": "Anterior rami of C5–T1.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "plexus-trunks",
+        "label": "Trunks",
+        "detail": "Superior, middle, and inferior trunks form from roots.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "plexus-cords",
+        "label": "Cords",
+        "detail": "Lateral, posterior, and medial cords are named relative to the axillary artery.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "terminal-nerves",
+        "label": "Terminal nerves",
+        "detail": "Musculocutaneous, axillary, radial, median, and ulnar nerves.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "elbow-joint",
+    "name": "Elbow joint",
+    "latinName": "Articulatio cubiti",
+    "region": "Upper Limb",
+    "system": "Skeletal",
+    "modelUrl": "models/upper-limb/elbow-joint.glb",
+    "overview": "The elbow complex includes humeroulnar, humeroradial, and proximal radioulnar articulations.",
+    "bloodSupply": "Periarticular anastomoses connect collateral and radial and ulnar recurrent arteries.",
+    "innervation": "Articular branches arise from musculocutaneous, median, radial, and ulnar nerves.",
+    "clinicalNote": "Dislocation or fracture may threaten nearby nerves and vessels; assess distal neurovascular status.",
+    "relatedPartIds": [
+      "humerus",
+      "forearm-muscles",
+      "brachial-plexus"
+    ],
+    "hotspots": [
+      {
+        "id": "humeroulnar-joint",
+        "label": "Humeroulnar joint",
+        "detail": "Primary hinge articulation of the elbow.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "humeroradial-joint",
+        "label": "Humeroradial joint",
+        "detail": "Articulation between capitulum and radial head.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "proximal-radioulnar-joint",
+        "label": "Proximal radioulnar joint",
+        "detail": "Permits radial-head rotation during pronation and supination.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "forearm-muscles",
+    "name": "Forearm muscles",
+    "latinName": "Musculi antebrachii",
+    "region": "Upper Limb",
+    "system": "Muscular",
+    "modelUrl": "models/upper-limb/forearm-muscles.glb",
+    "overview": "Forearm flexor-pronator and extensor-supinator compartments move the wrist and digits and position the hand.",
+    "bloodSupply": "Radial, ulnar, and anterior and posterior interosseous arteries.",
+    "innervation": "Median nerve supplies most anterior muscles; ulnar nerve supplies selected flexors; radial branches supply posterior compartment.",
+    "clinicalNote": "Compartment syndrome can threaten muscle and nerve viability.",
+    "relatedPartIds": [
+      "humerus",
+      "elbow-joint",
+      "hand-wrist",
+      "brachial-plexus"
+    ],
+    "hotspots": [
+      {
+        "id": "flexor-compartment",
+        "label": "Flexor-pronator compartment",
+        "detail": "Anterior muscles flex wrist and digits and contribute to pronation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "extensor-compartment",
+        "label": "Extensor-supinator compartment",
+        "detail": "Posterior muscles extend wrist and digits and contribute to supination.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "radius-ulna",
+        "label": "Radius and ulna",
+        "detail": "Forearm bones articulate to permit pronation and supination.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "hand-wrist",
+    "name": "Hand and wrist",
+    "latinName": "Manus et carpus",
+    "region": "Upper Limb",
+    "system": "Skeletal; Muscular",
+    "modelUrl": "models/upper-limb/hand-wrist.glb",
+    "overview": "The wrist and hand contain carpal, metacarpal, and phalangeal bones plus intrinsic muscles for grasp and fine movement.",
+    "bloodSupply": "Radial and ulnar arteries form superficial and deep palmar arches.",
+    "innervation": "Median and ulnar nerves supply most intrinsic muscles; radial nerve supplies dorsal hand sensation.",
+    "clinicalNote": "Carpal tunnel syndrome most commonly compresses the median nerve at the wrist.",
+    "relatedPartIds": [
+      "forearm-muscles",
+      "elbow-joint",
+      "brachial-plexus"
+    ],
+    "hotspots": [
+      {
+        "id": "carpal-bones",
+        "label": "Carpal bones",
+        "detail": "Eight bones form proximal and distal wrist rows.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "metacarpals",
+        "label": "Metacarpals",
+        "detail": "Five bones form the palm.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "phalanges",
+        "label": "Phalanges",
+        "detail": "Finger bones; the thumb has two.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thenar-muscles",
+        "label": "Thenar muscles",
+        "detail": "Support thumb opposition and precision grip.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "hip-joint",
+    "name": "Hip joint",
+    "latinName": "Articulatio coxae",
+    "region": "Lower Limb",
+    "system": "Skeletal",
+    "modelUrl": "models/lower-limb/hip-joint.glb",
+    "overview": "The hip is a stable ball-and-socket joint between femoral head and acetabulum, reinforced by capsule and ligaments.",
+    "bloodSupply": "Medial and lateral circumflex femoral arteries and acetabular obturator branches.",
+    "innervation": "Articular branches from femoral, obturator, superior gluteal, and quadratus femoris pathways.",
+    "clinicalNote": "Femoral neck fractures can disrupt retinacular blood supply to the femoral head.",
+    "relatedPartIds": [
+      "pelvis-bone",
+      "femur",
+      "lower-leg-muscles"
+    ],
+    "hotspots": [
+      {
+        "id": "acetabulum",
+        "label": "Acetabulum",
+        "detail": "Socket formed by ilium, ischium, and pubis.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "femoral-head",
+        "label": "Femoral head",
+        "detail": "Articulates with the acetabulum.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "iliofemoral-ligament",
+        "label": "Iliofemoral ligament",
+        "detail": "Strong anterior ligament limiting excessive hip extension.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "knee-joint",
+    "name": "Knee joint",
+    "latinName": "Articulatio genus",
+    "region": "Lower Limb",
+    "system": "Skeletal; Muscular",
+    "modelUrl": "models/lower-limb/knee-joint.glb",
+    "overview": "The knee includes tibiofemoral and patellofemoral articulations, menisci, capsule, and stabilizing ligaments.",
+    "bloodSupply": "Genicular anastomosis from femoral, popliteal, and recurrent branches.",
+    "innervation": "Articular branches from femoral, tibial, common fibular, and obturator pathways.",
+    "clinicalNote": "Ligament and meniscal injuries are assessed by mechanism and examination.",
+    "relatedPartIds": [
+      "femur",
+      "hip-joint",
+      "lower-leg-muscles"
+    ],
+    "hotspots": [
+      {
+        "id": "medial-meniscus",
+        "label": "Medial meniscus",
+        "detail": "Fibrocartilage that distributes load and deepens the tibial surface.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "acl-pcl",
+        "label": "ACL and PCL",
+        "detail": "Cruciate ligaments resist anterior and posterior tibial translation.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "collateral-ligaments",
+        "label": "MCL and LCL",
+        "detail": "Collateral ligaments resist valgus and varus stress.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "patella",
+        "label": "Patella",
+        "detail": "Sesamoid bone that improves quadriceps leverage.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "lower-leg-muscles",
+    "name": "Lower-leg muscles",
+    "latinName": "Musculi cruris",
+    "region": "Lower Limb",
+    "system": "Muscular",
+    "modelUrl": "models/lower-limb/lower-leg-muscles.glb",
+    "overview": "Anterior, lateral, and posterior leg compartments control ankle and toe movement and support posture.",
+    "bloodSupply": "Anterior tibial, posterior tibial, and fibular arteries supply the compartments.",
+    "innervation": "Deep fibular nerve supplies anterior; superficial fibular lateral; tibial nerve posterior compartment.",
+    "clinicalNote": "Acute compartment syndrome is a limb-threatening emergency.",
+    "relatedPartIds": [
+      "femur",
+      "knee-joint",
+      "foot-ankle"
+    ],
+    "hotspots": [
+      {
+        "id": "anterior-compartment",
+        "label": "Anterior compartment",
+        "detail": "Includes dorsiflexors and toe extensors.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "lateral-compartment",
+        "label": "Lateral compartment",
+        "detail": "Includes foot evertors.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "posterior-compartment",
+        "label": "Posterior compartment",
+        "detail": "Includes plantarflexors and toe flexors.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "tibia-fibula",
+        "label": "Tibia and fibula",
+        "detail": "Tibia bears most leg load; fibula contributes to ankle stability.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "foot-ankle",
+    "name": "Foot and ankle",
+    "latinName": "Pes et articulatio talocruralis",
+    "region": "Lower Limb",
+    "system": "Skeletal; Muscular",
+    "modelUrl": "models/lower-limb/foot-ankle.glb",
+    "overview": "The foot and ankle include tarsals, metatarsals, phalanges, intrinsic muscles, and arches that support weight and locomotion.",
+    "bloodSupply": "Dorsalis pedis and plantar branches of anterior and posterior tibial arteries.",
+    "innervation": "Tibial, deep and superficial fibular, sural, and saphenous nerve branches supply the region.",
+    "clinicalNote": "Ankle sprains commonly affect lateral ligaments; assess for fracture when indicated.",
+    "relatedPartIds": [
+      "lower-leg-muscles",
+      "knee-joint"
+    ],
+    "hotspots": [
+      {
+        "id": "talocrural-joint",
+        "label": "Talocrural joint",
+        "detail": "Tibia and fibula articulate with the talus.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "tarsals",
+        "label": "Tarsals",
+        "detail": "Seven bones form the hindfoot and midfoot.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "plantar-arches",
+        "label": "Plantar arches",
+        "detail": "Distribute load during standing and gait.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "metatarsals-phalanges",
+        "label": "Metatarsals and phalanges",
+        "detail": "Bones of the forefoot and toes.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "skin-layers",
+    "name": "Skin layers",
+    "latinName": "Cutis et tela subcutanea",
+    "region": "Integumentary & Microscopic",
+    "system": "Integumentary",
+    "modelUrl": "models/integumentary/skin-layers.glb",
+    "overview": "Skin includes epidermis, dermis, and hypodermis with appendages such as hair follicles and sweat glands.",
+    "bloodSupply": "Cutaneous vessels form superficial and deep dermal plexuses; epidermis is avascular.",
+    "innervation": "Cutaneous receptors and autonomic fibers follow dermatomes and peripheral nerve territories.",
+    "clinicalNote": "Skin layers are important in wound depth, burn assessment, and barrier function.",
+    "relatedPartIds": [
+      "lymphatic-system"
+    ],
+    "hotspots": [
+      {
+        "id": "epidermis",
+        "label": "Epidermis",
+        "detail": "Keratinized epithelial barrier without blood vessels.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "dermis",
+        "label": "Dermis",
+        "detail": "Connective tissue containing vessels, nerves, follicles, and glands.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "hypodermis",
+        "label": "Hypodermis",
+        "detail": "Subcutaneous tissue anchors skin and stores energy.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "sweat-gland",
+        "label": "Sweat gland",
+        "detail": "Exocrine gland contributing to thermoregulation.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  },
+  {
+    "id": "lymphatic-system",
+    "name": "Lymphatic system",
+    "latinName": "Systema lymphaticum",
+    "region": "Integumentary & Microscopic",
+    "system": "Lymphatic",
+    "modelUrl": "models/integumentary/lymphatic-system.glb",
+    "overview": "Lymphatic vessels, ducts, and nodes return interstitial fluid to venous circulation and support immune surveillance.",
+    "bloodSupply": "Lymphatic vessels carry lymph rather than blood; nodes receive small arterial branches and drain to venous angles.",
+    "innervation": "Autonomic fibers accompany some vessels; lymph flow also depends on skeletal-muscle and respiratory pumps.",
+    "clinicalNote": "Lymphatic obstruction can cause lymphedema; drainage patterns matter in infection and cancer spread.",
+    "relatedPartIds": [
+      "skin-layers",
+      "mammary-gland",
+      "spleen",
+      "thymus"
+    ],
+    "hotspots": [
+      {
+        "id": "cisterna-chyli",
+        "label": "Cisterna chyli",
+        "detail": "Dilated lymphatic sac receiving lumbar and intestinal trunks when present.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "thoracic-duct",
+        "label": "Thoracic duct",
+        "detail": "Major channel draining most of the body to the left venous angle.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "axillary-nodes",
+        "label": "Axillary lymph nodes",
+        "detail": "Drain much of the upper limb and portions of thoracic wall and breast.",
+        "position": null,
+        "normal": null
+      },
+      {
+        "id": "inguinal-nodes",
+        "label": "Inguinal lymph nodes",
+        "detail": "Drain superficial lower-limb and lower-trunk regions.",
+        "position": null,
+        "normal": null
+      }
+    ],
+    "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  }
+]
