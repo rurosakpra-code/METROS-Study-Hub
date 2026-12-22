@@ -488,20 +488,20 @@
         <section class="anatomy-workspace" aria-label="3D anatomy viewer">
           <div id="anatomy-stage-placeholder" hidden></div>
           <div id="anatomy-stage" class="anatomy-stage">
-            <div id="anatomy-toolbar" class="anatomy-toolbar">
+            <div id="anatomy-toolbar" class="anatomy-toolbar is-collapsed">
+              <button id="anatomy-toolbar-toggle" class="button button-outline anatomy-icon-button anatomy-toolbar-toggle" type="button" aria-label="Expand viewer tools" title="Expand viewer tools" aria-expanded="false" aria-controls="anatomy-toolbar-tools-left anatomy-toolbar-tools-right anatomy-toolbar-center anatomy-tour-bar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-toolbar-collapse-icon" d="m6 14 6-6 6 6"/></svg>
+              </button>
+              <button id="anatomy-fullscreen" class="button button-outline anatomy-icon-button anatomy-fullscreen-button" type="button" aria-label="View model fullscreen" title="View model fullscreen" data-fullscreen="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-fullscreen-enter" d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path class="anatomy-fullscreen-exit" d="M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6"/></svg>
+              </button>
               <div class="anatomy-toolbar-side anatomy-toolbar-left">
-                <button id="anatomy-toolbar-toggle" class="button button-outline anatomy-icon-button anatomy-toolbar-toggle" type="button" aria-label="Collapse viewer tools" title="Collapse viewer tools" aria-expanded="true" aria-controls="anatomy-toolbar-tools-left anatomy-toolbar-tools-right anatomy-toolbar-center">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-toolbar-collapse-icon" d="m6 14 6-6 6 6"/></svg>
-                </button>
                 <div id="anatomy-toolbar-tools-left" class="anatomy-toolbar-tools">
                   <button id="anatomy-mobile-menu" class="button button-outline anatomy-icon-button" type="button" aria-label="Browse parts" title="Browse parts">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
                   </button>
                   <button id="anatomy-reset" class="button button-outline anatomy-icon-button" type="button" aria-label="Reset view" title="Reset view">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg>
-                  </button>
-                  <button id="anatomy-fullscreen" class="button button-outline anatomy-icon-button" type="button" aria-label="View model fullscreen" title="View model fullscreen" data-fullscreen="false">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="anatomy-fullscreen-enter" d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path class="anatomy-fullscreen-exit" d="M9 3v6H3M15 3v6h6M3 15h6v6M21 15h-6v6"/></svg>
                   </button>
                 </div>
               </div>
@@ -547,6 +547,18 @@
                   </button>
                 </div>
               </div>
+              <section id="anatomy-tour-bar" class="anatomy-tour-bar" aria-label="Guided anatomy tour" hidden>
+                <button id="anatomy-tour-previous" class="button button-outline" type="button" aria-label="Previous structure">← Previous</button>
+                <div class="anatomy-tour-copy">
+                  <span id="anatomy-tour-position"></span>
+                  <strong id="anatomy-tour-title"></strong>
+                  <span id="anatomy-tour-detail"></span>
+                </div>
+                <button id="anatomy-tour-speak" class="button button-outline anatomy-icon-button" type="button" aria-label="Pronounce tour structure" title="Pronounce">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg>
+                </button>
+                <button id="anatomy-tour-next" class="button button-primary" type="button">Next →</button>
+              </section>
             </div>
             <div id="anatomy-model-slot" class="anatomy-model-slot"></div>
             <div class="anatomy-loader" id="anatomy-loader" role="status" aria-live="polite">
@@ -554,18 +566,6 @@
               <progress id="anatomy-progress" max="1" value="0"></progress>
               <button id="anatomy-load-demo" class="button button-outline" type="button" hidden>Load demo sample (not anatomy)</button>
             </div>
-            <section id="anatomy-tour-bar" class="anatomy-tour-bar" aria-label="Guided anatomy tour" hidden>
-              <button id="anatomy-tour-previous" class="button button-outline" type="button" aria-label="Previous structure">← Previous</button>
-              <div class="anatomy-tour-copy">
-                <span id="anatomy-tour-position"></span>
-                <strong id="anatomy-tour-title"></strong>
-                <span id="anatomy-tour-detail"></span>
-              </div>
-              <button id="anatomy-tour-speak" class="button button-outline anatomy-icon-button" type="button" aria-label="Pronounce tour structure" title="Pronounce">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M17 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12"/></svg>
-              </button>
-              <button id="anatomy-tour-next" class="button button-primary" type="button">Next →</button>
-            </section>
           </div>
           <div class="anatomy-detail-grid">
             <section class="anatomy-info-card" aria-live="polite">

@@ -1690,6 +1690,10 @@ async function activateWithMode(adminMode) {
   const activationId = ++activationRequestId;
   active = true;
   adminOpen = adminMode;
+  byId("anatomy-toolbar").classList.add("is-collapsed");
+  byId("anatomy-toolbar-toggle").setAttribute("aria-expanded", "false");
+  byId("anatomy-toolbar-toggle").setAttribute("aria-label", "Expand viewer tools");
+  byId("anatomy-toolbar-toggle").title = "Expand viewer tools";
   if (adminMode) moveStageToAdmin();
   else restoreStageToExplorer();
   ensureStyles();
