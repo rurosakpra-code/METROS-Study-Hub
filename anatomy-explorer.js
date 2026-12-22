@@ -552,6 +552,7 @@ async function checkModelFiles() {
   await Promise.all(Array.from({length: Math.min(6, items.length)}, checkNext));
   if (requestId !== modelScanRequest) return;
   modelScanController = null;
+  renderAdminParts();
   const failed = items.filter(part => modelAvailability.get(part.id)?.status === "error");
   setAdminMessage(failed.length
     ? `Checked the catalog. ${failed.length} file checks failed: ${failed.slice(0, 3).map(part => `${part.id}: ${modelAvailability.get(part.id)?.error || "unknown error"}`).join("; ")}${failed.length > 3 ? "; see row tooltips for the rest" : ""}.`
@@ -1048,6 +1049,7 @@ function setLightingPreset(preset) {
   const settings = {
     clinical: {exposure: "0.75", environment: "legacy"},
     studio: {exposure: "0.7", environment: "legacy"},
+    grey: {exposure: "0.7", environment: "legacy"},
     contrast: {exposure: "0.65", environment: "legacy"}
   }[preset];
   if (!settings) return;
@@ -1465,13 +1467,15 @@ function makeViewer(part, requestId) {
   arButton.textContent = "View in AR";
   arButton.setAttribute("aria-label", `View ${part.name} in augmented reality`);
   viewer.append(arButton);
+  viewer.dataset.loadingFinished = "false";
   viewer.addEventListener("progress", event => {
-    if (viewer !== currentViewer || requestId !== selectionRequestId) return;
+    if (viewer.dataset.loadingFinished === "true" || viewer !== currentViewer || requestId !== selectionRequestId) return;
     const progress = event.detail.totalProgress || 0;
     showProgress(`Loading ${part.name}… ${Math.round(progress * 100)}%`, progress);
   });
   viewer.addEventListener("load", () => {
     if (viewer !== currentViewer || requestId !== selectionRequestId) return;
+    viewer.dataset.loadingFinished = "true";
     if (adminOpen && viewer.dataset.usingFallback !== "true" && previewState?.partId !== part.id) {
       modelAvailability.set(part.id, {status: isRemoteModelUrl(part.modelUrl) ? "linked" : "ready"});
       renderAdminParts();
@@ -1493,6 +1497,7 @@ function makeViewer(part, requestId) {
   });
   viewer.addEventListener("error", () => {
     if (viewer !== currentViewer || requestId !== selectionRequestId) return;
+    viewer.dataset.loadingFinished = "true";
     const demoButton = byId("anatomy-load-demo");
     demoButton.hidden = !part.fallbackModelUrl || viewer.dataset.usingFallback === "true";
     const usingFallback = viewer.dataset.usingFallback === "true";
@@ -1730,6 +1735,7 @@ async function activateWithMode(adminMode) {
     byId("anatomy-copy-labels").addEventListener("click", copyCurrentPart);
     byId("anatomy-load-demo").addEventListener("click", () => {
       if (!currentViewer || !currentPart?.fallbackModelUrl) return;
+      currentViewer.dataset.loadingFinished = "false";
       currentViewer.dataset.usingFallback = "true";
       activeDemoIds.add(currentPart.id);
       renderAdminParts();
@@ -1839,9 +1845,11 @@ async function activateWithMode(adminMode) {
       });
       systemsInitialized = true;
     }
-    initAdminFilters();
-    renderAdminParts();
-    renderAdminEditor();
+    if (adminMode) {
+      initAdminFilters();
+      renderAdminParts();
+      renderAdminEditor();
+    }
     renderPartList();
     if (active && parts.length) {
       if (adminMode) {
