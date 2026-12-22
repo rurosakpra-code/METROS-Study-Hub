@@ -523,222 +523,1188 @@
     "id": "pelvis",
     "name": "Pelvis",
     "category": "Pelvis",
-    "subcategory": "Bones",
+    "subcategory": "Bones · Pelvic girdle",
     "system": "Skeletal",
-    "overview": "The pelvic girdle supports the trunk and protects pelvic organs.",
+    "overview": "The bony pelvis forms a weight-bearing osteoligamentous ring uniting the axial skeleton with the lower limbs, composed of paired hip bones (ilium, ischium, pubis), the sacrum, and the coccyx.",
     "modelUrl": "models/pelvis/pelvis.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.4m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "iliac-crest-left",
+        "label": "Left iliac crest & wing (ala)",
+        "detail": "Superior border of the ilium extending from ASIS to PSIS; attachment for abdominal wall muscles, latissimus dorsi, and tensor fasciae latae. Palpable at the L4–L5 intercristal (Tuffier's) line.",
+        "position": "0.09886m 1.00634m -0.01855m",
+        "normal": "0.697 0.717 0.011"
+      },
+      {
+        "id": "iliac-crest-right",
+        "label": "Right iliac crest & wing (ala)",
+        "detail": "Posterior superior iliac spine (PSIS) lies deep to the sacral dimples at the S2 level; iliac crest is a standard site for bone marrow biopsy and autologous bone grafting.",
+        "position": "-0.09886m 1.00634m -0.01855m",
+        "normal": "-0.697 0.717 0.011"
+      },
+      {
+        "id": "acetabulum-left",
+        "label": "Left acetabulum",
+        "detail": "Cup-shaped lateral socket formed by fusion of ilium (40%), ischium (40%), and pubis (20%) at the triradiate cartilage; articulates with the femoral head.",
+        "position": "0.10139m 0.88654m -0.00453m",
+        "normal": "0.973 -0.174 0.149"
+      },
+      {
+        "id": "ischial-tuberosity",
+        "label": "Ischial tuberosity",
+        "detail": "Posteroinferior weight-bearing prominence in sitting; common origin for the hamstrings (biceps femoris long head, semitendinosus, semimembranosus) and sacrotuberous ligament.",
+        "position": "0.06213m 0.80713m -0.03734m",
+        "normal": "0.531 -0.834 -0.148"
+      },
+      {
+        "id": "pubic-symphysis-body",
+        "label": "Pubic body & pectineal line",
+        "detail": "Anterior midline fibrocartilaginous joint; pectineal line and pubic crest anchor the rectus abdominis, inguinal ligament, and pectineus.",
+        "position": "-0.00763m 0.85045m 0.05054m",
+        "normal": "-0.085 -0.607 0.790"
+      },
+      {
+        "id": "sacral-promontory",
+        "label": "Sacral promontory & pelvic surface",
+        "detail": "Anterior lip of S1 forming the posterior margin of the pelvic inlet; anterior sacral foramina transmit ventral rami S1–S4.",
+        "position": "-0.00004m 0.96288m -0.02973m",
+        "normal": "-0.001 0.986 -0.164"
+      },
+      {
+        "id": "sacral-canal-hiatus",
+        "label": "Dorsal sacrum & sacral hiatus",
+        "detail": "Median sacral crest represents fused spinous processes; inferior sacral hiatus (absent S5 lamina) provides access for caudal epidural anesthesia.",
+        "position": "-0.00004m 0.92317m -0.06779m",
+        "normal": "-0.001 0.362 -0.932"
+      },
+      {
+        "id": "coccyx-apex",
+        "label": "Coccyx (tailbone)",
+        "detail": "3–5 fused rudimentary vertebrae articulating with the sacral apex; anchors the gluteus maximus, coccygeus, levator ani, and anococcygeal raphe.",
+        "position": "-0.00368m 0.84681m -0.07320m",
+        "normal": "-0.047 -0.735 -0.676"
+      }
+    ],
+    "latinName": "Cingulum pelvicum (Ossa pelvis)",
+    "region": "Pelvis & Perineum",
+    "bloodSupply": "Internal iliac branches (iliolumbar, lateral sacral, obturator, superior/inferior gluteal) and median sacral artery.",
+    "innervation": "Lumbar and sacral plexus branches (L1–S4) supply periosteum and adjacent pelvic musculature.",
+    "clinicalNote": "High-energy pelvic ring disruption can lacerate the presacral venous plexus or internal iliac branches, causing life-threatening retroperitoneal hemorrhage; true conjugate diameter (<10 cm) predicts cephalopelvic disproportion.",
+    "relatedPartIds": [
+      "pelvis-bone",
+      "pelvic-floor",
+      "hip-joint",
+      "lumbar-spine"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-sacral-promontory",
+        "label": "Sacral promontory",
+        "detail": "Anterior projection of the S1 body marking the posterior boundary of the true pelvic inlet.",
+        "position": "-0.00004m 0.96288m -0.02973m",
+        "normal": "-0.001 0.986 -0.164"
+      },
+      {
+        "id": "q-ischial-tuberosity",
+        "label": "Ischial tuberosity",
+        "detail": "Bears body weight when seated and serves as the proximal origin of the hamstring muscles.",
+        "position": "0.06213m 0.80713m -0.03734m",
+        "normal": "0.531 -0.834 -0.148"
+      },
+      {
+        "id": "q-acetabulum",
+        "label": "Acetabulum",
+        "detail": "Tri-radiate socket on the lateral hip bone articulating with the head of the femur.",
+        "position": "0.10139m 0.88654m -0.00453m",
+        "normal": "0.973 -0.174 0.149"
+      }
+    ]
   },
   {
     "id": "clavicles",
-    "name": "Clavicles",
+    "name": "Clavicle (Right)",
     "category": "Upper Limb",
     "subcategory": "Bones · Shoulder girdle",
     "system": "Skeletal",
-    "overview": "The paired collarbones link each shoulder to the sternum, brace the shoulder girdle, and transmit forces from the upper limb to the axial skeleton.",
+    "overview": "A doubly curved S-shaped long bone acting as a rigid strut holding the glenohumeral joint laterally; the first bone in the body to begin intramembranous ossification and the last to fuse.",
     "modelUrl": "models/upper-limb/clavicles.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "sternal-end",
+        "label": "Sternal (medial) extremity",
+        "detail": "Enlarged quadrangular medial end articulating with the manubrium and first costal cartilage via an intra-articular fibrocartilaginous disc; anchored by the costoclavicular ligament.",
+        "position": "-0.01481m 1.40551m 0.02792m",
+        "normal": "0.921 -0.022 0.390"
+      },
+      {
+        "id": "medial-shaft-convexity",
+        "label": "Medial two-thirds shaft (anterior convexity)",
+        "detail": "Rounded prism-like shaft giving origin to pectoralis major anteriorly, sternocleidomastoid superomedially, and sternohyoid posteriorly.",
+        "position": "-0.05639m 1.41081m 0.04007m",
+        "normal": "0.540 0.075 0.838"
+      },
+      {
+        "id": "subclavian-groove",
+        "label": "Subclavian groove (inferior surface)",
+        "detail": "Longitudinal sulcus on the inferior middle third serving as the insertion for the subclavius muscle, which cushions the underlying subclavian vessels and brachial plexus trunks.",
+        "position": "-0.08994m 1.40555m 0.00796m",
+        "normal": "-0.624 -0.140 0.769"
+      },
+      {
+        "id": "middle-lateral-junction",
+        "label": "Junction of middle and lateral thirds",
+        "detail": "Weakest biomechanical transition zone where curves reverse and no muscles attach; commonest site of mid-shaft clavicular fracture.",
+        "position": "-0.10351m 1.41687m -0.00704m",
+        "normal": "-0.874 0.410 -0.260"
+      },
+      {
+        "id": "conoid-tubercle",
+        "label": "Conoid tubercle & trapezoid line",
+        "detail": "Inferolateral prominences anchoring the conoid and trapezoid parts of the coracoclavicular ligament, suspending the scapula from the clavicle.",
+        "position": "-0.11044m 1.40821m -0.04139m",
+        "normal": "-0.564 0.021 -0.826"
+      },
+      {
+        "id": "acromial-end",
+        "label": "Acromial (lateral) extremity",
+        "detail": "Flattened lateral end bearing a small oval facet for the acromioclavicular joint; deltoid attaches anteriorly and upper trapezius inserts posteriorly.",
+        "position": "-0.14835m 1.41168m -0.04448m",
+        "normal": "-0.831 0.057 -0.553"
+      }
+    ],
+    "latinName": "Clavicula dextra",
+    "region": "Upper Limb",
+    "bloodSupply": "Suprascapular, thoracoacromial (clavicular branch), and internal thoracic arteries via periosteal networks.",
+    "innervation": "Supraclavicular nerves (C3–C4) supply overlying skin and periosteum; nerve to subclavius (C5–C6).",
+    "clinicalNote": "Middle-third fractures (80% of clavicle fractures) result in medial fragment elevation by the sternocleidomastoid and lateral fragment depression by limb weight; posteriorly displaced fractures threaten the subclavian vessels and brachial plexus.",
+    "relatedPartIds": [
+      "scapulae",
+      "humerus",
+      "shoulder-joint",
+      "brachial-plexus"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-conoid-tubercle",
+        "label": "Conoid tubercle",
+        "detail": "Inferolateral prominence anchoring the medial part of the coracoclavicular ligament.",
+        "position": "-0.11044m 1.40821m -0.04139m",
+        "normal": "-0.564 0.021 -0.826"
+      },
+      {
+        "id": "q-subclavian-groove",
+        "label": "Subclavian groove",
+        "detail": "Inferior sulcus receiving the insertion of the subclavius muscle.",
+        "position": "-0.08994m 1.40555m 0.00796m",
+        "normal": "-0.624 -0.140 0.769"
+      },
+      {
+        "id": "q-sternal-end",
+        "label": "Sternal extremity",
+        "detail": "Quadrangular medial end articulating with the clavicular notch of the manubrium.",
+        "position": "-0.01481m 1.40551m 0.02792m",
+        "normal": "0.921 -0.022 0.390"
+      }
+    ]
   },
   {
     "id": "scapulae",
-    "name": "Scapulae",
+    "name": "Scapula (Right)",
     "category": "Upper Limb",
     "subcategory": "Bones · Shoulder girdle",
     "system": "Skeletal",
-    "overview": "The paired shoulder blades provide broad muscle attachment surfaces and form the glenoid sockets that articulate with the humeral heads.",
+    "overview": "Triangular flat bone overlying ribs 2–7 on the posterolateral thorax; provides mobile muscle-stabilized positioning for the glenoid cavity during scapulohumeral rhythm.",
     "modelUrl": "models/upper-limb/scapulae.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.9m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "glenoid-cavity",
+        "label": "Glenoid cavity & supraglenoid/infraglenoid tubercles",
+        "detail": "Shallow pear-shaped lateral fossa deepened by the glenoid labrum; supraglenoid tubercle anchors biceps brachii long head, infraglenoid tubercle anchors triceps long head.",
+        "position": "-0.15622m 1.36800m -0.04474m",
+        "normal": "-0.757 0.618 0.213"
+      },
+      {
+        "id": "coracoid-process",
+        "label": "Coracoid process",
+        "detail": "Hook-like anterolateral projection below the clavicle; anchors pectoralis minor (insertion) and coracobrachialis + biceps brachii short head (conjoined origin), plus coracoclavicular and coracoacromial ligaments.",
+        "position": "-0.14186m 1.39344m -0.00251m",
+        "normal": "-0.302 0.699 0.649"
+      },
+      {
+        "id": "acromion",
+        "label": "Acromion",
+        "detail": "Lateral expansion of the scapular spine overhanging the glenohumeral joint; articulates with the clavicle and gives origin to the middle deltoid.",
+        "position": "-0.16600m 1.40394m -0.06710m",
+        "normal": "-0.579 0.804 -0.134"
+      },
+      {
+        "id": "spine-of-scapula",
+        "label": "Spine of scapula",
+        "detail": "Prominent posterior ridge dividing the dorsal surface into supraspinous and infraspinous fossae; upper lip receives trapezius and lower lip gives origin to posterior deltoid.",
+        "position": "-0.11204m 1.38277m -0.09281m",
+        "normal": "0.085 0.781 -0.619"
+      },
+      {
+        "id": "supraspinous-fossa",
+        "label": "Supraspinous fossa & suprascapular notch",
+        "detail": "Superior dorsal concavity giving origin to supraspinatus; the suprascapular nerve passes beneath the superior transverse scapular ligament while the artery passes above it.",
+        "position": "-0.11063m 1.38799m -0.08577m",
+        "normal": "0.107 0.861 -0.497"
+      },
+      {
+        "id": "infraspinous-fossa",
+        "label": "Infraspinous fossa",
+        "detail": "Broad posterior concavity below the spine giving origin to infraspinatus; teres minor and teres major arise along the adjacent lateral border.",
+        "position": "-0.10770m 1.32370m -0.08468m",
+        "normal": "0.286 -0.377 -0.881"
+      },
+      {
+        "id": "subscapular-fossa",
+        "label": "Subscapular (costal) fossa",
+        "detail": "Concave anterior surface facing the rib cage; origin of the subscapularis muscle (medial rotator of the humerus).",
+        "position": "-0.12736m 1.34070m -0.05340m",
+        "normal": "-0.892 0.404 0.205"
+      },
+      {
+        "id": "inferior-angle",
+        "label": "Inferior angle & medial border",
+        "detail": "Inferior apex overlying rib 7 (landmark for T7 spinous process); medial border receives levator scapulae, rhomboid minor, rhomboid major, and serratus anterior.",
+        "position": "-0.10567m 1.26617m -0.09155m",
+        "normal": "0.144 -0.881 -0.451"
+      }
+    ],
+    "latinName": "Scapula dextra",
+    "region": "Upper Limb",
+    "bloodSupply": "Rich scapular anastomosis linking suprascapular, circumflex scapular, and dorsal scapular arteries.",
+    "innervation": "Suprascapular (C5–C6), dorsal scapular (C5), subscapular, and thoracodorsal nerves supply attached muscles.",
+    "clinicalNote": "Long thoracic nerve injury paralyzes serratus anterior, causing medial scapular winging; suprascapular nerve entrapment at the suprascapular notch weakens both supraspinatus and infraspinatus.",
+    "relatedPartIds": [
+      "clavicles",
+      "humerus",
+      "shoulder-joint",
+      "brachial-plexus"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-coracoid-process",
+        "label": "Coracoid process",
+        "detail": "Anterior beak-like process giving attachment to pectoralis minor, coracobrachialis, and short head of biceps.",
+        "position": "-0.14186m 1.39344m -0.00251m",
+        "normal": "-0.302 0.699 0.649"
+      },
+      {
+        "id": "q-glenoid-cavity",
+        "label": "Glenoid cavity",
+        "detail": "Lateral articular fossa forming the socket of the glenohumeral joint.",
+        "position": "-0.15622m 1.36800m -0.04474m",
+        "normal": "-0.757 0.618 0.213"
+      },
+      {
+        "id": "q-spine-scapula",
+        "label": "Spine of scapula",
+        "detail": "Posterior ridge separating supraspinous and infraspinous fossae and continuing laterally as the acromion.",
+        "position": "-0.11204m 1.38277m -0.09281m",
+        "normal": "0.085 0.781 -0.619"
+      }
+    ]
   },
   {
     "id": "humerus",
-    "name": "Humerus",
+    "name": "Humerus (Right)",
     "category": "Upper Limb",
     "subcategory": "Bones · Arm and forearm",
     "system": "Skeletal",
-    "overview": "The humerus is the long bone of the upper arm, articulating with the scapula and forearm.",
+    "overview": "Largest bone of the upper limb, articulating proximally with the scapular glenoid cavity and distally with the radius (capitulum) and ulna (trochlea).",
     "modelUrl": "models/upper-limb/humerus.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.1m",
     "hotspots": [
       {
         "id": "humeral-head",
-        "label": "Humeral head",
-        "detail": "Articulates with the glenoid cavity.",
-        "position": null,
-        "normal": null
+        "label": "Head of humerus & anatomical neck",
+        "detail": "Hemispherical articular surface facing medially, superiorly, and posteriorly into the glenoid cavity; anatomical neck marks the attachment of the fibrous joint capsule.",
+        "position": "-0.14678m 1.38943m -0.02179m",
+        "normal": "0.328 0.944 0.037"
+      },
+      {
+        "id": "greater-tubercle",
+        "label": "Greater tubercle",
+        "detail": "Most lateral bony prominence of the shoulder; three facets receive the supraspinatus (superior), infraspinatus (middle), and teres minor (inferior).",
+        "position": "-0.19499m 1.37936m -0.02429m",
+        "normal": "0.013 1.000 0.024"
+      },
+      {
+        "id": "lesser-tubercle-sulcus",
+        "label": "Lesser tubercle & intertubercular (bicipital) sulcus",
+        "detail": "Lesser tubercle receives subscapularis; the intertubercular groove transmits the biceps brachii long head tendon and receives pectoralis major (lateral lip), teres major (medial lip), and latissimus dorsi (floor).",
+        "position": "-0.18291m 1.37340m -0.04064m",
+        "normal": "0.107 0.989 -0.102"
       },
       {
         "id": "surgical-neck",
         "label": "Surgical neck",
-        "detail": "Common fracture region near the axillary nerve.",
-        "position": null,
-        "normal": null
+        "detail": "Narrowed region distal to the tubercles in direct contact with the axillary nerve and posterior circumflex humeral vessels.",
+        "position": "-0.19232m 1.35072m -0.03290m",
+        "normal": "0.042 0.998 -0.052"
+      },
+      {
+        "id": "deltoid-tuberosity",
+        "label": "Deltoid tuberosity",
+        "detail": "V-shaped rough elevation on the anterolateral mid-shaft receiving the insertion of the deltoid muscle; coracobrachialis inserts opposite on the medial shaft.",
+        "position": "-0.21151m 1.26816m -0.03247m",
+        "normal": "-0.542 0.820 -0.184"
       },
       {
         "id": "radial-groove",
-        "label": "Radial groove",
-        "detail": "Posterior groove transmitting the radial nerve.",
-        "position": null,
-        "normal": null
+        "label": "Radial (spiral) groove",
+        "detail": "Oblique posterior sulcus between the lateral and medial heads of triceps brachii transmitting the radial nerve and profunda brachii artery.",
+        "position": "-0.19686m 1.23942m -0.02852m",
+        "normal": "-0.021 -0.986 -0.165"
+      },
+      {
+        "id": "medial-epicondyle",
+        "label": "Medial epicondyle & ulnar sulcus",
+        "detail": "Prominent medial projection serving as common flexor-pronator origin; the ulnar nerve runs in a palpable groove directly behind it ('funny bone').",
+        "position": "-0.18354m 1.10811m -0.03589m",
+        "normal": "0.095 -0.994 -0.061"
+      },
+      {
+        "id": "lateral-epicondyle-capitulum",
+        "label": "Lateral epicondyle & capitulum",
+        "detail": "Lateral epicondyle is the common extensor-supinator origin; the rounded anterior capitulum articulates with the head of the radius.",
+        "position": "-0.24609m 1.10869m -0.03558m",
+        "normal": "-0.338 -0.939 -0.056"
+      },
+      {
+        "id": "trochlea-olecranon-fossa",
+        "label": "Trochlea & olecranon fossa",
+        "detail": "Pulley-shaped medial condyle articulating with the ulnar trochlear notch; deep posterior olecranon fossa accommodates the ulnar olecranon during full elbow extension.",
+        "position": "-0.20313m 1.09823m -0.02147m",
+        "normal": "-0.043 -0.998 0.040"
       }
     ],
     "region": "Upper Limb",
-    "latinName": "Humerus",
-    "bloodSupply": "Profunda brachii and anterior and posterior circumflex humeral branches.",
-    "innervation": "Axillary nerve passes near the surgical neck; radial nerve runs in the radial groove.",
-    "clinicalNote": "Fracture level matters because nearby axillary or radial nerves can be injured.",
+    "latinName": "Humerus dexter",
+    "bloodSupply": "Anterior and posterior circumflex humeral arteries (proximal) and profunda brachii / nutrient branches (shaft).",
+    "innervation": "Three major nerves lie directly against bone: axillary nerve (surgical neck), radial nerve (spiral groove), and ulnar nerve (posterior to medial epicondyle).",
+    "clinicalNote": "High-yield nerve-fracture triad: surgical neck fracture injures the axillary nerve (deltoid + regimental badge anesthesia); mid-shaft fracture injures the radial nerve (wrist drop); supracondylar/medial epicondyle fracture threatens the median/ulnar nerves and brachial artery.",
     "relatedPartIds": [
       "shoulder-joint",
       "elbow-joint",
-      "brachial-plexus",
-      "forearm-muscles"
+      "radius",
+      "ulna",
+      "brachial-plexus"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-surgical-neck",
+        "label": "Surgical neck",
+        "detail": "Common fracture site closely related to the axillary nerve and posterior circumflex humeral artery.",
+        "position": "-0.19232m 1.35072m -0.03290m",
+        "normal": "0.042 0.998 -0.052"
+      },
+      {
+        "id": "q-radial-groove",
+        "label": "Radial (spiral) groove",
+        "detail": "Posterior shaft groove housing the radial nerve and profunda brachii vessels.",
+        "position": "-0.19686m 1.23942m -0.02852m",
+        "normal": "-0.021 -0.986 -0.165"
+      },
+      {
+        "id": "q-medial-epicondyle",
+        "label": "Medial epicondyle",
+        "detail": "Common flexor origin; the ulnar nerve passes immediately posterior to this landmark.",
+        "position": "-0.18354m 1.10811m -0.03589m",
+        "normal": "0.095 -0.994 -0.061"
+      }
     ]
   },
   {
     "id": "radius",
-    "name": "Radius",
+    "name": "Radius (Right)",
     "category": "Upper Limb",
     "subcategory": "Bones · Arm and forearm",
     "system": "Skeletal",
-    "overview": "The radius lies on the thumb side of the forearm, rotates around the ulna during pronation and supination, and contributes to the wrist joint.",
+    "overview": "Lateral forearm bone that pivots around the ulna during pronation and supination and broadens distally to form the primary radiocarpal wrist articulation.",
     "modelUrl": "models/upper-limb/radius.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "radial-head",
+        "label": "Head of radius",
+        "detail": "Disc-shaped proximal head whose concave superior fovea articulates with the humeral capitulum and whose circumference rotates inside the annular ligament at the proximal radioulnar joint.",
+        "position": "-0.24648m 1.08918m -0.02357m",
+        "normal": "0.097 0.986 -0.138"
+      },
+      {
+        "id": "radial-neck",
+        "label": "Neck of radius",
+        "detail": "Constricted cylinder below the head surrounded by the supinator muscle; the posterior interosseous nerve traverses the supinator immediately adjacent to the neck.",
+        "position": "-0.24577m 1.07129m -0.02112m",
+        "normal": "0.122 0.983 -0.138"
+      },
+      {
+        "id": "radial-tuberosity",
+        "label": "Radial (bicipital) tuberosity",
+        "detail": "Anteromedial prominence distal to the neck receiving the insertion of the biceps brachii tendon (the forearm's most powerful supinator).",
+        "position": "-0.23427m 1.05501m -0.02788m",
+        "normal": "0.273 0.933 -0.236"
+      },
+      {
+        "id": "radial-shaft-pronator",
+        "label": "Lateral shaft & pronator tuberosity",
+        "detail": "Laterally bowed diaphysis receiving pronator teres at its mid-lateral convexity, supinator proximally, flexor digitorum superficialis / flexor pollicis longus anteriorly, and interosseous membrane medially.",
+        "position": "-0.26513m 0.97139m -0.01500m",
+        "normal": "-0.670 -0.313 -0.673"
+      },
+      {
+        "id": "dorsal-tubercle-lister",
+        "label": "Dorsal tubercle (of Lister)",
+        "detail": "Prominent posterior ridge on the distal radius acting as a pulley for the extensor pollicis longus tendon.",
+        "position": "-0.25694m 0.87103m 0.02140m",
+        "normal": "0.008 -0.963 0.269"
+      },
+      {
+        "id": "radial-styloid-distal",
+        "label": "Radial styloid process & carpal articular surface",
+        "detail": "Distal lateral projection (~1 cm more distal than ulnar styloid) anchoring the brachioradialis tendon and radial collateral ligament; distal facets articulate with scaphoid and lunate.",
+        "position": "-0.27642m 0.86242m 0.00349m",
+        "normal": "-0.163 -0.982 0.097"
+      }
+    ],
+    "latinName": "Radius dexter",
+    "region": "Upper Limb",
+    "bloodSupply": "Radial, anterior interosseous, and radial recurrent arterial branches.",
+    "innervation": "Deep branch of radial nerve (posterior interosseous nerve) winds around the radial neck within the supinator.",
+    "clinicalNote": "Fall onto an outstretched hand (FOOSH) causes Colles' fracture (dorsal angulation / 'dinner-fork' deformity) or radial head fracture; nursemaid's elbow represents subluxation of the radial head from the annular ligament.",
+    "relatedPartIds": [
+      "ulna",
+      "humerus",
+      "elbow-joint",
+      "carpals",
+      "forearm-muscles"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-radial-tuberosity",
+        "label": "Radial tuberosity",
+        "detail": "Anteromedial prominence receiving the insertion of the biceps brachii tendon.",
+        "position": "-0.23427m 1.05501m -0.02788m",
+        "normal": "0.273 0.933 -0.236"
+      },
+      {
+        "id": "q-listers-tubercle",
+        "label": "Dorsal tubercle of Lister",
+        "detail": "Distal posterior ridge serving as a pulley around which the extensor pollicis longus tendon turns.",
+        "position": "-0.25694m 0.87103m 0.02140m",
+        "normal": "0.008 -0.963 0.269"
+      },
+      {
+        "id": "q-radial-styloid",
+        "label": "Radial styloid process",
+        "detail": "Lateral distal projection receiving the insertion of the brachioradialis.",
+        "position": "-0.27642m 0.86242m 0.00349m",
+        "normal": "-0.163 -0.982 0.097"
+      }
+    ]
   },
   {
     "id": "ulna",
-    "name": "Ulna",
+    "name": "Ulna (Right)",
     "category": "Upper Limb",
     "subcategory": "Bones · Arm and forearm",
     "system": "Skeletal",
-    "overview": "The ulna forms the hinge-like trochlear notch at the elbow and stabilizes the forearm alongside the radius.",
+    "overview": "Medial stabilizing bone of the forearm that forms the primary hinge joint with the humeral trochlea at the elbow and tapers distally to a small head separated from the carpus by the TFCC.",
     "modelUrl": "models/upper-limb/ulna.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "olecranon",
+        "label": "Olecranon",
+        "detail": "Large curved proximal eminence forming the point of the elbow; receives the insertion of the triceps brachii tendon posteriorly.",
+        "position": "-0.22522m 1.10453m -0.05414m",
+        "normal": "0.033 0.959 -0.280"
+      },
+      {
+        "id": "trochlear-notch",
+        "label": "Trochlear notch",
+        "detail": "Deep C-shaped wrench-like concavity between olecranon and coronoid process gripping the trochlea of the humerus.",
+        "position": "-0.22072m 1.09167m -0.02314m",
+        "normal": "0.080 0.996 -0.040"
+      },
+      {
+        "id": "coronoid-tuberosity",
+        "label": "Coronoid process & ulnar tuberosity",
+        "detail": "Anterior shelf entering the humeral coronoid fossa in flexion; inferior ulnar tuberosity receives the insertion of the brachialis muscle.",
+        "position": "-0.21514m 1.08559m -0.02350m",
+        "normal": "0.138 0.989 -0.046"
+      },
+      {
+        "id": "radial-notch-supinator",
+        "label": "Radial notch & supinator crest",
+        "detail": "Lateral facet below the trochlear notch articulating with the radial head; supinator crest anchors the supinator muscle and lateral ulnar collateral ligament.",
+        "position": "-0.22837m 1.07914m -0.02988m",
+        "normal": "0.011 0.993 -0.115"
+      },
+      {
+        "id": "ulnar-shaft",
+        "label": "Triangular shaft & subcutaneous posterior border",
+        "detail": "Sharp lateral interosseous border anchors the interosseous membrane; posterior border is palpable subcutaneously from olecranon to styloid process.",
+        "position": "-0.23347m 0.96656m -0.02069m",
+        "normal": "-0.233 -0.966 -0.111"
+      },
+      {
+        "id": "ulnar-head-styloid",
+        "label": "Head of ulna & ulnar styloid process",
+        "detail": "Distal head articulates laterally with the ulnar notch of the radius; posteromedial styloid process anchors the triangular fibrocartilage complex (TFCC) and ulnar collateral ligament.",
+        "position": "-0.24181m 0.86316m 0.00644m",
+        "normal": "-0.100 -0.974 0.204"
+      }
+    ],
+    "latinName": "Ulna dextra",
+    "region": "Upper Limb",
+    "bloodSupply": "Ulnar artery, ulnar recurrent arteries, and anterior/posterior interosseous arteries.",
+    "innervation": "Ulnar nerve enters the forearm between the two heads of flexor carpi ulnaris immediately medial to the olecranon.",
+    "clinicalNote": "Isolated mid-shaft ulnar fracture ('nightstick fracture') occurs from direct trauma; Monteggia fracture pairs a proximal ulnar shaft fracture with radial head dislocation.",
+    "relatedPartIds": [
+      "radius",
+      "humerus",
+      "elbow-joint",
+      "forearm-muscles"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-olecranon",
+        "label": "Olecranon",
+        "detail": "Proximal posterior prominence receiving the triceps brachii tendon.",
+        "position": "-0.22522m 1.10453m -0.05414m",
+        "normal": "0.033 0.959 -0.280"
+      },
+      {
+        "id": "q-ulnar-tuberosity",
+        "label": "Coronoid process & ulnar tuberosity",
+        "detail": "Anterior proximal projection receiving the insertion of the brachialis muscle.",
+        "position": "-0.21514m 1.08559m -0.02350m",
+        "normal": "0.138 0.989 -0.046"
+      },
+      {
+        "id": "q-radial-notch",
+        "label": "Radial notch",
+        "detail": "Lateral depression articulating with the circumferential rim of the radial head.",
+        "position": "-0.22837m 1.07914m -0.02988m",
+        "normal": "0.011 0.993 -0.115"
+      }
+    ]
   },
   {
     "id": "carpals",
-    "name": "Carpals",
+    "name": "Carpals (Right Hand Assembly)",
     "category": "Upper Limb",
-    "subcategory": "Bones · Hand",
+    "subcategory": "Bones · Hand & Wrist",
     "system": "Skeletal",
-    "overview": "Eight small carpal bones arranged in proximal and distal rows make up the wrist and permit a broad range of hand movements.",
+    "overview": "Eight short carpal bones arranged in proximal (Scaphoid, Lunate, Triquetrum, Pisiform) and distal (Trapezium, Trapezoid, Capitate, Hamate) rows forming the carpal arch.",
     "modelUrl": "models/upper-limb/carpals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.5m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "scaphoid",
+        "label": "Scaphoid bone (proximal lateral)",
+        "detail": "Boat-shaped carpal forming the floor of the anatomical snuffbox; articulates with radius, lunate, capitate, trapezium, and trapezoid. Most commonly fractured carpal bone.",
+        "position": "-0.26833m 0.85367m 0.01878m",
+        "normal": "0.147 0.895 -0.420"
+      },
+      {
+        "id": "lunate",
+        "label": "Lunate bone (proximal central)",
+        "detail": "Crescent-shaped carpal articulating proximally with the lunate fossa of the radius; most commonly dislocated carpal bone (anteriorly into carpal tunnel).",
+        "position": "-0.25322m 0.85132m 0.01788m",
+        "normal": "0.325 0.847 -0.421"
+      },
+      {
+        "id": "triquetrum-pisiform",
+        "label": "Triquetrum & Pisiform (proximal medial)",
+        "detail": "Pyramidal triquetrum articulates with the TFCC; pea-shaped pisiform is a sesamoid bone inside the flexor carpi ulnaris tendon forming the medial wall of Guyon's canal.",
+        "position": "-0.24382m 0.84376m 0.02860m",
+        "normal": "0.475 0.821 -0.318"
+      },
+      {
+        "id": "trapezium-trapezoid",
+        "label": "Trapezium & Trapezoid (distal lateral)",
+        "detail": "Trapezium forms the saddle-shaped first carpometacarpal joint for thumb opposition and anchors the lateral flexor retinaculum; trapezoid articulates with the 2nd metacarpal.",
+        "position": "-0.27683m 0.84557m 0.02216m",
+        "normal": "0.049 0.902 -0.429"
+      },
+      {
+        "id": "capitate",
+        "label": "Capitate bone (distal central)",
+        "detail": "Largest carpal bone; its rounded head articulates with the concavity of the scaphoid and lunate and forms the axis of wrist flexion/extension.",
+        "position": "-0.26017m 0.84248m 0.01818m",
+        "normal": "0.274 0.838 -0.472"
+      },
+      {
+        "id": "hamate",
+        "label": "Hamate bone & hook of hamate (distal medial)",
+        "detail": "Wedge-shaped carpal bearing the anterior hamulus (hook), which anchors the medial flexor retinaculum and borders Guyon's canal (ulnar nerve & artery).",
+        "position": "-0.25535m 0.83545m 0.02369m",
+        "normal": "0.373 0.818 -0.438"
+      }
+    ],
+    "latinName": "Ossa carpi (Manus dextra)",
+    "region": "Upper Limb",
+    "bloodSupply": "Dorsal and palmar carpal arches (radial, ulnar, and anterior interosseous branches); scaphoid receives retrograde blood supply entering distally.",
+    "innervation": "Median nerve traverses the carpal tunnel deep to the flexor retinaculum; ulnar nerve traverses Guyon's canal between pisiform and hook of hamate.",
+    "clinicalNote": "Scaphoid waist fractures risk avascular necrosis of the proximal pole due to retrograde arterial supply; anterior lunate dislocation compresses the median nerve in the carpal tunnel.",
+    "relatedPartIds": [
+      "radius",
+      "ulna",
+      "metacarpals",
+      "hand-phalanges",
+      "hand-wrist"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-scaphoid",
+        "label": "Scaphoid bone",
+        "detail": "Most commonly fractured carpal; lies in the floor of the anatomical snuffbox and is prone to proximal pole AVN.",
+        "position": "-0.26833m 0.85367m 0.01878m",
+        "normal": "0.147 0.895 -0.420"
+      },
+      {
+        "id": "q-hamate",
+        "label": "Hamate bone",
+        "detail": "Distal medial carpal whose hook forms the lateral boundary of Guyon's canal.",
+        "position": "-0.25535m 0.83545m 0.02369m",
+        "normal": "0.373 0.818 -0.438"
+      },
+      {
+        "id": "q-pisiform",
+        "label": "Pisiform bone",
+        "detail": "Sesamoid bone embedded within the tendon of flexor carpi ulnaris.",
+        "position": "-0.24382m 0.84376m 0.02860m",
+        "normal": "0.475 0.821 -0.318"
+      }
+    ]
   },
   {
     "id": "metacarpals",
-    "name": "Metacarpals",
+    "name": "Metacarpals (Right Hand Assembly)",
     "category": "Upper Limb",
     "subcategory": "Bones · Hand",
     "system": "Skeletal",
-    "overview": "Five metacarpal bones form the framework of the palm and connect the carpal bones to the finger phalanges.",
+    "overview": "Five miniature long bones numbered I–V from thumb to little finger, each comprising a proximal base, concave palmar shaft, and rounded distal head forming the knuckles.",
     "modelUrl": "models/upper-limb/metacarpals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "first-metacarpal",
+        "label": "First metacarpal (thumb)",
+        "detail": "Shortest, stoutest metacarpal rotated 90° relative to digits II–V; articulates with trapezium via a biconcave saddle joint enabling opposition and receives opponens pollicis.",
+        "position": "-0.30198m 0.82544m 0.04039m",
+        "normal": "-0.422 0.873 -0.246"
+      },
+      {
+        "id": "second-metacarpal",
+        "label": "Second metacarpal (index)",
+        "detail": "Longest metacarpal with the largest base; receives flexor carpi radialis anteriorly and extensor carpi radialis longus posteriorly.",
+        "position": "-0.28441m 0.80133m 0.02872m",
+        "normal": "-0.126 0.642 -0.756"
+      },
+      {
+        "id": "third-metacarpal",
+        "label": "Third metacarpal (middle)",
+        "detail": "Features a prominent radial styloid process at its base receiving extensor carpi radialis brevis; its shaft anchors the transverse head of adductor pollicis.",
+        "position": "-0.27134m 0.80762m 0.02638m",
+        "normal": "0.231 0.692 -0.684"
+      },
+      {
+        "id": "fourth-metacarpal",
+        "label": "Fourth metacarpal (ring)",
+        "detail": "Articulates with capitate and hamate; connected to adjacent metacarpal heads via deep transverse metacarpal ligaments.",
+        "position": "-0.25787m 0.80467m 0.02705m",
+        "normal": "0.537 0.573 -0.620"
+      },
+      {
+        "id": "fifth-metacarpal",
+        "label": "Fifth metacarpal (little)",
+        "detail": "Receives extensor carpi ulnaris at its medial base tubercle and opponens digiti minimi along its medial shaft; neck is vulnerable to axial impact ('boxer's fracture').",
+        "position": "-0.24158m 0.80702m 0.03222m",
+        "normal": "0.756 0.513 -0.405"
+      }
+    ],
+    "latinName": "Ossa metacarpi (I–V)",
+    "region": "Upper Limb",
+    "bloodSupply": "Palmar and dorsal metacarpal arteries arising from the deep palmar arch and dorsal carpal arch.",
+    "innervation": "Deep branch of ulnar nerve supplies palmar and dorsal interossei attaching to metacarpal shafts; recurrent median nerve supplies thenar muscles.",
+    "clinicalNote": "Bennett's fracture is an intra-articular fracture-dislocation at the base of the 1st metacarpal; a 'boxer's fracture' is a neck fracture of the 5th (or 4th) metacarpal.",
+    "relatedPartIds": [
+      "carpals",
+      "hand-phalanges",
+      "hand-wrist"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-first-metacarpal",
+        "label": "First metacarpal bone",
+        "detail": "Articulates with the trapezium at a saddle joint allowing thumb opposition.",
+        "position": "-0.30198m 0.82544m 0.04039m",
+        "normal": "-0.422 0.873 -0.246"
+      },
+      {
+        "id": "q-third-metacarpal",
+        "label": "Third metacarpal bone",
+        "detail": "Bears a dorsal styloid process at its base receiving extensor carpi radialis brevis.",
+        "position": "-0.27134m 0.80762m 0.02638m",
+        "normal": "0.231 0.692 -0.684"
+      },
+      {
+        "id": "q-fifth-metacarpal",
+        "label": "Fifth metacarpal bone",
+        "detail": "Neck fracture here is classically termed a boxer's fracture.",
+        "position": "-0.24158m 0.80702m 0.03222m",
+        "normal": "0.756 0.513 -0.405"
+      }
+    ]
   },
   {
     "id": "hand-phalanges",
-    "name": "Hand phalanges",
+    "name": "Hand Phalanges (Right Hand Assembly)",
     "category": "Upper Limb",
     "subcategory": "Bones · Hand",
     "system": "Skeletal",
-    "overview": "The fingers contain fourteen phalanges: two in the thumb and three in each of the other digits.",
+    "overview": "Fourteen digital bones: two in the pollex (proximal, distal) and three in each medial digit (proximal, middle, distal), serving as precise insertion sites for extrinsic flexor/extensor tendons.",
     "modelUrl": "models/upper-limb/hand-phalanges.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "proximal-phalanx-thumb",
+        "label": "Proximal phalanx of thumb (pollex)",
+        "detail": "Base receives abductor pollicis brevis and flexor pollicis brevis laterally, adductor pollicis medially, and extensor pollicis brevis dorsally.",
+        "position": "-0.31773m 0.79918m 0.05440m",
+        "normal": "-0.896 0.443 0.034"
+      },
+      {
+        "id": "distal-phalanx-thumb",
+        "label": "Distal phalanx of thumb",
+        "detail": "Palmar base receives flexor pollicis longus; dorsal base receives extensor pollicis longus.",
+        "position": "-0.32604m 0.78410m 0.06771m",
+        "normal": "-0.949 0.071 0.306"
+      },
+      {
+        "id": "proximal-phalanges-digits",
+        "label": "Proximal phalanges (digits II–V)",
+        "detail": "Concave bases articulate with metacarpal heads at condyloid MCP joints; receive lumbricals and interossei via the extensor expansion.",
+        "position": "-0.30791m 0.75090m 0.04550m",
+        "normal": "-0.668 -0.722 -0.182"
+      },
+      {
+        "id": "middle-phalanges-digits",
+        "label": "Middle phalanges (digits II–V)",
+        "detail": "Palmar shaft borders receive the split slips of flexor digitorum superficialis (Camper's chiasm); dorsal base receives the central slip of extensor digitorum.",
+        "position": "-0.28351m 0.72366m 0.06961m",
+        "normal": "-0.053 -0.959 0.279"
+      },
+      {
+        "id": "distal-phalanges-digits",
+        "label": "Distal phalanges (digits II–V)",
+        "detail": "Palmar base receives flexor digitorum profundus; dorsal base receives lateral bands of extensor expansion; distal tuberosity supports the digital pulp and nail bed.",
+        "position": "-0.28502m 0.70918m 0.08624m",
+        "normal": "-0.059 -0.905 0.421"
+      }
+    ],
+    "latinName": "Phalanges manus (Ossa digitorum)",
+    "region": "Upper Limb",
+    "bloodSupply": "Proper palmar digital arteries running along the medial and lateral borders of each digit.",
+    "innervation": "Palmar digital branches of median nerve (lateral 3.5 digits) and ulnar nerve (medial 1.5 digits); dorsal digital branches of radial and ulnar nerves.",
+    "clinicalNote": "Avulsion of the terminal extensor tendon at the distal phalanx base produces 'mallet finger'; avulsion of flexor digitorum profundus from the distal phalanx produces 'jersey finger'.",
+    "relatedPartIds": [
+      "metacarpals",
+      "carpals",
+      "hand-wrist"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-middle-phalanx",
+        "label": "Middle phalanx (digits II–V)",
+        "detail": "Receives the split tendons of flexor digitorum superficialis on its palmar surface and the central extensor slip dorsally.",
+        "position": "-0.28351m 0.72366m 0.06961m",
+        "normal": "-0.053 -0.959 0.279"
+      },
+      {
+        "id": "q-distal-phalanx",
+        "label": "Distal phalanx",
+        "detail": "Receives flexor digitorum profundus palmarly; terminal extensor avulsion here causes mallet finger.",
+        "position": "-0.28502m 0.70918m 0.08624m",
+        "normal": "-0.059 -0.905 0.421"
+      }
+    ]
   },
   {
     "id": "femur",
-    "name": "Femur",
+    "name": "Femur (Left)",
     "category": "Lower Limb",
     "subcategory": "Bones · Thigh",
     "system": "Skeletal",
-    "overview": "The femur is the thigh bone and the longest, strongest bone in the body.",
+    "overview": "Longest, heaviest, and strongest bone in the human body, angled medially (neck-shaft angle ~126°) to bring the knee joints close to the body's line of gravity.",
     "modelUrl": "models/lower-limb/femur.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.6m",
     "hotspots": [
       {
-        "id": "femoral-head-neck",
-        "label": "Femoral head and neck",
-        "detail": "Connect the femur to the acetabulum.",
-        "position": null,
-        "normal": null
+        "id": "femoral-head-fovea",
+        "label": "Head of femur & fovea capitis",
+        "detail": "Spherical articular head (~2/3 of a sphere) fitting into the acetabulum; central fovea capitis anchors the ligamentum teres transmitting the artery to the head of the femur.",
+        "position": "0.13841m 0.85687m -0.01369m",
+        "normal": "0.234 0.972 0.032"
+      },
+      {
+        "id": "femoral-neck",
+        "label": "Neck of femur",
+        "detail": "Pyramidal strut connecting head to shaft at ~126° angle of inclination and ~10–15° anteversion; surrounded anteriorly by the fibrous hip capsule.",
+        "position": "0.11252m 0.85396m -0.01046m",
+        "normal": "0.112 0.992 0.050"
       },
       {
         "id": "greater-trochanter",
         "label": "Greater trochanter",
-        "detail": "Attachment site for gluteal and short external rotator muscles.",
-        "position": null,
-        "normal": null
+        "detail": "Large lateral traction apophysis; receives gluteus medius (lateral), gluteus minimus (anterior), piriformis (superior), and obturator internus/gemelli (trochanteric fossa).",
+        "position": "0.06222m 0.85191m -0.01314m",
+        "normal": "-0.142 0.989 0.036"
       },
       {
-        "id": "femoral-condyles",
-        "label": "Femoral condyles",
-        "detail": "Articulate with the tibia at the knee.",
-        "position": null,
-        "normal": null
+        "id": "lesser-trochanter",
+        "label": "Lesser trochanter",
+        "detail": "Posteromedial conical projection below the neck receiving the combined insertion of the iliopsoas tendon (chief hip flexor).",
+        "position": "0.12057m 0.81001m -0.03654m",
+        "normal": "0.194 0.976 -0.104"
+      },
+      {
+        "id": "intertrochanteric-line-crest",
+        "label": "Intertrochanteric line & posterior crest",
+        "detail": "Anterior intertrochanteric line anchors the strong iliofemoral (Y) ligament; smooth posterior intertrochanteric crest bears the quadrate tubercle for quadratus femoris.",
+        "position": "0.08609m 0.83259m -0.00064m",
+        "normal": "-0.023 0.994 0.111"
+      },
+      {
+        "id": "linea-aspera",
+        "label": "Linea aspera & gluteal tuberosity",
+        "detail": "Prominent longitudinal posterior ridge with medial and lateral lips anchoring vastus medialis/lateralis, adductors (longus, brevis, magnus), and short head of biceps femoris; gluteal tuberosity receives gluteus maximus.",
+        "position": "0.09705m 0.65324m -0.01791m",
+        "normal": "0.833 -0.471 0.291"
+      },
+      {
+        "id": "adductor-tubercle-medial",
+        "label": "Medial condyle, epicondyle & adductor tubercle",
+        "detail": "Adductor tubercle (superior to medial epicondyle) receives the hamstring part of adductor magnus; medial epicondyle anchors the tibial collateral ligament (MCL).",
+        "position": "0.11543m 0.45803m -0.02758m",
+        "normal": "0.125 -0.991 -0.036"
+      },
+      {
+        "id": "lateral-condyle-popliteal",
+        "label": "Lateral condyle, epicondyle & popliteal groove",
+        "detail": "Lateral epicondyle anchors the fibular collateral ligament (LCL); inferior groove accommodates the popliteus tendon; posterior intercondylar fossa houses the ACL and PCL.",
+        "position": "0.03870m 0.45803m -0.01606m",
+        "normal": "-0.251 -0.968 0.021"
       }
     ],
     "region": "Lower Limb",
-    "latinName": "Femur",
-    "bloodSupply": "Profunda femoris perforators and medial and lateral circumflex femoral arteries.",
-    "innervation": "Femoral, obturator, and sciatic branches supply associated muscles and periosteal tissues.",
-    "clinicalNote": "Femoral fractures can cause major blood loss and threaten femoral-head perfusion.",
+    "latinName": "Femur sinistrum",
+    "bloodSupply": "Medial and lateral circumflex femoral arteries (retinacular vessels supply femoral head), foveolar artery (obturator branch), and profunda femoris perforators.",
+    "innervation": "Femoral, obturator, and sciatic nerve branches supply periosteum and attached thigh compartments.",
+    "clinicalNote": "Intracapsular femoral neck fractures disrupt ascending retinacular branches of the medial circumflex femoral artery, carrying high risk of avascular necrosis of the femoral head and presenting with a shortened, externally rotated limb.",
     "relatedPartIds": [
+      "pelvis",
+      "patella",
+      "tibia",
       "hip-joint",
-      "knee-joint",
-      "lower-leg-muscles"
+      "knee-joint"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-femoral-neck",
+        "label": "Neck of femur",
+        "detail": "Intracapsular fracture here threatens the retinacular branches of the medial circumflex femoral artery.",
+        "position": "0.11252m 0.85396m -0.01046m",
+        "normal": "0.112 0.992 0.050"
+      },
+      {
+        "id": "q-lesser-trochanter",
+        "label": "Lesser trochanter",
+        "detail": "Posteromedial prominence receiving the insertion of the iliopsoas muscle.",
+        "position": "0.12057m 0.81001m -0.03654m",
+        "normal": "0.194 0.976 -0.104"
+      },
+      {
+        "id": "q-linea-aspera",
+        "label": "Linea aspera",
+        "detail": "Prominent posterior diaphyseal crest anchoring the thigh adductors, vasti, and biceps femoris short head.",
+        "position": "0.09705m 0.65324m -0.01791m",
+        "normal": "0.833 -0.471 0.291"
+      }
     ]
   },
   {
     "id": "patella",
-    "name": "Patella",
+    "name": "Patella (Right)",
     "category": "Lower Limb",
     "subcategory": "Bones · Knee",
     "system": "Skeletal",
-    "overview": "The kneecap is embedded in the quadriceps tendon, protects the front of the knee, and improves the leverage of knee extension.",
+    "overview": "Largest sesamoid bone in the body, embedded within the quadriceps femoris tendon; increases the lever arm of knee extension and shields the anterior tibiofemoral joint.",
     "modelUrl": "models/lower-limb/patella.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "patellar-base",
+        "label": "Base of patella (superior)",
+        "detail": "Thick superior border receiving the insertion of the quadriceps femoris tendon (rectus femoris, vastus lateralis, vastus intermedius, vastus medialis).",
+        "position": "-0.08416m 0.46437m 0.00765m",
+        "normal": "0.014 1.000 0.018"
+      },
+      {
+        "id": "anterior-subcutaneous-surface",
+        "label": "Anterior subcutaneous surface",
+        "detail": "Convex longitudinal striated surface separated from skin by the prepatellar bursa ('housemaid's knee' when inflamed).",
+        "position": "-0.08423m 0.44270m -0.00072m",
+        "normal": "0.026 -0.192 -0.981"
+      },
+      {
+        "id": "lateral-articular-facet",
+        "label": "Posterior lateral articular facet",
+        "detail": "Broader, deeper posterior cartilage-covered facet articulating with the lateral femoral condyle; prevents lateral tracking.",
+        "position": "-0.09729m 0.44755m 0.01695m",
+        "normal": "-0.783 0.200 0.589"
+      },
+      {
+        "id": "medial-articular-facet",
+        "label": "Posterior medial articular facet & vertical ridge",
+        "detail": "Narrower medial articular facet separated from the lateral facet by a central vertical ridge engaging the femoral trochlear groove.",
+        "position": "-0.07240m 0.44264m 0.01460m",
+        "normal": "0.849 -0.115 0.516"
+      },
+      {
+        "id": "patellar-apex",
+        "label": "Apex of patella (inferior)",
+        "detail": "Pointed distal pole giving origin to the patellar ligament (patellar tendon), which inserts onto the tibial tuberosity.",
+        "position": "-0.08487m 0.42507m 0.00688m",
+        "normal": "-0.022 -1.000 -0.021"
+      }
+    ],
+    "latinName": "Patella dextra",
+    "region": "Lower Limb",
+    "bloodSupply": "Circumferential peripatellar arterial ring formed by superior and inferior medial/lateral genicular arteries and anterior tibial recurrent artery.",
+    "innervation": "Genicular branches of femoral, obturator, tibial, and common fibular nerves.",
+    "clinicalNote": "Lateral patellar dislocation is resisted by the vastus medialis obliquus (VMO), medial patellofemoral ligament (MPFL), and the larger lateral trochlear facet of the femur; bipartite patella (superolateral) can mimic fracture on radiographs.",
+    "relatedPartIds": [
+      "femur",
+      "tibia",
+      "knee-joint"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-patellar-base",
+        "label": "Base of patella",
+        "detail": "Superior border receiving the quadriceps femoris tendon.",
+        "position": "-0.08416m 0.46437m 0.00765m",
+        "normal": "0.014 1.000 0.018"
+      },
+      {
+        "id": "q-patellar-apex",
+        "label": "Apex of patella",
+        "detail": "Inferior pole giving attachment to the patellar ligament.",
+        "position": "-0.08487m 0.42507m 0.00688m",
+        "normal": "-0.022 -1.000 -0.021"
+      }
+    ]
   },
   {
     "id": "tibia",
-    "name": "Tibia",
+    "name": "Tibia (Left)",
     "category": "Lower Limb",
     "subcategory": "Bones · Leg",
     "system": "Skeletal",
-    "overview": "The tibia is the medial, weight-bearing bone of the leg and forms part of both the knee and ankle joints.",
+    "overview": "Medial and second-largest bone of the skeleton, transmitting ~85–90% of axial weight from the femoral condyles to the talus at the ankle mortise.",
     "modelUrl": "models/lower-limb/tibia.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.1m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "medial-lateral-tibial-plateaus",
+        "label": "Medial & lateral tibial condyles (plateau)",
+        "detail": "Expanded proximal articular surfaces deepened by the medial and lateral menisci; lateral condyle bears a posterolateral facet for the fibular head and Gerdy's tubercle anteriorly for the iliotibial tract.",
+        "position": "0.07936m 0.42757m -0.02549m",
+        "normal": "0.016 1.000 0.020"
+      },
+      {
+        "id": "intercondylar-eminence",
+        "label": "Intercondylar eminence & intercondylar areas",
+        "detail": "Central medial and lateral intercondylar tubercles flanked by anterior and posterior intercondylar areas anchoring the meniscal horns and ACL/PCL.",
+        "position": "0.07683m 0.42938m -0.02920m",
+        "normal": "0.002 1.000 -0.001"
+      },
+      {
+        "id": "tibial-tuberosity",
+        "label": "Tibial tuberosity",
+        "detail": "Prominent anterior proximal elevation receiving the patellar ligament; site of traction apophysitis in adolescents (Osgood-Schlatter disease).",
+        "position": "0.07473m 0.37928m 0.00051m",
+        "normal": "-0.014 0.973 0.229"
+      },
+      {
+        "id": "pes-anserinus-medial",
+        "label": "Superomedial shaft (pes anserinus insertion)",
+        "detail": "Receives the conjoined 'goose-foot' insertion of sartorius, gracilis, and semitendinosus (innervated by femoral, obturator, and tibial nerves respectively).",
+        "position": "0.06363m 0.35900m -0.01828m",
+        "normal": "-0.122 0.987 0.101"
+      },
+      {
+        "id": "soleal-line-posterior",
+        "label": "Soleal line (posterior surface)",
+        "detail": "Oblique ridge on the posterior proximal shaft giving origin to the soleus muscle and marking the inferior border of the popliteus insertion.",
+        "position": "0.07681m 0.33715m -0.03606m",
+        "normal": "0.003 0.996 -0.085"
+      },
+      {
+        "id": "anterior-crest-interosseous",
+        "label": "Anterior border (shin) & interosseous border",
+        "detail": "Sharp subcutaneous anterior crest ('shin'); lateral interosseous border anchors the interosseous membrane separating anterior and posterior leg compartments.",
+        "position": "0.08306m 0.22876m -0.00890m",
+        "normal": "0.196 -0.770 0.607"
+      },
+      {
+        "id": "medial-malleolus-plafond",
+        "label": "Medial malleolus & tibial plafond",
+        "detail": "Distal medial projection forming the medial wall of the ankle mortise and anchoring the deltoid ligament; posterior malleolar groove transmits tibialis posterior and flexor digitorum longus tendons.",
+        "position": "0.04757m 0.08488m -0.03012m",
+        "normal": "-0.169 -0.986 -0.007"
+      }
+    ],
+    "latinName": "Tibia sinistra",
+    "region": "Lower Limb",
+    "bloodSupply": "Nutrient artery from the posterior tibial artery (largest nutrient foramen in the body) plus periosteal branches from anterior and posterior tibial arteries.",
+    "innervation": "Saphenous nerve supplies anteromedial periosteum/skin; tibial and deep fibular nerves supply adjacent leg compartments.",
+    "clinicalNote": "Because the anteromedial shaft is subcutaneous with sparse soft-tissue cover, tibial shaft fractures are the commonest open long-bone fractures; distal third fractures have high non-union risk due to retrograde nutrient artery damage.",
+    "relatedPartIds": [
+      "femur",
+      "patella",
+      "fibula",
+      "knee-joint",
+      "foot-ankle"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-tibial-tuberosity",
+        "label": "Tibial tuberosity",
+        "detail": "Anterior prominence receiving the patellar ligament; affected in Osgood-Schlatter disease.",
+        "position": "0.07473m 0.37928m 0.00051m",
+        "normal": "-0.014 0.973 0.229"
+      },
+      {
+        "id": "q-soleal-line",
+        "label": "Soleal line",
+        "detail": "Oblique posterior ridge giving origin to the soleus muscle.",
+        "position": "0.07681m 0.33715m -0.03606m",
+        "normal": "0.003 0.996 -0.085"
+      },
+      {
+        "id": "q-medial-malleolus",
+        "label": "Medial malleolus",
+        "detail": "Distal medial process forming the medial side of the talocrural mortise and anchoring the deltoid ligament.",
+        "position": "0.04757m 0.08488m -0.03012m",
+        "normal": "-0.169 -0.986 -0.007"
+      }
+    ]
   },
   {
     "id": "fibula",
-    "name": "Fibula",
+    "name": "Fibula (Left)",
     "category": "Lower Limb",
     "subcategory": "Bones · Leg",
     "system": "Skeletal",
-    "overview": "The slender lateral bone of the leg provides muscle attachment and contributes to ankle stability while bearing little body weight.",
+    "overview": "Slender posterolateral leg bone that does not articulate with the femur or bear significant axial weight (~10–15%), instead serving as a crucial muscle attachment strut and lateral ankle stabilizer.",
     "modelUrl": "models/lower-limb/fibula.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.1m",
-    "hotspots": []
+    "hotspots": [
+      {
+        "id": "fibular-head-apex",
+        "label": "Head & apex (styloid process) of fibula",
+        "detail": "Knob-like proximal head articulating medially with the lateral tibial condyle; receives the biceps femoris tendon and fibular collateral ligament (LCL).",
+        "position": "0.11089m 0.41160m -0.03929m",
+        "normal": "0.024 0.999 0.022"
+      },
+      {
+        "id": "fibular-neck",
+        "label": "Neck of fibula (common fibular nerve site)",
+        "detail": "Constricted zone immediately distal to the head; the common fibular nerve is palpable here against bone and highly vulnerable to trauma.",
+        "position": "0.10104m 0.38330m -0.04457m",
+        "normal": "-0.039 0.999 -0.009"
+      },
+      {
+        "id": "lateral-shaft-fibularis",
+        "label": "Lateral surface (fibularis longus & brevis origin)",
+        "detail": "Grooved lateral shaft giving origin to fibularis (peroneus) longus proximally and fibularis brevis distally (lateral compartment evertors, superficial fibular nerve).",
+        "position": "0.09991m 0.23503m -0.04457m",
+        "normal": "-0.961 -0.201 -0.190"
+      },
+      {
+        "id": "anterior-medial-crest",
+        "label": "Medial crest & interosseous border",
+        "detail": "Anchors the interosseous membrane and gives origin to anterior compartment dorsiflexors (extensor digitorum longus, extensor hallucis longus, fibularis tertius) and tibialis posterior.",
+        "position": "0.11044m 0.22136m -0.05243m",
+        "normal": "0.205 -0.836 -0.509"
+      },
+      {
+        "id": "lateral-malleolus",
+        "label": "Lateral malleolus & malleolar fossa",
+        "detail": "Distal triangular expansion extending ~1 cm more inferior and posterior than the medial malleolus; anchors the ATFL, CFL, and PTFL; posterior groove transmits fibularis longus and brevis tendons.",
+        "position": "0.09420m 0.06641m -0.03876m",
+        "normal": "-0.073 -0.997 0.026"
+      }
+    ],
+    "latinName": "Fibula sinistra",
+    "region": "Lower Limb",
+    "bloodSupply": "Fibular (peroneal) artery nutrient and periosteal branches; free vascularized fibular grafts are widely used in mandibular and long-bone reconstruction.",
+    "innervation": "Common fibular (peroneal) nerve winds directly around the lateral aspect of the fibular neck before dividing into superficial and deep branches.",
+    "clinicalNote": "Fibular neck fracture or tight cast compression injures the common fibular nerve, causing foot drop (loss of dorsiflexion via deep fibular nerve) and loss of eversion (superficial fibular nerve) with sensory loss over the dorsum of the foot.",
+    "relatedPartIds": [
+      "tibia",
+      "knee-joint",
+      "foot-ankle",
+      "lower-leg-muscles"
+    ],
+    "quizStructures": [
+      {
+        "id": "q-fibular-neck",
+        "label": "Neck of fibula",
+        "detail": "Site where the common fibular nerve wraps subcutaneously around the bone; injury causes foot drop.",
+        "position": "0.10104m 0.38330m -0.04457m",
+        "normal": "-0.039 0.999 -0.009"
+      },
+      {
+        "id": "q-fibular-head",
+        "label": "Head of fibula",
+        "detail": "Proximal prominence receiving the insertion of biceps femoris and the fibular collateral ligament.",
+        "position": "0.11089m 0.41160m -0.03929m",
+        "normal": "0.024 0.999 0.022"
+      },
+      {
+        "id": "q-lateral-malleolus",
+        "label": "Lateral malleolus",
+        "detail": "Distal lateral ankle prominence anchoring the anterior and posterior talofibular and calcaneofibular ligaments.",
+        "position": "0.09420m 0.06641m -0.03876m",
+        "normal": "-0.073 -0.997 0.026"
+      }
+    ]
   },
   {
     "id": "tarsals",
