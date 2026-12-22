@@ -378,7 +378,7 @@
     "subcategory": "Bones",
     "system": "Skeletal",
     "overview": "The vertebral column supports the trunk and protects the spinal cord.",
-    "modelUrl": "models/anatomy/thorax/bones/spine.glb",
+    "modelUrl": "models/thorax/spine.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.8m",
     "hotspots": []
@@ -526,7 +526,7 @@
     "subcategory": "Bones",
     "system": "Skeletal",
     "overview": "The pelvic girdle supports the trunk and protects pelvic organs.",
-    "modelUrl": "models/anatomy/pelvis/bones/pelvis.glb",
+    "modelUrl": "models/pelvis/pelvis.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.4m",
     "hotspots": []
@@ -538,7 +538,7 @@
     "subcategory": "Bones · Shoulder girdle",
     "system": "Skeletal",
     "overview": "The paired collarbones link each shoulder to the sternum, brace the shoulder girdle, and transmit forces from the upper limb to the axial skeleton.",
-    "modelUrl": "models/anatomy/upper-limb/bones/clavicles.glb",
+    "modelUrl": "models/upper-limb/clavicles.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
     "hotspots": []
@@ -550,7 +550,7 @@
     "subcategory": "Bones · Shoulder girdle",
     "system": "Skeletal",
     "overview": "The paired shoulder blades provide broad muscle attachment surfaces and form the glenoid sockets that articulate with the humeral heads.",
-    "modelUrl": "models/anatomy/upper-limb/bones/scapulae.glb",
+    "modelUrl": "models/upper-limb/scapulae.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.9m",
     "hotspots": []
@@ -607,7 +607,7 @@
     "subcategory": "Bones · Arm and forearm",
     "system": "Skeletal",
     "overview": "The radius lies on the thumb side of the forearm, rotates around the ulna during pronation and supination, and contributes to the wrist joint.",
-    "modelUrl": "models/anatomy/upper-limb/bones/radius.glb",
+    "modelUrl": "models/upper-limb/radius.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
     "hotspots": []
@@ -619,7 +619,7 @@
     "subcategory": "Bones · Arm and forearm",
     "system": "Skeletal",
     "overview": "The ulna forms the hinge-like trochlear notch at the elbow and stabilizes the forearm alongside the radius.",
-    "modelUrl": "models/anatomy/upper-limb/bones/ulna.glb",
+    "modelUrl": "models/upper-limb/ulna.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.8m",
     "hotspots": []
@@ -631,7 +631,7 @@
     "subcategory": "Bones · Hand",
     "system": "Skeletal",
     "overview": "Eight small carpal bones arranged in proximal and distal rows make up the wrist and permit a broad range of hand movements.",
-    "modelUrl": "models/anatomy/upper-limb/bones/carpals.glb",
+    "modelUrl": "models/upper-limb/carpals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.5m",
     "hotspots": []
@@ -643,7 +643,7 @@
     "subcategory": "Bones · Hand",
     "system": "Skeletal",
     "overview": "Five metacarpal bones form the framework of the palm and connect the carpal bones to the finger phalanges.",
-    "modelUrl": "models/anatomy/upper-limb/bones/metacarpals.glb",
+    "modelUrl": "models/upper-limb/metacarpals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
     "hotspots": []
@@ -655,7 +655,7 @@
     "subcategory": "Bones · Hand",
     "system": "Skeletal",
     "overview": "The fingers contain fourteen phalanges: two in the thumb and three in each of the other digits.",
-    "modelUrl": "models/anatomy/upper-limb/bones/hand-phalanges.glb",
+    "modelUrl": "models/upper-limb/hand-phalanges.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
     "hotspots": []
@@ -711,7 +711,7 @@
     "subcategory": "Bones · Knee",
     "system": "Skeletal",
     "overview": "The kneecap is embedded in the quadriceps tendon, protects the front of the knee, and improves the leverage of knee extension.",
-    "modelUrl": "models/anatomy/lower-limb/bones/patella.glb",
+    "modelUrl": "models/lower-limb/patella.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
     "hotspots": []
@@ -723,7 +723,7 @@
     "subcategory": "Bones · Leg",
     "system": "Skeletal",
     "overview": "The tibia is the medial, weight-bearing bone of the leg and forms part of both the knee and ankle joints.",
-    "modelUrl": "models/anatomy/lower-limb/bones/tibia.glb",
+    "modelUrl": "models/lower-limb/tibia.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.1m",
     "hotspots": []
@@ -735,7 +735,7 @@
     "subcategory": "Bones · Leg",
     "system": "Skeletal",
     "overview": "The slender lateral bone of the leg provides muscle attachment and contributes to ankle stability while bearing little body weight.",
-    "modelUrl": "models/anatomy/lower-limb/bones/fibula.glb",
+    "modelUrl": "models/lower-limb/fibula.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 2.1m",
     "hotspots": []
@@ -747,7 +747,7 @@
     "subcategory": "Bones · Foot",
     "system": "Skeletal",
     "overview": "Seven tarsal bones form the hindfoot and midfoot; the talus transfers body weight and the calcaneus forms the heel.",
-    "modelUrl": "models/anatomy/lower-limb/bones/tarsals.glb",
+    "modelUrl": "models/lower-limb/tarsals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.7m",
     "hotspots": []
@@ -759,7 +759,7 @@
     "subcategory": "Bones · Foot",
     "system": "Skeletal",
     "overview": "Five metatarsal bones form the forefoot, support the arches, and connect the tarsals to the toe phalanges.",
-    "modelUrl": "models/anatomy/lower-limb/bones/metatarsals.glb",
+    "modelUrl": "models/lower-limb/metatarsals.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
     "hotspots": []
@@ -771,7 +771,7 @@
     "subcategory": "Bones · Foot",
     "system": "Skeletal",
     "overview": "The toes contain fourteen phalanges: two in the great toe and three in each of the other toes.",
-    "modelUrl": "models/anatomy/lower-limb/bones/foot-phalanges.glb",
+    "modelUrl": "models/lower-limb/foot-phalanges.glb",
     "fallbackModelUrl": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
     "cameraOrbit": "0deg 75deg 1.6m",
     "hotspots": []

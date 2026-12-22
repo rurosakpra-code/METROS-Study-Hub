@@ -28,7 +28,6 @@ let selectedMaterial = null;
 let selectedMaterialName = "";
 let xrayEnabled = false;
 let xrayOpacity = 0.35;
-let prefetchedModels = new Set();
 let modelAvailability = new Map();
 let modelScanRequest = 0;
 let modelScanController = null;
@@ -220,7 +219,7 @@ function canonicalLocalModelUrl(part) {
 function partModelUrl(part) {
   if (previewState?.partId === part.id) return previewState.url;
   const path = part.modelUrl.replace(/^\/+/, "");
-  return part.region && path.startsWith("models/") ? `public/${path}` : part.modelUrl;
+  return regionOf(part) !== "Other" && path.startsWith("models/") ? `public/${path}` : part.modelUrl;
 }
 
 function isRemoteModelUrl(modelUrl) {
@@ -232,12 +231,12 @@ function isRemoteModelUrl(modelUrl) {
 }
 
 function atlasParts() {
-  return parts.filter(part => part.region && part.modelUrl);
+  return parts.filter(part => regionOf(part) !== "Other" && part.modelUrl);
 }
 
 function expectedModelPath(part) {
   const path = part.modelUrl.replace(/^\/+/, "");
-  return part.region && path.startsWith("models/") ? `public/${path}` : path;
+  return regionOf(part) !== "Other" && path.startsWith("models/") ? `public/${path}` : path;
 }
 
 function localCatalogModelUrl(part) {
@@ -292,7 +291,7 @@ function renderAdminParts() {
   if (!container) return;
   const region = byId("anatomy-admin-region").value;
   const statusFilter = byId("anatomy-admin-status-filter").value;
-  const items = atlasParts().filter(part => (!region || part.region === region) &&
+  const items = atlasParts().filter(part => (!region || regionOf(part) === region) &&
     (!statusFilter || adminStatusFor(part) === statusFilter));
   container.replaceChildren();
   renderAdminCount();
@@ -315,7 +314,7 @@ function renderAdminParts() {
     const title = document.createElement("strong");
     title.textContent = part.name;
     const meta = document.createElement("small");
-    meta.textContent = part.region;
+    meta.textContent = regionOf(part);
     select.append(title, meta);
     select.addEventListener("click", () => selectPart(part));
     const badge = document.createElement("span");
@@ -562,7 +561,7 @@ async function checkModelFiles() {
 function initAdminFilters() {
   const select = byId("anatomy-admin-region");
   if (select.options.length > 1) return;
-  [...new Set(atlasParts().map(part => part.region))].sort().forEach(region => {
+  [...new Set(atlasParts().map(regionOf))].sort().forEach(region => {
     const option = document.createElement("option");
     option.value = region;
     option.textContent = region;
@@ -822,8 +821,6 @@ function renderPartList() {
           selectPart(part);
           if (window.matchMedia("(max-width: 850px)").matches) byId("anatomy-menu").open = false;
         });
-        button.addEventListener("pointerenter", () => prefetchModel(part));
-        button.addEventListener("touchstart", () => prefetchModel(part), {passive: true});
         const pronounce = makePronounceButton(part.name, part.pronunciation, `Pronounce ${part.name}`);
         pronounce.classList.add("anatomy-part-pronounce");
         row.append(button, pronounce);
@@ -833,19 +830,6 @@ function renderPartList() {
     });
     list.append(regionGroup);
   });
-}
-
-function prefetchModel(part) {
-  if (previewState?.partId === part.id) return;
-  const url = new URL(partModelUrl(part), window.location.href);
-  if ((url.protocol !== "https:" && url.origin !== window.location.origin) || prefetchedModels.has(url.href)) return;
-  prefetchedModels.add(url.href);
-  const link = document.createElement("link");
-  link.rel = "prefetch";
-  link.as = "fetch";
-  link.href = url.href;
-  link.crossOrigin = "anonymous";
-  document.head.append(link);
 }
 
 function renderHotspots() {
@@ -1062,14 +1046,16 @@ function setXray(enabled) {
 function setLightingPreset(preset) {
   if (!currentViewer) return;
   const settings = {
-    clinical: {exposure: "1.2", environment: "neutral", shadow: "0.3"},
-    studio: {exposure: "0.85", environment: "legacy", shadow: "0.75"},
-    contrast: {exposure: "1.1", environment: "neutral", shadow: "0.45"}
+    clinical: {exposure: "0.75", environment: "legacy"},
+    studio: {exposure: "0.7", environment: "legacy"},
+    contrast: {exposure: "0.65", environment: "legacy"}
   }[preset];
   if (!settings) return;
+  currentViewer.setAttribute("tone-mapping", "neutral");
   currentViewer.setAttribute("exposure", settings.exposure);
   currentViewer.setAttribute("environment-image", settings.environment);
-  currentViewer.setAttribute("shadow-intensity", settings.shadow);
+  currentViewer.setAttribute("shadow-intensity", "1");
+  currentViewer.setAttribute("shadow-softness", "0.8");
   byId("anatomy-stage").dataset.lighting = preset;
 }
 

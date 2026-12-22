@@ -85,11 +85,11 @@ The Google Apps Script sends scored form submissions, including each graded ques
 
 ## 3D anatomy parts explorer
 
-The Anatomy Explorer is a tab alongside the timetable and flashcards on the **Study tools** page. It uses Google's lightweight `<model-viewer>` web component, loaded on first use; no Three.js or npm installation is needed. Selecting a part replaces the previous model. Missing local files no longer trigger an automatic download of the unrelated astronaut sample; the viewer reports the expected path and offers the sample only as an explicit demo.
+The Anatomy Explorer is a tab alongside the timetable and flashcards on the **Study tools** page. It uses Google's lightweight `<model-viewer>` web component, loaded on first use; no Three.js or npm installation is needed. Its lighting presets use neutral tone mapping, reduced exposure, the legacy environment, and full-intensity softened contact shadows to preserve model detail. Models load when selected rather than being prefetched while browsing the part list. Selecting a part replaces the previous model. Missing local files no longer trigger an automatic download of the unrelated astronaut sample; the viewer reports the expected path and offers the sample only as an explicit demo.
 
 ### Finding anatomy models and labels
 
-The project does **not** include anatomy model files yet. The initial delay was caused by each selected part pointing to a missing local `.glb`, then automatically downloading the much larger astronaut demo; the loader also stayed visible for an extra 1.4 seconds after successful loads. The demo is now opt-in and the artificial delay has been removed. A real anatomy model will load only after you place its file at the path shown in the catalog.
+The project includes four anatomy model files so far. The initial delay was caused by each selected part pointing to a missing local `.glb`, then automatically downloading the much larger astronaut demo; the loader also stayed visible for an extra 1.4 seconds after successful loads. The demo is now opt-in and the artificial delay has been removed. A real anatomy model will load only after you place its file at the path shown in the catalog.
 
 Free starting points:
 
@@ -117,7 +117,7 @@ public/models/
   integumentary/skin-layers.glb
 ```
 
-The seven region folders have been created with `.gitkeep` files. Add the remaining GLBs beside these examples; filenames and directories follow each entry's `modelUrl`. Existing non-atlas parts keep their original paths.
+The seven region folders have been created with `.gitkeep` files. Add the remaining GLBs beside these examples; all local catalog entries use `models/<region>/<part-id>.glb` URLs and files belong at the matching `public/models/<region>/<part-id>.glb` path.
 
 The region and system filters are generated from the dataset. Existing entries continue to use `category`; atlas entries use `region`. Both fields feed the named top-level part groups, so entries such as the Brachial Plexus appear under **Upper Limb** rather than an unnamed group. `system` values are tokenized, so the nephron can be filtered as both **Urinary** and **Microscopic**. Systems include the new **Integumentary** option. Use `region` for the major body region and `system` for the relevant system(s).
 
